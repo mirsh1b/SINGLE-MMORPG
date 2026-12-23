@@ -72,7 +72,7 @@ std::vector<Vec> Terrain::path(Vec from,Vec to)const{
     for(auto p:after)append(combined,p);
     return combined;
 }
-std::vector<Vec> Terrain::macro_path(Vec from,Vec to)const{
+std::vector<Vec> Terrain::anchored_path(Vec from,Vec to)const{
     if(!clear(from)||!clear(to))return {};
     if(std::abs(from.x-to.x)<SCALE*2&&std::abs(from.y-to.y)<SCALE*2&&distance(from,to)<SCALE*3)
         if(auto near=approach(from,to);!near.empty())return near;

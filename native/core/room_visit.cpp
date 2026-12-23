@@ -22,6 +22,7 @@ bool World::visit_room(Actor& a) {
        a.goods>=5||a.energy<15||a.hp<stats(a.job,a.level).hp/2)return false;
     if(mix(seed_+a.id*729+uint32_t(time_/20))%4!=0)return false;
     for(const auto& room:terrain_.interiors()){
+        if(room.type!=Facility::tavern)continue;
         Vec entry{room.door_x+.5,room.door_y+1.5};
         if(distance(a.pos,entry)>38||room.contains(a.pos.x,a.pos.y))continue;
         // Reserve a distinct reachable seat for each active visit; the

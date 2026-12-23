@@ -47,10 +47,12 @@ private:
     std::vector<std::pair<Vec,Vec>> roads_;
     void detail();
     void district(const Site&);
+    void city_facilities();
     bool tavern(int x,int y);
     void bridgehead();
     void fine_put(int,int,Tile);
     std::vector<Vec> approach(Vec from,Vec to)const;
+    std::vector<Vec> anchored_path(Vec from,Vec to)const;
     std::vector<Vec> macro_path(Vec from,Vec to)const;
     std::vector<Vec> room_path(Vec from,Vec to,const Interior& room)const;
     void put(int x,int y,Tile t);

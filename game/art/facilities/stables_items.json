@@ -1,0 +1,76 @@
+{
+  "atlas": "stables_items.png",
+  "cell": [
+    112,
+    64
+  ],
+  "grid": [
+    3,
+    2
+  ],
+  "anchor": [
+    56,
+    58
+  ],
+  "magnify": 2,
+  "enum_order": [
+    "bar",
+    "fireplace",
+    "table",
+    "wardrobe",
+    "cask",
+    "bench"
+  ],
+  "names": [
+    "split water-and-feed trough",
+    "hearth",
+    "hay bale stack",
+    "tack rack",
+    "feed cask",
+    "divider fence"
+  ],
+  "footprints": [
+    [
+      6,
+      2
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      4,
+      1
+    ]
+  ],
+  "floor": "stables_floor.png",
+  "floor_pixels_per_cell": 16,
+  "floor_size": [
+    416,
+    288
+  ],
+  "door_local": [
+    [
+      12,
+      17
+    ],
+    [
+      13,
+      17
+    ]
+  ],
+  "author": "SINGLE MMORPG original project artwork",
+  "sources": []
+}

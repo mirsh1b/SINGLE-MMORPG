@@ -2,13 +2,15 @@
 #include <cassert>
 #include <cmath>
 #include <iostream>
+#include <algorithm>
 #include <set>
 using namespace mmo;
 bool close(Vec p, Vec q){return distance(p,q)<.23;}
 int main(){
     World w(8);const auto& t=w.terrain();
-    assert(t.interiors().size()==1);
-    const auto& r=t.interiors()[0];
+    assert(!t.interiors().empty());
+    const auto it=std::find_if(t.interiors().begin(),t.interiors().end(),[](const auto& i){return i.type==Facility::tavern;});
+    assert(it!=t.interiors().end());const auto& r=*it;
     assert(r.type==Facility::tavern && r.w>=24 && r.h>=18 && r.seats.size()>=30);
     Vec stop{r.stop_x+.5,r.stop_y+.5};
     Vec sill{r.door_x+.5,r.door_y+.5};

@@ -94,6 +94,7 @@ void Terrain::district(const Site&s){
         }
         buildings_.push_back({x,y,a,b,style});
     };
+    if(s.x==105&&s.y==96)city_facilities();
     place(-1,-1,s.region==Region::frontier||s.region==Region::volcanic?1:0);
     place(1,-1,2);
     // The existing Lipovets inn plot, not an additional city function.

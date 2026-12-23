@@ -1,0 +1,1 @@
+Room 3: 30/30 unique waiting spots, both doors reachable, staff/service positions legal, 10 non-overlapping native props, both central lanes contiguous.

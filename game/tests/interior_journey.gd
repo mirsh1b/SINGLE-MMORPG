@@ -30,7 +30,9 @@ func _run():
 	root.add_child(sc);current_scene=sc
 	await frame()
 	sc.hud._choose(0)
-	var room:Dictionary=sc.sim.interiors()[0]
+	var room:Dictionary={}
+	for entry:Dictionary in sc.sim.interiors():
+		if int(entry.type)==4:room=entry;break
 	var sill:Vector2=room.door
 	var street:=sill+Vector2(0,1.0)
 	var stop:Vector2=room.stop

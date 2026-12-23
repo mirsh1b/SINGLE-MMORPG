@@ -1,6 +1,6 @@
 extends Node2D
 ## Presentation of a native room. No collision or movement is implemented here.
-## Each piece independently y-sorts with avatars; invisible roof is cosmetic.
+## An open plan remains visible from the street; only actors and objects are depth-sorted.
 const CUTAWAY=preload("res://art/inn_cutaway.svg")
 const FURNITURE=preload("res://art/inn_furniture.svg")
 const ThresholdSign=preload("res://scripts/room_sign.gd")
@@ -19,7 +19,11 @@ func setup(room:Dictionary)->void:
 	position=bounds.position
 	y_sort_enabled=true
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	floor_art=_sprite(CUTAWAY,Rect2i(0,0,384,288),Vector2.ZERO,Vector2.ZERO,2.0)
+	var slug:String=["citadel","market","arena","bank","tavern","stables","guild_office"][int(room.type)]
+	var tavern:=slug=="tavern"
+	var floor_tex:Texture2D=CUTAWAY if tavern else load("res://art/facilities/%s_floor.png"%slug)
+	var prop_tex:Texture2D=FURNITURE if tavern else load("res://art/facilities/%s_items.png"%slug)
+	floor_art=_sprite(floor_tex,Rect2i(0,0,room.w*16,room.h*16),Vector2.ZERO,Vector2.ZERO,2.0)
 	floor_art.z_index=-1
 	signpost=ThresholdSign.new()
 	signpost.kind=int(room.type)
@@ -28,8 +32,11 @@ func setup(room:Dictionary)->void:
 	for item in room.furnishing:
 		var at:=Vector2((item.x-room.x+item.w*.5)*32,(item.y-room.y+item.h)*32)
 		var kind:int=item.kind
-		furnishings.append(_sprite(FURNITURE,FOOTPRINT[kind],FEET[kind],at,2.0))
-	for chair in room.seats:
+		if tavern:
+			furnishings.append(_sprite(FURNITURE,FOOTPRINT[kind],FEET[kind],at,2.0))
+		else:
+			furnishings.append(_sprite(prop_tex,Rect2i((kind%3)*112,(kind/3)*64,112,64),Vector2(56,58),at,2.0))
+	for chair in (room.seats if tavern else []):
 		var at:=Vector2((chair.x-room.x)*32,(chair.y-room.y+.5)*32)
 		furnishings.append(_sprite(FURNITURE,Rect2i(96,64,24,40),Vector2(12,35),at,2.0))
 	inside=false

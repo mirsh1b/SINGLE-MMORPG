@@ -1,0 +1,116 @@
+{
+  "texture": "res://art/facilities/bank_items.png",
+  "scale": 2,
+  "filter": "nearest",
+  "anchor": "south_edge_center",
+  "sprites": [
+    {
+      "slot": 0,
+      "enum": "bar",
+      "region": [
+        0,
+        0,
+        112,
+        64
+      ],
+      "pivot": [
+        56,
+        58
+      ],
+      "footprint": [
+        5,
+        1
+      ]
+    },
+    {
+      "slot": 1,
+      "enum": "fireplace",
+      "region": [
+        112,
+        0,
+        112,
+        64
+      ],
+      "pivot": [
+        56,
+        58
+      ],
+      "footprint": [
+        2,
+        2
+      ]
+    },
+    {
+      "slot": 2,
+      "enum": "table",
+      "region": [
+        224,
+        0,
+        112,
+        64
+      ],
+      "pivot": [
+        56,
+        58
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    },
+    {
+      "slot": 3,
+      "enum": "wardrobe",
+      "region": [
+        0,
+        64,
+        112,
+        64
+      ],
+      "pivot": [
+        56,
+        58
+      ],
+      "footprint": [
+        3,
+        2
+      ]
+    },
+    {
+      "slot": 4,
+      "enum": "cask",
+      "region": [
+        112,
+        64,
+        112,
+        64
+      ],
+      "pivot": [
+        56,
+        58
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    },
+    {
+      "slot": 5,
+      "enum": "bench",
+      "region": [
+        224,
+        64,
+        112,
+        64
+      ],
+      "pivot": [
+        56,
+        58
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    }
+  ]
+}

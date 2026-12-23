@@ -1,0 +1,76 @@
+{
+  "atlas": "market_items.png",
+  "cell": [
+    112,
+    64
+  ],
+  "grid": [
+    3,
+    2
+  ],
+  "anchor": [
+    56,
+    58
+  ],
+  "magnify": 2,
+  "enum_order": [
+    "bar",
+    "fireplace",
+    "table",
+    "wardrobe",
+    "cask",
+    "bench"
+  ],
+  "names": [
+    "merchant counter",
+    "hearth",
+    "stock crate counter",
+    "display shelf",
+    "produce basket",
+    "bench"
+  ],
+  "footprints": [
+    [
+      6,
+      2
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      4,
+      1
+    ]
+  ],
+  "floor": "market_floor.png",
+  "floor_pixels_per_cell": 16,
+  "floor_size": [
+    416,
+    320
+  ],
+  "door_local": [
+    [
+      12,
+      19
+    ],
+    [
+      13,
+      19
+    ]
+  ],
+  "author": "SINGLE MMORPG original project artwork",
+  "sources": []
+}
