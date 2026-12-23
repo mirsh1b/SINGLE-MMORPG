@@ -45,3 +45,5 @@ M012 — зафиксирован контракт семи функционал
 M013 — общий C++ контракт регионального наполнения защищает воду, мосты, дороги, проходы между секторами и центры городов. Зафиксированы диапазоны зон, независимая спорная территория, хардкорный прогресс, три масштаба наблюдения и семь систем будущего живого мира. Проклятая зона ограничена красной стороной восточной пустоши, не отнимает клетки Песков. 8901 защищённая клетка, контрольные биомы, пути и игровой запуск проверены. Механики рынка, PvP и владений не включены.
 
 M014: Eastern and southern regional dressing: 4,187 deterministic native props, 12 original species of scenery, 9 walked routes; two real Godot viewport checks at the Oasis and Ash outpost. Enemies and combat are separate.
+
+M015: West/north authored scenery (3122, 12 original atlas entries); 3665 footprint cells and 15/15 connected sites verified. Owner acceptance criteria for large enterable premises: 420+ fine tiles, 30 reachable spots, matching new exterior art.
