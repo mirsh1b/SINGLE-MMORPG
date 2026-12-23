@@ -33,6 +33,7 @@ func _ready() -> void:
 	view.update_actors(sim.actors())
 	add_child(hud)
 	hud.setup(terrain,places,biomes,view.tiles)
+	hud.map_large.set_zone_query(Callable(sim,"zone_at"))
 	hud.class_chosen.connect(_choose)
 	hud.path_chosen.connect(_map_travel)
 	hud.action_chosen.connect(_action)

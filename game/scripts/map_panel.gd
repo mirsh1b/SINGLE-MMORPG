@@ -7,6 +7,7 @@ signal close_requested
 const Cartography = preload("res://scripts/cartography.gd")
 const Atlas = preload("res://art/map_atlas.webp")
 const Passages = preload("res://scripts/map_passages.gd")
+const Notes=preload("res://scripts/map_annotations.gd")
 const Chrome = preload("res://scripts/map_chrome.gd")
 const REGIONS := ["Зелёный дол","Белый хребет","Рубеж","Пески","Пепельные земли","Море"]
 const BLOCKED := [6,9,10,11,12]
@@ -15,6 +16,9 @@ const GOLD := Color("#ffcf72")
 const SEA := Color("#04353a")
 var chart := Cartography.new()
 var chrome = Chrome.new()
+var annotations=Notes.new()
+var political:=false
+var planned_selection:Dictionary={}
 var terrain := PackedByteArray()
 var biomes := PackedByteArray()
 var landmarks:Array = []
@@ -55,6 +59,7 @@ func _opened() -> void:
 		dragging=false
 		moved=false
 		selected=Vector2.INF
+		planned_selection.clear()
 		route.clear()
 
 func fit_scale() -> float:
@@ -78,7 +83,21 @@ func _zoom_at(r:float,anchor:Vector2) -> void:
 	focus+=held-screen_point(anchor)
 	_limit_focus()
 	queue_redraw()
+func set_zone_query(query:Callable)->void:
+	annotations.setup(self,query)
+	queue_redraw()
+
+func choose_politics()->void:
+	choose_view(false)
+	political=true
+	selected=Vector2.INF
+	planned_selection.clear()
+	route.clear()
+	queue_redraw()
+
 func choose_view(detail:bool) -> void:
+	political=false
+	planned_selection.clear()
 	regional=detail
 	zoom=2.65 if detail else 1.0
 	focus=chart.project(player/world_scale) if detail else Cartography.SHEET*0.5
@@ -108,14 +127,18 @@ func _draw() -> void:
 	if not big:
 		_player_pin(world_to_screen(player),3.0)
 		return
-	if regional or zoom>1.3: _draw_sites()
+	if political:
+		annotations.draw_political()
+	else:
+		if regional or zoom>1.3:_draw_sites()
+		if annotations.info.is_valid():annotations.draw_normal(regional or zoom>1.3)
 	if icon_sheet:
 		for bridge in crossings:
 			if bridge.sea or (regional and not bridge.central):
 				var at:=world_to_screen(Passages.position(bridge.cell,world_scale))
 				draw_texture_rect_region(icon_sheet,Rect2(at-Vector2(12,12),Vector2(24,24)),Rect2(200,40,40,40))
 	if route.size()>1: _draw_route()
-	if selected.is_finite():
+	if selected.is_finite() and planned_selection.is_empty():
 		var target:=world_to_screen(selected)
 		draw_arc(target,8,0,TAU,32,Color("#1c272c"),5,true)
 		draw_arc(target,8,0,TAU,32,GOLD if selected_ok else Color("#ff9d87"),2,true)
@@ -161,6 +184,15 @@ func _draw_sites() -> void:
 func _select(at:Vector2) -> void:
 	var sheet:=screen_point(at)
 	if not Rect2(Vector2.ZERO,Cartography.SHEET).has_point(sheet):return
+	if political:return
+	planned_selection=annotations.planned_at(at).duplicate(true)
+	if not planned_selection.is_empty():
+		selected=planned_selection.position
+		selected_name=planned_selection.spec.name
+		selected_ok=false
+		route.clear()
+		queue_redraw()
+		return
 	var m:=chart.unproject(sheet)
 	if not m.is_finite():return
 	# On the hand-painted sheet the engraved town plaques sit beneath their towns.
@@ -195,6 +227,7 @@ func _action(which:String) -> void:
 	match which:
 		"world":choose_view(false)
 		"region":choose_view(true)
+		"politics":choose_politics()
 		"minus":_zoom_at(1.0/1.35,size/2)
 		"plus":_zoom_at(1.35,size/2)
 		"route":
@@ -203,7 +236,7 @@ func _action(which:String) -> void:
 				var destination:=selected
 				travel_requested.emit(destination)
 		"clear":
-			selected=Vector2.INF;route.clear();queue_redraw()
+			selected=Vector2.INF;planned_selection.clear();route.clear();queue_redraw()
 		"close":close_requested.emit()
 
 func _unhandled_key_input(event:InputEvent) -> void:
@@ -214,6 +247,7 @@ func _unhandled_key_input(event:InputEvent) -> void:
 		KEY_MINUS,KEY_KP_SUBTRACT:_zoom_at(1.0/1.35,size/2)
 		KEY_HOME:choose_view(false)
 		KEY_R:choose_view(true)
+		KEY_P:choose_politics()
 		KEY_ENTER,KEY_KP_ENTER:_action("route")
 		KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN:
 			var dir:=Vector2(float(event.keycode==KEY_RIGHT)-float(event.keycode==KEY_LEFT),float(event.keycode==KEY_DOWN)-float(event.keycode==KEY_UP))

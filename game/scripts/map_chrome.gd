@@ -27,14 +27,17 @@ func paint(p:Control)->Dictionary:
 	var header:=_r(7,8,508,62,k)
 	out.world=_r(251,10,114,55,k)
 	out.region=_r(368,10,139,55,k)
-	if not p.fixed_chrome() or p.regional:
+	if not p.fixed_chrome() or p.regional or p.political:
 		_box(p,header,Color("#1a1f20f4"),RIM,2,12)
 		_text(p,_r(17,10,211,53,k),"Карта мира",maxi(17,roundi(26*k)))
 		p.draw_line(Vector2(232,19)*k,Vector2(232,57)*k,RIM,1.5,true)
 		for tab in ["world","region"]:
-			var on:bool=(tab=="region")==p.regional
+			var on:bool=not p.political and (tab=="region")==p.regional
 			_box(p,out[tab],Color("#684918") if on else Color("#252624"),GOLD if on else RIM,2,8)
 			_text(p,out[tab],"Регион" if tab=="region" else "Мир",maxi(14,roundi(23*k)),GOLD if on else CREAM)
+	out.politics=_r(519,10,151,55,k)
+	_box(p,out.politics,Color("#684918") if p.political else Color("#1a1f20f5"),GOLD if p.political else RIM,2,9)
+	_text(p,out.politics,"Политика",maxi(14,roundi(22*k)),GOLD if p.political else CREAM)
 	var stat:=Rect2(Vector2(p.size.x-243*k,8*k),Vector2(236,53)*k)
 	_box(p,stat,Color("#1a1f20"),RIM,2,18)
 	var dot:=stat.position+Vector2(25,25)*k
@@ -49,6 +52,9 @@ func paint(p:Control)->Dictionary:
 			p.draw_texture_rect_region(p.Atlas,Rect2(legend.position.x+17*k,dy,41*k,33*k),Rect2(29,766+j*38,41,33))
 			var label_r:=Rect2(Vector2(legend.position.x+70*k,dy),Vector2(135,33)*k)
 			_text(p,label_r,["Город","Рейд","Босс","Крепость"][j],maxi(12,roundi(19*k)),CREAM,HORIZONTAL_ALIGNMENT_LEFT)
+	var planned:=Rect2(Vector2(legend.position.x,legend.position.y-38*k),Vector2(legend.size.x,34*k))
+	_box(p,planned,Color("#182625ef"),Color("#746f55"),1,6)
+	_text(p,planned,"Метки уровней · план",maxi(11,roundi(16*k)),Color("#cbdcca"))
 	var lh:=39*k
 	out.close=Rect2(Vector2(9*k,header.end.y+8*k),Vector2(125*k,lh))
 	_box(p,out.close,Color("#162426d6"),Color("#53645b"),1,7)
@@ -78,17 +84,21 @@ func paint(p:Control)->Dictionary:
 		_box(p,selection)
 		_text(p,Rect2(selection.position+Vector2(16,6)*k,Vector2(243,31)*k),p.selected_name,maxi(13,roundi(20*k)),CREAM,HORIZONTAL_ALIGNMENT_LEFT)
 		var subtitle:String="Пеший маршрут" if p.selected_ok else "Путь недоступен"
+		if not p.planned_selection.is_empty():
+			var note:Dictionary=p.planned_selection
+			var kind:String={"village":"Деревня","dungeon":"Подземелье","boss":"Рейдовый босс"}[note.spec.kind]
+			subtitle=kind+"  ·  "+("ур. %d  ·  "%note.level if note.level>0 else "")+"план"
 		if p.selected_ok and p.route_cells>0.0:
 			subtitle="Пешком · %d кл."%roundi(p.route_cells)
 		_text(p,Rect2(selection.position+Vector2(16,37)*k,Vector2(241,29)*k),subtitle,maxi(10,roundi(16*k)),Color("#c6d6c6"),HORIZONTAL_ALIGNMENT_LEFT)
 		out.route=Rect2(selection.position+Vector2(249,16)*k,Vector2(132,46)*k)
 		_box(p,out.route,Color("#245349") if p.selected_ok else Color("#313537"),Color("#94b5a1") if p.selected_ok else RIM,1,7)
-		_text(p,out.route,"Идти",maxi(13,roundi(20*k)))
+		_text(p,out.route,"План" if not p.planned_selection.is_empty() else "Идти",maxi(13,roundi(20*k)))
 		out.clear=Rect2(selection.position+Vector2(393,16)*k,Vector2(40,46)*k)
 		_box(p,out.clear,Color("#2b3333"),RIM,1,7)
 		_text(p,out.clear,"×",maxi(14,roundi(24*k)))
 	elif p.regional:
-		var region:=Rect2(Vector2((p.size.x-260*k)/2,10*k),Vector2(260,42)*k)
+		var region:=Rect2(Vector2((p.size.x-350*k)/2,82*k),Vector2(350,48)*k)
 		_box(p,region,Color("#162426e8"),Color("#676a51"),1,7)
-		_text(p,region,p.REGIONS[clampi(p.current_region,0,p.REGIONS.size()-1)],maxi(12,roundi(20*k)),GOLD)
+		_text(p,region,p.annotations.region_title(p.chart.unproject(p.screen_point(p.size/2))*p.world_scale),maxi(12,roundi(20*k)),GOLD)
 	return out
