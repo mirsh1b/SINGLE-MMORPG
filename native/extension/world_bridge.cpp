@@ -6,6 +6,10 @@
 #include <algorithm>
 namespace godot {
 void WorldBridge::_bind_methods(){
+    ClassDB::bind_method(D_METHOD("arena_state"),&WorldBridge::arena_state);
+    ClassDB::bind_method(D_METHOD("arena_join"),&WorldBridge::arena_join);
+    ClassDB::bind_method(D_METHOD("arena_cancel"),&WorldBridge::arena_cancel);
+
     ClassDB::bind_method(D_METHOD("combat_state"),&WorldBridge::combat_state);
     ClassDB::bind_method(D_METHOD("combat_select","target"),&WorldBridge::combat_select);
     ClassDB::bind_method(D_METHOD("combat_cycle"),&WorldBridge::combat_cycle);

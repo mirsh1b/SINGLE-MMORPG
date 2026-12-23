@@ -35,7 +35,7 @@ int slot_index(Variant v){
 }
 Dictionary WorldBridge::ranking_stats()const{
     Dictionary result;for(const auto&a:world_.people()){
-        Dictionary row;row["gearScore"]=world_.gear().gear_score(world_.owner(a));result[int(a.id)]=row;
+        auto rating=world_.arena_rating(world_.owner(a));Dictionary row;row["elo"]=rating.elo;row["wins"]=int64_t(rating.wins);row["losses"]=int64_t(rating.losses);row["draws"]=int64_t(rating.draws);row["gearScore"]=world_.gear().gear_score(world_.owner(a));result[int(a.id)]=row;
     }return result;
 }
 Dictionary WorldBridge::inventory_state()const{

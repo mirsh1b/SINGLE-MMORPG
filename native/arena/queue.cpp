@@ -19,7 +19,6 @@ bool waiting_member(const Match&m,SourceId key){
     return (m.a.source==key&&!m.a_returned)||(m.b.source==key&&!m.b_returned);
 }
 int window(uint64_t age){return 100+int(std::min<uint64_t>(8,age/100))*25;}
-int level_window(uint64_t age){return age>=300?5:3;}
 void increment(uint32_t& v){if(v<std::numeric_limits<uint32_t>::max())++v;}
 int rounded(int numerator){return numerator>=0?(numerator+5000)/10000:-((-numerator+5000)/10000);}
 }
@@ -119,15 +118,14 @@ std::vector<Match> Queue::tick(uint64_t now,const Lookup& lookup,size_t max_new)
         const int ae=rating(a).elo;
         const auto age_a=elapsed(now,A.joined_tick);
         SourceId best=0;
-        auto score=std::make_tuple(std::numeric_limits<int>::max(),std::numeric_limits<int>::max(),
+        auto score=std::make_tuple(std::numeric_limits<int>::max(),
                                    std::numeric_limits<uint64_t>::max(),std::numeric_limits<SourceId>::max());
         for(const auto&[b,B]:tickets_){
             if(b==a||same_physical(B.member.ref,A.member.ref))continue;
             const auto age_b=elapsed(now,B.joined_tick);
-            const int gap=std::abs(ae-rating(b).elo),levels=std::abs(A.member.level-B.member.level);
-            if(gap>std::min(window(age_a),window(age_b))||
-               levels>std::min(level_window(age_a),level_window(age_b)))continue;
-            auto next=std::make_tuple(gap,levels,B.joined_tick,b);
+            const int gap=std::abs(ae-rating(b).elo);
+            if(gap>std::min(window(age_a),window(age_b)))continue;
+            auto next=std::make_tuple(gap,B.joined_tick,b);
             if(next<score){score=next;best=b;}
         }
         if(!best)continue;

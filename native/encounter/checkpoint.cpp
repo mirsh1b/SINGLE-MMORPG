@@ -100,7 +100,7 @@ bool Encounter::restore(std::string_view blob,World&w){
         }else{
             if(l.hp||l.resource||key.id==0)return false;
             const auto*a=current_actor(key);
-            if(a){if(!valid_pos(w,l.space,a->pos)||(a->hp>0&&l.respawn_due)||(a->hp==0&&!l.space&&!l.respawn_due))return false;}
+            if(a){if((l.space&&!w.arena_owns_space(l.space,key))||!valid_pos(w,l.space,a->pos)||(a->hp>0&&l.respawn_due)||(a->hp==0&&!l.space&&!l.respawn_due))return false;}
             else if(key.kind!=Kind::player||key.id>5||l.space||l.respawn_due)return false;
         }
         if(!next.lives_.emplace(Key{key.kind,key.id},l).second)return false;

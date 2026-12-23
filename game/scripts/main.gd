@@ -3,6 +3,7 @@ const RoomNames=preload("res://scripts/room_names.gd")
 const WorldView = preload("res://scripts/world_view.gd")
 const GameHud = preload("res://scripts/hud.gd")
 var combat:=preload("res://scripts/combat/live_flow.gd").new()
+var arena:=preload("res://scripts/menu/arena_flow.gd").new()
 var social:=preload("res://scripts/menu/social_flow.gd").new()
 var inventory:=preload("res://scripts/inventory/inventory_panel.gd").new()
 var bank_items:=preload("res://scripts/inventory/bank_items_panel.gd").new()
@@ -54,6 +55,7 @@ func _ready() -> void:
 	services.vault_requested.connect(func():
 		var snapshot:=sim.inventory_state()
 		if snapshot.get("bankAllowed",false):services.hide();bank_items.setup(snapshot);bank_items.show())
+	arena.setup(self)
 	social.setup(self)
 	combat.setup(self)
 	expedition.setup(self,save_folder_override)
@@ -96,11 +98,11 @@ func _inventory_action(action:String,payload:Dictionary)->void:
 	else:inventory.show_error({2:"Предмет уже изменился.",6:"Нет свободного места.",7:"Не подходит этому классу.",9:"Нельзя менять снаряжение в бою."}.get(code,"Сейчас действие недоступно."))
 
 func _unhandled_input(event:InputEvent) -> void:
-	if active and not services.visible and not bank_items.visible and not social.is_open() and not hud.wants_map() and not hud.chat.expanded and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
+	if active and not services.visible and not arena.panel.visible and not bank_items.visible and not social.is_open() and not hud.wants_map() and not hud.chat.expanded and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
 		if inventory.visible:inventory.hide()
 		else:inventory.setup(sim.inventory_state());inventory.show()
 		get_viewport().set_input_as_handled();return
-	if inventory.visible or bank_items.visible or social.is_open():return
+	if arena.panel.visible or inventory.visible or bank_items.visible or social.is_open():return
 	if not active or services.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -133,7 +135,7 @@ func _process(delta:float) -> void:
 	combat.sync_block()
 	if active:
 		var d:=Vector2.ZERO
-		if not hud.wants_map() and not hud.chat.expanded and not services.visible and not inventory.visible and not bank_items.visible and not social.is_open():
+		if not hud.wants_map() and not hud.chat.expanded and not services.visible and not inventory.visible and not arena.panel.visible and not bank_items.visible and not social.is_open():
 			d.x=float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 			d.y=float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 		sim.advance(delta,d.normalized() if d.length()>1 else d,interact)
@@ -153,7 +155,8 @@ func _refresh() -> void:
 	last_tick=sim.ticks()
 	var data:=sim.actors()
 	combat.refresh()
-	view.update_actors(data)
+	arena.refresh()
+	view.update_actors(data,arena.state.get("actors",{}))
 	var p:=Vector2(data[2],data[3])
 	view.update_creatures(sim.creatures_near(p,48.0),int(data[6]))
 	var x:=clampi(floori(p.x/8),0,287)
@@ -174,6 +177,8 @@ func _refresh() -> void:
 		room_id=active_room
 		if room_id:hud.banner.enter(kind)
 		else:hud.banner.leave()
+	if arena.space:
+		hud.region_name.text="АРЕНА · 1 НА 1";hud.chat.region="Арена"
 	if kind>=0:
 		hud.region_name.text=RoomNames.title(kind).to_upper()
 		hud.chat.region=RoomNames.title(kind)
@@ -187,6 +192,7 @@ func _refresh() -> void:
 		elif bool(service.open)!=bool(services.state.open):services.present(service)
 
 func _use_context()->void:
+	if arena.state.get("atRegistrar",false):arena.open();return
 	if combat.pickup():return
 	var data:=sim.service_status()
 	if data.is_empty():

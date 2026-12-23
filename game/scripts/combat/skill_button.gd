@@ -18,7 +18,7 @@ func configure(key:int)->void:
 	S.paint_button(self,false,false)
 	atlas=AtlasTexture.new()
 	atlas.atlas=ICONS
-	atlas.region=Rect2(0,0,32,32)
+	atlas.region=Rect2(0,0,48,48)
 	icon_view=S.image(self,Rect2(6,5,36,36),atlas)
 	key_lbl=S.label(self,Rect2(1,1,16,15),str(key),12,S.WHITE,HORIZONTAL_ALIGNMENT_CENTER)
 	key_lbl.add_theme_constant_override("outline_size",3)
@@ -41,7 +41,7 @@ func present(entry:Dictionary,level:int)->void:
 		var row:=id/100-1
 		var col:=id%100-1
 		if row>=0 and row<3 and col>=0 and col<4:
-			atlas.region=Rect2(col*32,row*32,32,32)
+			atlas.region=Rect2(col*48,row*48,48,48)
 			icon_view.show()
 		else:icon_view.hide()
 	var unlock:=maxi(1,int(entry.get("unlock_level",1)))

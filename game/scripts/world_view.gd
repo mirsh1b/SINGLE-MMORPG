@@ -138,7 +138,7 @@ func _sprite(atlas:Texture2D,source:Rect2i,foot:Vector2,at:Vector2,magnify:float
 	depth_root.add_child(sprite)
 	return sprite
 
-func update_actors(data: PackedFloat32Array) -> void:
+func update_actors(data: PackedFloat32Array,allowed:Dictionary={}) -> void:
 	var player_loc := Vector2(data[2],data[3])*32
 	for id in room_visuals.keys():
 		var cutaway=room_visuals[id]
@@ -149,7 +149,7 @@ func update_actors(data: PackedFloat32Array) -> void:
 	for i in range(0,data.size(),18):
 		var id := int(data[i])
 		var pos := Vector2(data[i+2],data[i+3])*32
-		if id != 1 and pos.distance_to(player_loc) > 1600:
+		if id != 1 and (pos.distance_to(player_loc)>1600 or (not allowed.is_empty() and not allowed.has(id))):
 			if avatars.has(id):
 				avatars[id].queue_free()
 				avatars.erase(id)

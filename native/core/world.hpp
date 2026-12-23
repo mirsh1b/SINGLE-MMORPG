@@ -2,6 +2,7 @@
 #include "terrain.hpp"
 #include "../items/ledger.hpp"
 #include "../encounter/encounter.hpp"
+#include "../arena/world_adapter.hpp"
 #include "staff_schedule.hpp"
 #include "../services/ledger.hpp"
 #include "../creatures/authoring.hpp"
@@ -90,15 +91,35 @@ public:
     items::ClaimResult claim_loot(items::DeathKey k){return encounter_.claim(*this,k);}
     bool profile_switch_allowed()const{return encounter_.profile_available(*this);}
     void leave_combat_profile(){encounter_.leave_profile(*this);}
+    arena::WorldStatus arena_status()const{return arena_.status(*this,people_[0]);}
+    arena::EnqueueCode arena_enqueue(bool consent){return arena_.enqueue(*this,people_[0],consent);}
+    bool arena_cancel(){return arena_.cancel(*this,people_[0]);}
+    bool leave_arena_profile(){return arena_.leave_profile(*this);}
+    bool arena_lobby_step(Actor&a){return arena_.npc_lobby_step(*this,a);}
+    bool arena_lobby_busy(const Actor&a)const{return arena_.npc_lobby_busy(*this,a);}
+    bool arena_owns_space(uint32_t s,combat::Ref r)const{return arena_.owns_space(s,r);}
+    bool arena_owner_space(uint32_t s,items::OwnerId owner)const{return arena_.owns_source_space(s,owner);}
+    Actor arena_player_projection()const{return arena_.projected_player(*this);}
+    std::string arena_player_checkpoint()const{return arena_.player_checkpoint(*this);}
+    bool restore_arena_player(std::string_view s){return arena_.restore_player(*this,s);}
+    bool arena_validate_restored()const{return arena_.validate_restored(*this);}
+    std::string arena_checkpoint()const{return arena_.checkpoint();}
+    bool restore_arena(std::string_view s,bool resume=false){return arena_.restore(s,resume);}
+    bool arena_migrate_legacy_clock(){return arena_.migrate_legacy_clock(*this);}
+    void arena_prepare(){arena_.prepare(*this);}
+    std::vector<arena::ReturnOrder> arena_returns()const{return arena_.returns();}
+    arena::Rating arena_rating(items::OwnerId owner)const{return arena_.rating(owner);}
     double price()const{return 3;}
 private:
     friend class encounter::Encounter;
+    friend class arena::WorldAdapter;
     Terrain terrain_;
     creatures::Population wildlife_;
     std::vector<Actor> people_;
     services::Ledger ledger_;
     items::Ledger gear_;int slot_=0;
     encounter::Encounter encounter_;
+    arena::WorldAdapter arena_;
     void start_services();
     services::Result service(Actor&,uint32_t,services::Action,int,uint64_t);
     Command command_;

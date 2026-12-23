@@ -38,6 +38,7 @@ void Encounter::move_actor(World&w,Actor&a,ai::Decision d){
     }
     // Recover/trade/peaceful reuse actual city/rest/economy movement. No
     // simulated kill or XP is credited in this branch.
+    if(d.move==MoveMode::peaceful&&w.arena_lobby_step(a))return;
     w.think(a);
 }
 void Encounter::move_creature(World&w,size_t index,ai::Decision d){
@@ -89,6 +90,7 @@ void Encounter::prepare(World&w){
         if(i<w.people_.size()){
             auto&a=w.people_[i];u.speed=int(w.speed(a)*100);u.goods=a.goods;
             u.assigned_service=std::any_of(staff.begin(),staff.end(),[&](auto&s){return s.actor_id==a.id&&s.on_duty(w.time_);});
+            u.available_for_farm=!w.arena_lobby_busy(a);
             if(auto* ids=class_skill_ids(u.fighter.job))for(auto id:*ids)if(class_skill_unlocked(u.fighter.job,a.level,id))u.skills.push_back(id);
         }else{
             auto&c=w.wildlife_.members_[i-w.people_.size()];const auto&d=w.wildlife_.dens_[c.den];

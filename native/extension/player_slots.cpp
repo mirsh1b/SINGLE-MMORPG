@@ -27,7 +27,7 @@ bool WorldBridge::enter_slot(int slot){
     pockets_[slot]=staged.personal_wallet();world_=std::move(staged);roster_=std::move(next);started_=true;accumulated_=0;pending_action_=false;return true;
 }
 bool WorldBridge::leave_slot(){
-    if(!started_||!world_.profile_switch_allowed()||!roster_.capture(world_.player()))return false;
+    if(!started_||!world_.leave_arena_profile()||!world_.profile_switch_allowed()||!roster_.capture(world_.arena_player_projection()))return false;
     pockets_[roster_.active]=world_.personal_wallet();
     world_.load_personal_wallet(pockets_[roster_.active]); // release any chair on logout
     world_.leave_combat_profile();world_.command({});started_=false;pending_action_=false;accumulated_=0;return true;
@@ -37,21 +37,21 @@ String WorldBridge::player_name()const{
 }
 Dictionary WorldBridge::snapshot(){
     if(started_&&roster_.current()){
-        if(!roster_.capture(world_.player()))return {};
+        if(!roster_.capture(world_.arena_player_projection()))return {};
         pockets_[roster_.active]=world_.personal_wallet();
     }
-    Dictionary d;d["version"]=5;d["encounter"]=str(world_.encounter_checkpoint());d["items"]=str(mmo::items::encode(world_.gear()));d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
+    Dictionary d;d["version"]=6;d["arena"]=str(world_.arena_checkpoint());d["arena_player"]=str(world_.arena_player_checkpoint());d["encounter"]=str(world_.encounter_checkpoint());d["items"]=str(mmo::items::encode(world_.gear()));d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
     d["world"]=str(world_.shared_checkpoint());
     if(!started_&&roster_.current()){
         // A newly created mage may have different caps from the unopened world's default warrior.
         // Project the selected profile into the idle save without changing the live world.
         auto idle=world_;if(!idle.use_profile(roster_.active,roster_.current()->job)||!roster_.restore(idle.player(),idle.terrain())||!idle.load_personal_wallet(pockets_[roster_.active]))return {};
-        d["encounter"]=str(idle.encounter_checkpoint());d["services"]=str(idle.service_checkpoint());
+        d["arena_player"]=str(idle.arena_player_checkpoint());d["encounter"]=str(idle.encounter_checkpoint());d["services"]=str(idle.service_checkpoint());
     }else d["services"]=str(world_.service_checkpoint());
     Array wallets;for(const auto& w:pockets_)wallets.append(str(w));d["wallets"]=wallets;return d;
 }
 bool WorldBridge::restore_snapshot(Dictionary d){
-    if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.&&double(d["version"])!=3.&&double(d["version"])!=4.&&double(d["version"])!=5.))return false;
+    if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.&&double(d["version"])!=3.&&double(d["version"])!=4.&&double(d["version"])!=5.&&double(d["version"])!=6.))return false;
     if(d.has("traits_version")&&((d["traits_version"].get_type()!=Variant::INT&&d["traits_version"].get_type()!=Variant::FLOAT)||double(d["traits_version"])!=1.))return false;
     for(const char* k:{"roster","world","services"})if(!d.has(k)||d[k].get_type()!=Variant::STRING)return false;
     if(!d.has("wallets")||d["wallets"].get_type()!=Variant::ARRAY)return false;
@@ -70,8 +70,11 @@ bool WorldBridge::restore_snapshot(Dictionary d){
         sl.gear_hp=bonus.hp;sl.gear_mp=bonus.mp;
     }
     if(roster.current()&&!next.use_profile(roster.active,roster.current()->job))return false;
+    bool arena=double(d["version"])>=6.;
+    if(arena&&(!d.has("arena")||!d.has("arena_player")||d["arena"].get_type()!=Variant::STRING||d["arena_player"].get_type()!=Variant::STRING||!next.restore_arena(bytes(d["arena"]),false)))return false;
     if(!next.restore_shared(bytes(d["world"]),double(d["version"])==1.))return false;
     if(roster.current()&&!roster.restore(next.player(),next.terrain()))return false;
+    if(arena&&!next.restore_arena_player(bytes(d["arena_player"])))return false;
     std::array<std::string,5> personal;
     for(int i=0;i<5;i++){
         if(wa[i].get_type()!=Variant::STRING)return false;
@@ -80,6 +83,7 @@ bool WorldBridge::restore_snapshot(Dictionary d){
     }
     if(!next.restore_services(bytes(d["services"])))return false;
     if(double(d["version"])>=5.&&(!d.has("encounter")||d["encounter"].get_type()!=Variant::STRING||!next.restore_encounter(bytes(d["encounter"]))))return false;
+    if(arena){if(!next.arena_validate_restored())return false;next.arena_prepare();}else if(!next.arena_migrate_legacy_clock())return false;
     if(double(d["version"])<=3.&&!next.migrate_residents())return false;
     world_=std::move(next);roster_=std::move(roster);pockets_=std::move(personal);start_pos_=baseline;
     return true;

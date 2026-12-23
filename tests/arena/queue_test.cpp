@@ -83,11 +83,11 @@ int main(){
     assert(q.rating(A.source).elo+q.rating(C.source).elo==2016);
     assert(q.ack_return(id,C.source)&&q.ack_return(id,A.source));
 
-    // Level windows widen only after BOTH entries have waited; no level 1 vs 100.
-    Queue w;auto D=npc(4,10),F=npc(5,14);live[D.source]=D;live[F.source]=F;
+    // Elo is the only matchmaking skill criterion: actual level is irrelevant.
+    Queue w;auto D=npc(4,1),F=npc(5,80);live[D.source]=D;live[F.source]=F;
     assert(w.enqueue(D,0)==E::queued&&w.enqueue(F,100)==E::queued);
-    assert(w.tick(100,lookup).empty()&&w.tick(300,lookup).empty());
-    auto widened=w.tick(400,lookup);assert(widened.size()==1);
+    auto widened=w.tick(100,lookup);assert(widened.size()==1);
+    assert(widened[0].a.level==1&&widened[0].b.level==80);
     assert(w.abort(widened[0].instance,401)&&w.match_for(D.source)->result.reason==FinishReason::cancelled);
     assert(w.rating(D.source).elo==1000&&w.rating(F.source).elo==1000);
     assert(w.pending_returns().size()==2);

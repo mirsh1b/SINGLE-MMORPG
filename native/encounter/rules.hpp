@@ -23,7 +23,7 @@ struct WorldRules final:combat::Rules {
         if(a.space!=b.space)return false;
         if(a.ref==b.ref)return friendly;
         const bool am=a.ref.kind==Kind::creature,bm=b.ref.kind==Kind::creature;
-        if(a.space)return !friendly&&!am&&!bm; // arena match space unique to actual participant pair
+        if(a.space)return !friendly&&!am&&!bm&&w.arena_owns_space(a.space,a.ref)&&w.arena_owns_space(b.space,b.ref); // arena match space unique to actual participant pair
         if(friendly)return am==bm;
         if(am==bm)return false; // overworld PvP gated until explicitly configured; arena handled above
         return !protected_city(w,fine(a))&&!protected_city(w,fine(b));

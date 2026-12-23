@@ -125,10 +125,10 @@ void World::think(Actor&a){
     a.target=best;a.intent=Intent::travel;
 }
 void World::tick(){
-    ++time_;encounter_.prepare(*this);Actor&p=people_[0];
+    ++time_;arena_.prepare(*this);encounter_.prepare(*this);Actor&p=people_[0];
     if(p.hp>0&&(combat_space(p)!=0||!ledger_.advance_rest(p,time_))){if(distance(command_.direction,{})>0)move(p,command_.direction);else follow(p);}
     if(command_.interact&&p.hp>0&&combat_space(p)==0)interact(p,near_site(p.pos,1.7));
     command_.interact=false;
-    encounter_.resolve(*this);
+    encounter_.resolve(*this);arena_.after_battle(*this);
 }
 }

@@ -12,7 +12,7 @@ func setup(scene)->void:
 	hud.auto_requested.connect(func():world.sim.combat_auto())
 	hud.skill_requested.connect(func(id:int):world.sim.combat_cast(id))
 func sync_block()->bool:
-	var b:bool=not world.active or world.inventory.visible or world.bank_items.visible or world.services.visible or world.hud.wants_map() or world.hud.chat.expanded or world.social.is_open()
+	var b:bool=not world.active or world.inventory.visible or world.arena.panel.visible or world.bank_items.visible or world.services.visible or world.hud.wants_map() or world.hud.chat.expanded or world.social.is_open()
 	hud.visible=not b
 	return b
 func refresh()->void:

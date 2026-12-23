@@ -1,7 +1,7 @@
 {
   "cell": [
-    32,
-    32
+    48,
+    48
   ],
   "columns": 4,
   "ids": [
@@ -17,5 +17,7 @@
     302,
     303,
     304
-  ]
+  ],
+  "art": "original pixel art",
+  "filter": "nearest"
 }

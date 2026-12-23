@@ -52,7 +52,7 @@ bool physical(const Terrain&t,Vec p){
 // Serialized paths include the cursor and already-consumed prefix because the
 // complete path participates in planning/technique state. Validate every
 // endpoint and the unconsumed walkable segments; no teleport/rebuild on load.
-bool valid_remaining_route(const Terrain&t,const Actor&a,size_t&checks){
+bool valid_remaining_route(const World&w,uint32_t space,const Actor&a,size_t&checks){
     Vec prior=a.pos;
     for(size_t i=a.cursor;i<a.way.size();i++){
         const auto next=a.way[i];const auto diff=next-prior;
@@ -61,7 +61,7 @@ bool valid_remaining_route(const Terrain&t,const Actor&a,size_t&checks){
         if(n>max_route_checks-checks)return false;
         checks+=n;
         for(size_t j=1;j<=n;j++)
-            if(!physical(t,prior+diff*(double(j)/n)))return false;
+            if(!w.combat_clear(space,prior+diff*(double(j)/n)))return false;
         prior=next;
     }
     return true;
@@ -70,12 +70,14 @@ bool schedule(const Actor&a){
     return a.next_plan<=max_tick&&a.next_action<=max_tick&&a.swift_until<=max_tick&&
            a.ready_at<=max_tick&&a.next_room_visit<=max_tick&&a.leave_room_at<=max_tick&&a.work_retry<=max_tick;
 }
-bool read_actor(Reader&r,const Terrain&t,const Actor&identity,Actor& a,size_t&points,size_t&checks,
+bool read_actor(Reader&r,const World&w,unsigned version,const Actor&identity,Actor& a,size_t&points,size_t&checks,
                 const std::vector<StaffStation>& stations){
+    const auto&t=w.terrain();uint32_t space=0;
     a.equipment=identity.equipment;
     int job=0,intent=0;size_t count=0;
     if(!r.word("NPC")||!r.number(a.id)||a.id!=identity.id||!r.number(job)||job<0||job>int(Job::mage)||
-       !r.vec(a.pos)||!physical(t,a.pos)||!r.vec(a.velocity)||distance(a.velocity,{})>20.0||
+       (version>=3&&(!r.number(space)||(space&&!w.arena_owner_space(space,w.owner(identity)))))||
+       !r.vec(a.pos)||!(space?w.combat_clear(space,a.pos):physical(t,a.pos))||!r.vec(a.velocity)||distance(a.velocity,{})>20.0||
        !r.number(a.direction)||a.direction<0||a.direction>3||
        !r.number(a.level)||a.level<1||a.level>combat::max_character_level||
        !r.number(a.xp)||a.xp<0||(a.level==100?a.xp>=6000:a.xp>=combat::xp_to_next(a.level))||
@@ -94,6 +96,7 @@ bool read_actor(Reader&r,const Terrain&t,const Actor&identity,Actor& a,size_t&po
     a.job=Job(job);a.intent=Intent(intent);
     auto limits=stats(a);
     if(a.hp<0||a.hp>limits.hp||a.energy<0||a.energy>limits.energy)return false;
+    if(space&&(a.visiting_room||a.work_station||a.target!=-1))return false;
     if(a.visiting_room){
         const auto& rooms=t.interiors();
         auto tavern=std::find_if(rooms.begin(),rooms.end(),[](const Interior& room){return room.type==Facility::tavern;});
@@ -107,13 +110,13 @@ bool read_actor(Reader&r,const Terrain&t,const Actor&identity,Actor& a,size_t&po
     }
     a.way.reserve(count);
     for(size_t j=0;j<count;j++){
-        Vec p;if(!r.vec(p)||!physical(t,p))return false;a.way.push_back(p);
+        Vec p;if(!r.vec(p)||!(space?w.combat_clear(space,p):physical(t,p)))return false;a.way.push_back(p);
     }
     points+=count;
-    return valid_remaining_route(t,a,checks);
+    return valid_remaining_route(w,space,a,checks);
 }
-void write_actor(std::ostream&out,const Actor&a){
-    out<<"NPC "<<a.id<<' '<<int(a.job)<<' ';write_vec(out,a.pos);write_vec(out,a.velocity);
+void write_actor(std::ostream&out,const Actor&a,uint32_t space){
+    out<<"NPC "<<a.id<<' '<<int(a.job)<<' '<<space<<' ';write_vec(out,a.pos);write_vec(out,a.velocity);
     out<<a.direction<<' '<<a.level<<' '<<a.xp<<' '<<a.hp<<' '<<a.energy<<' '<<a.gold<<' '
        <<a.goods<<' '<<a.actions<<' '<<int(a.intent)<<' '
        <<a.next_plan<<' '<<a.next_action<<' '<<a.swift_until<<' '<<a.ready_at<<' '
@@ -161,8 +164,8 @@ std::string World::shared_checkpoint()const{
     std::ostringstream out;out.imbue(std::locale::classic());
     out<<std::setprecision(std::numeric_limits<double>::max_digits10);
     // Format version is independent of the roster and S001 ledger versions.
-    out<<"SINGLE_SHARED 2\nSEED "<<seed_<<"\nTICK "<<time_<<"\nNPCS "<<people_.size()-1<<'\n';
-    for(size_t i=1;i<people_.size();i++)write_actor(out,people_[i]);
+    out<<"SINGLE_SHARED 3\nSEED "<<seed_<<"\nTICK "<<time_<<"\nNPCS "<<people_.size()-1<<'\n';
+    for(size_t i=1;i<people_.size();i++)write_actor(out,people_[i],combat_space(people_[i]));
     out<<"FOES "<<wildlife_.living().size()<<'\n';
     for(const auto&c:wildlife_.living())write_creature(out,c);
     out<<"END\n";
@@ -172,7 +175,7 @@ bool World::restore_shared(std::string_view blob,bool expand_legacy_eight){
     if(blob.empty()||blob.size()>max_bytes||people_.empty()||people_.size()-1>max_actors||
        wildlife_.living().size()>max_creatures)return false;
     Reader r(blob);unsigned version=0;uint32_t seed=0;uint64_t tick=0;size_t npc_count=0,foe_count=0;
-    if(!r.word("SINGLE_SHARED")||!r.number(version)||(version!=1&&version!=2)||
+    if(!r.word("SINGLE_SHARED")||!r.number(version)||(version!=1&&version!=2&&version!=3)||
        !r.word("SEED")||!r.number(seed)||seed!=seed_||
        !r.word("TICK")||!r.number(tick)||tick>max_tick||
        !r.word("NPCS")||!r.number(npc_count)||(npc_count!=people_.size()-1&&!(expand_legacy_eight&&npc_count==8&&people_.size()==active_population+1)))return false;
@@ -181,7 +184,7 @@ bool World::restore_shared(std::string_view blob,bool expand_legacy_eight){
     std::set<int> seats;size_t points=0,checks=0;const auto stations=staff_stations();
     for(size_t i=0;i<npc_count;i++){
         Actor a;
-        if(!read_actor(r,terrain_,people_[i+1],a,points,checks,stations))return false;
+        if(!read_actor(r,*this,version,people_[i+1],a,points,checks,stations))return false;
         if(a.visiting_room&&!seats.insert(a.room_seat).second)return false;
         staged.push_back(std::move(a));
     }

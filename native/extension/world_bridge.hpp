@@ -27,6 +27,9 @@ public:
     bool combat_auto();
     bool combat_cast(int);
     int loot_claim(int,int);
+    Dictionary arena_state()const;
+    bool arena_join();
+    bool arena_cancel();
     Dictionary ranking_stats()const;
     Dictionary inventory_state()const;
     int inventory_action(String action,Dictionary data);
