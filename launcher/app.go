@@ -34,13 +34,14 @@ type View struct {
 	Checked         string `json:"checked"`
 }
 type App struct {
-	mu      sync.Mutex
-	view    View
-	game    Installation
-	source  Source
-	release Release
-	cancel  context.CancelFunc
-	quit    func()
+	headless bool
+	mu       sync.Mutex
+	view     View
+	game     Installation
+	source   Source
+	release  Release
+	cancel   context.CancelFunc
+	quit     func()
 }
 
 func newApp(i Installation, s Source, quit func()) *App {
@@ -269,7 +270,7 @@ func (a *App) selfUpdate() error {
 		return errors.New("no launcher package")
 	}
 	return a.run("download", "Обновляем лаунчер", func(ctx context.Context) error {
-		if e := scheduleSelf(ctx, a.source, asset, p, a.game.Root, func(n, d int64) { a.progress("download", n, d) }); e != nil {
+		if e := scheduleSelf(ctx, a.source, asset, p, a.game.Root, c.Version, a.headless, func(n, d int64) { a.progress("download", n, d) }); e != nil {
 			return e
 		}
 		a.set("Перезапуск лаунчера", "Проверенный пакет установлен после закрытия окна.")

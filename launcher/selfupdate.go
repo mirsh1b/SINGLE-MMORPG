@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -14,7 +15,7 @@ import (
 // The child helper is an already verified copy of the newer launcher. It waits
 // for the old process' OS-backed lock to be released, then closes the lock
 // before starting the replaced launcher. Windows never overwrites a running exe.
-func scheduleSelf(ctx context.Context, s Source, a Asset, p Package, dir string, progress func(int64, int64)) error {
+func scheduleSelf(ctx context.Context, s Source, a Asset, p Package, dir, version string, headless bool, progress func(int64, int64)) error {
 	exe, e := os.Executable()
 	if e != nil {
 		return e
@@ -41,7 +42,11 @@ func scheduleSelf(ctx context.Context, s Source, a Asset, p Package, dir string,
 	if e = os.Chmod(helper, 0700); e != nil {
 		return e
 	}
-	cmd := exec.Command(helper, "--apply-update", exe, dir, p.SHA256)
+	args := []string{"--apply-update", exe, dir, p.SHA256, version}
+	if headless {
+		args = append(args, "--no-browser")
+	}
+	cmd := exec.Command(helper, args...)
 	if e = cmd.Start(); e != nil {
 		return e
 	}
@@ -138,7 +143,17 @@ func applyCandidate(helper, target, digest string, launch func(string) error) er
 	}
 	return nil
 }
-func runHelper(target, data, digest string) error {
+
+type BootReceipt struct {
+	Version string `json:"version"`
+	PID     int    `json:"pid"`
+}
+
+func runHelper(target, data, digest, version string, headless bool) error {
+	if launcherVersion != version {
+		return errors.New("версия полученного лаунчера не соответствует манифесту")
+	}
+
 	helper, e := os.Executable()
 	if e != nil {
 		return e
@@ -160,7 +175,11 @@ func runHelper(target, data, digest string) error {
 		ready := filepath.Join(filepath.Dir(helper), "boot-ready")
 		_ = os.Remove(ready)
 		locked.Close()
-		cmd := exec.Command(path, "--data", data, "--ready-file", ready)
+		args := []string{"--data", data, "--ready-file", ready}
+		if headless {
+			args = append(args, "--no-browser")
+		}
+		cmd := exec.Command(path, args...)
 		if e := cmd.Start(); e != nil {
 			return e
 		}
@@ -173,8 +192,11 @@ func runHelper(target, data, digest string) error {
 		for {
 			select {
 			case <-tick.C:
-				if b, e := os.ReadFile(ready); e == nil && string(b) == "ready" {
-					return nil
+				if b, e := os.ReadFile(ready); e == nil {
+					var receipt BootReceipt
+					if json.Unmarshal(b, &receipt) == nil && receipt.Version == version && receipt.PID == cmd.Process.Pid {
+						return nil
+					}
 				}
 			case <-done:
 				return errors.New("новый лаунчер не запустился")

@@ -85,8 +85,8 @@ func handler(a *App, prefix, host string) http.Handler {
 	})
 }
 func run() error {
-	if len(os.Args) == 5 && os.Args[1] == "--apply-update" {
-		return runHelper(os.Args[2], os.Args[3], os.Args[4])
+	if (len(os.Args) == 6 || len(os.Args) == 7) && os.Args[1] == "--apply-update" {
+		return runHelper(os.Args[2], os.Args[3], os.Args[4], os.Args[5], len(os.Args) == 7 && os.Args[6] == "--no-browser")
 	}
 	data := flag.String("data", "", "data folder, default user data")
 	headless := flag.Bool("no-browser", false, "serve the actual UI without opening local window (QA)")
@@ -123,6 +123,7 @@ func run() error {
 	var once sync.Once
 	quit := func() { once.Do(func() { close(done) }) }
 	a := newApp(Installation{dir}, productionSource(), quit)
+	a.headless = *headless
 	srv := &http.Server{Handler: handler(a, prefix, host), ReadHeaderTimeout: 5 * time.Second, MaxHeaderBytes: 8192}
 	go func() {
 		if e := srv.Serve(listener); e != nil && e != http.ErrServerClosed {
@@ -145,7 +146,8 @@ func run() error {
 		}
 	}
 	if *ready != "" {
-		if e = os.WriteFile(*ready, []byte("ready"), 0600); e != nil {
+		receipt, _ := json.Marshal(BootReceipt{launcherVersion, os.Getpid()})
+		if e = os.WriteFile(*ready, receipt, 0600); e != nil {
 			return e
 		}
 	}
