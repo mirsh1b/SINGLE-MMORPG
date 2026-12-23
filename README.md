@@ -1,4 +1,4 @@
-# MMORPG Offline
+# SINGLE MMORPG
 Автономная 2D-песочница: игрок и жители вместе развиваются в одном непрерывном мире.
 
 ## Первый вертикальный срез
@@ -10,3 +10,14 @@
 Статус и фактические проверки: [PROGRESS.md](PROGRESS.md). Обязательные правила: [AGENTS.md](AGENTS.md).
 
 Точная установленная версия, проверенная командой `godot --version`: **4.8.stable.official.6b1d9928d**. SDK и команда запуска будут закреплены по факту проверенного нативного интегрирования.
+
+## Проверенный локальный запуск (Linux x86_64)
+Нужны Godot 4.8 stable, C++ компилятор, Python 3 и Git. SDK строго закреплён: официальный [godot-cpp 10.0.1-stable](https://github.com/godotengine/godot-cpp/tree/7d69bf214ce5f4bd2a75ce9047f606bdd536e679), API 4.8. Команды:
+```sh
+sh tools/native_sdk.sh
+godot --headless --path game --editor --import --quit
+godot --path game
+```
+Вход: выбор одного из трёх героев, WASD/стрелки, ЛКМ — путь, E — действие возле реального места сбора/торговли/отдыха, M — карта. `godot --headless --path game --script res://tests/smoke.gd` проверяет основной вход + переход через мост и автономные действия. Windows пока не запускался. Никакого готового релиза на GitHub нет; не путайте исходный код и экспортированную игру.
+
+Канонический репозиторий: https://github.com/mirsh1b/SINGLE-MMORPG.

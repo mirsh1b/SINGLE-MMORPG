@@ -1,0 +1,5 @@
+import os
+env = SConscript("deps/godot-cpp/SConstruct", {"api_version":"4.8"})
+env.Append(CPPPATH=["native/core","native/extension"])
+out="game/bin/libmmo" + env["suffix"] + env["SHLIBSUFFIX"]
+Default(env.SharedLibrary(out, source=Glob("native/core/*.cpp")+Glob("native/extension/*.cpp")))

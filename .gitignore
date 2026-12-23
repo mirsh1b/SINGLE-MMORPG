@@ -33,3 +33,5 @@ mono_crash.*.json
 *.o
 *.a
 __pycache__/
+*.os
+.sconsign.dblite

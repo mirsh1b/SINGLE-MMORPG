@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "mmo_library_init"
+compatibility_minimum = "4.8"
+reloadable = false
+
+[libraries]
+linux.debug.x86_64 = "res://bin/libmmo.linux.template_debug.x86_64.so"
+windows.debug.x86_64 = "res://bin/libmmo.windows.template_debug.x86_64.dll"

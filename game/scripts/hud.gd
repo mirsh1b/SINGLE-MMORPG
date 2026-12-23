@@ -1,0 +1,211 @@
+extends CanvasLayer
+signal class_chosen(job:int)
+signal path_chosen(tile:Vector2)
+const MapPanel = preload("res://scripts/map_panel.gd")
+const HERO_ART := preload("res://art/characters.svg")
+const TITLE := Color("#f0dfb8")
+const MUTE := Color("#b2c7bd")
+const GOLD := Color("#e5be79")
+const JOBS := ["ВОИН","ЛУЧНИК","МАГ"]
+const INTENTS := ["Ожидание","В пути","Сбор","Торговля","Отдых","Исследование"]
+var ui := Control.new()
+var selection: Control
+var map_layer: Control
+var map_small: Control
+var map_large: Control
+var stats: Label
+var resources: Label
+var region_name: Label
+var notice: Label
+var hp: ProgressBar
+var energy: ProgressBar
+var xp: ProgressBar
+var status: Label
+var portrait: TextureRect
+var ready_to_play := false
+
+func _panel(rect:Rect2,bg:Color=Color("#172725e9")) -> Panel:
+	var p := Panel.new()
+	p.position = rect.position
+	p.size = rect.size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = Color("#857656")
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(8)
+	p.add_theme_stylebox_override("panel",s)
+	return p
+
+func _label(parent:Control,at:Vector2,txt:String,font_size:int=14,color:Color=TITLE) -> Label:
+	var l := Label.new()
+	l.position = at
+	l.text = txt
+	l.add_theme_font_size_override("font_size",font_size)
+	l.add_theme_color_override("font_color",color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+func _bar(parent:Control,at:Vector2,sz:Vector2,color:Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.position=at
+	b.size=sz
+	b.show_percentage=false
+	b.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for name in ["background","fill"]:
+		var s := StyleBoxFlat.new()
+		s.bg_color=color if name=="fill" else Color("#304440")
+		s.set_corner_radius_all(3)
+		b.add_theme_stylebox_override(name,s)
+	parent.add_child(b)
+	return b
+
+func _portrait(job:int,sz:Vector2) -> TextureRect:
+	var t := TextureRect.new()
+	var a := AtlasTexture.new()
+	a.atlas=HERO_ART
+	a.region=Rect2(0,job*32,24,32)
+	t.texture=a
+	t.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size=sz
+	t.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return t
+
+func _button(parent:Control,rect:Rect2,txt:String,cb:Callable) -> Button:
+	var b:=Button.new()
+	b.text=txt
+	b.position=rect.position
+	b.size=rect.size
+	b.add_theme_color_override("font_color",TITLE)
+	b.add_theme_font_size_override("font_size",14)
+	for k in ["normal","hover","pressed"]:
+		var s:=StyleBoxFlat.new()
+		s.bg_color=Color("#2b605d") if k=="hover" else Color("#244743")
+		s.border_color=GOLD
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(5)
+		b.add_theme_stylebox_override(k,s)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
+
+func setup(tiles:PackedByteArray, landmarks:Array) -> void:
+	add_child(ui)
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var left:=_panel(Rect2(18,18,318,158))
+	ui.add_child(left)
+	portrait=_portrait(0,Vector2(62,78))
+	portrait.position=Vector2(9,8)
+	left.add_child(portrait)
+	stats=_label(left,Vector2(77,10),"ГЕРОЙ · УР. 1",18)
+	_label(left,Vector2(78,39),"HP",12,MUTE)
+	hp=_bar(left,Vector2(112,42),Vector2(185,8),Color("#d56d5e"))
+	_label(left,Vector2(78,60),"ЭН",12,MUTE)
+	energy=_bar(left,Vector2(112,63),Vector2(185,8),Color("#59b9c9"))
+	_label(left,Vector2(78,81),"XP",12,MUTE)
+	xp=_bar(left,Vector2(112,84),Vector2(185,7),Color("#cba761"))
+	resources=_label(left,Vector2(14,107),"Золото 10   •   Ресурсы 0",16,GOLD)
+	status=_label(left,Vector2(14,132),"Мир автономен",12,MUTE)
+	var top:=_panel(Rect2(486,18,308,54))
+	ui.add_child(top)
+	region_name=_label(top,Vector2(18,6),"ЗЕЛЁНЫЙ ДОЛ",22,GOLD)
+	_label(top,Vector2(18,32),"КОНТИНЕНТ  /  БЕСШОВНЫЙ МИР",11,MUTE)
+	var right:=_panel(Rect2(1032,18,230,210))
+	ui.add_child(right)
+	_label(right,Vector2(14,10),"КАРТА МИРА",15,GOLD)
+	map_small=MapPanel.new()
+	map_small.position=Vector2(12,33)
+	map_small.size=Vector2(206,139)
+	right.add_child(map_small)
+	map_small.setup(tiles,landmarks,false)
+	_button(right,Rect2(12,177,206,25),"M   Открыть карту",_toggle_map)
+	var bottom:=_panel(Rect2(290,646,700,58))
+	ui.add_child(bottom)
+	_label(bottom,Vector2(17,7),"WASD  Движение       ЛКМ  Маршрут       E  Взаимодействие       M  Карта",15)
+	notice=_label(bottom,Vector2(17,32),"Посетите поселение или место сбора. NPC действуют самостоятельно.",12,MUTE)
+	# Map panel is separate from movement, with an explicit close button and real path requests.
+	map_layer=Control.new()
+	map_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_layer.mouse_filter=Control.MOUSE_FILTER_STOP
+	ui.add_child(map_layer)
+	var dim:=ColorRect.new()
+	dim.color=Color(0.03,0.07,0.09,0.84)
+	dim.size=Vector2(1280,720)
+	map_layer.add_child(dim)
+	var mp:=_panel(Rect2(110,25,1060,670),Color("#1a302f"))
+	map_layer.add_child(mp)
+	_label(mp,Vector2(22,14),"КАРТА КОНТИНЕНТА",25,GOLD)
+	_label(mp,Vector2(22,48),"Укажите сушу, чтобы проложить непрерывный пеший маршрут. Мосты и преграды учитываются.",13,MUTE)
+	_button(mp,Rect2(930,18,106,38),"M  Закрыть",_toggle_map)
+	map_large=MapPanel.new()
+	map_large.position=Vector2(20,77)
+	map_large.size=Vector2(1020,565)
+	mp.add_child(map_large)
+	map_large.setup(tiles,landmarks,true)
+	map_large.travel_requested.connect(func(p): path_chosen.emit(p))
+	map_layer.hide()
+	_build_selection()
+
+func _build_selection() -> void:
+	selection=Control.new()
+	selection.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	selection.mouse_filter=Control.MOUSE_FILTER_STOP
+	ui.add_child(selection)
+	var veil:=ColorRect.new()
+	veil.color=Color(0.035,0.075,0.09,0.78)
+	veil.size=Vector2(1280,720)
+	selection.add_child(veil)
+	var pane:=_panel(Rect2(232,122,816,476),Color("#192f32f5"))
+	selection.add_child(pane)
+	_label(pane,Vector2(30,22),"SINGLE MMORPG",28,GOLD)
+	_label(pane,Vector2(30,62),"Выберите одного героя. Остальные жители сами решают, как жить.",16,MUTE)
+	var role_texts:=["120 HP · 60 энергии\nСтойкость • ближний бой",
+		"90 HP · 85 энергии\nСкорость • дистанция",
+		"70 HP · 120 энергии\nРесурс • заклинания"]
+	for j in 3:
+		var card:=_panel(Rect2(28+j*256,113,244,300),Color("#243e3f"))
+		pane.add_child(card)
+		var art:=_portrait(j,Vector2(144,144))
+		art.position=Vector2(50,8)
+		card.add_child(art)
+		_label(card,Vector2(16,155),JOBS[j],22,GOLD)
+		_label(card,Vector2(16,190),role_texts[j],15,TITLE)
+		_button(card,Rect2(16,252,212,32),"ИГРАТЬ",func(): _choose(j))
+
+func _choose(j:int) -> void:
+	if ready_to_play:
+		return
+	ready_to_play=true
+	selection.hide()
+	var a:=portrait.texture as AtlasTexture
+	a.region=Rect2(0,j*32,24,32)
+	class_chosen.emit(j)
+
+func _toggle_map() -> void:
+	if ready_to_play:
+		map_layer.visible=not map_layer.visible
+
+func wants_map() -> bool:
+	return map_layer.visible
+
+func update_state(data:PackedFloat32Array,b:int,ticks:int,near:String) -> void:
+	if data.is_empty():
+		return
+	var j:=int(data[1])
+	stats.text="%s  ·  УР. %d"%[JOBS[j],int(data[6])]
+	hp.max_value=data[8];hp.value=data[7]
+	energy.max_value=data[10];energy.value=data[9]
+	xp.max_value=data[12];xp.value=data[11]
+	resources.text="Золото %d    •    Ресурсы %d"%[int(data[13]),int(data[14])]
+	status.text="%d жителей   •   %s   •   %d:%02d"%[(data.size()/18)-1,INTENTS[int(data[15])],8+(ticks/3600),int(ticks/60)%60]
+	region_name.text=["ЗЕЛЁНЫЙ ДОЛ","БЕЛЫЙ ХРЕБЕТ","РУБЕЖ","ПЕСКИ","ПЕПЕЛЬНЫЕ ЗЕМЛИ","МОРЕ"][b]
+	var p:=Vector2(data[2],data[3])
+	map_small.player=p
+	map_small.queue_redraw()
+	map_large.player=p
+	if map_layer.visible: map_large.queue_redraw()
+	notice.text="E   %s  — взаимодействовать"%near if not near.is_empty() else "ЛКМ по земле: маршрут. Жители продолжают жизнь за пределами экрана."
