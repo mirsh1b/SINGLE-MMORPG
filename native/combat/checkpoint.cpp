@@ -43,7 +43,7 @@ std::string Battle::checkpoint()const{
         out<<"STATE ";ref(out,r);ref(out,s.selected);ref(out,s.auto_target);
         out<<s.gcd_ready<<' '<<s.auto_ready<<' '<<s.in_combat_until<<' '<<s.last_serial<<' '<<int(s.dead)<<'\n';
         out<<"CAST ";ref(out,s.cast.target);out<<s.cast.ability<<' '<<s.cast.serial<<' '<<s.cast.finish_tick<<' '
-           <<s.cast.base_damage<<' '<<int(s.cast.automatic)<<' '<<int(s.cast.active)<<'\n';
+           <<s.cast.base_damage<<' '<<int(s.cast.automatic)<<' '<<int(s.cast.active)<<' '<<s.cast.stats_revision<<' '<<s.cast.auto_range<<' '<<s.cast.auto_damage_bp<<'\n';
         out<<"CD "<<s.cooldowns.size()<<'\n';for(auto&c:s.cooldowns)out<<c.ability<<' '<<c.ready<<'\n';
         out<<"STATUS "<<s.effects.size()<<'\n';
         for(auto&e:s.effects){out<<int(e.kind)<<' ';ref(out,e.source);out<<e.end_tick<<' '<<e.next_tick<<' '<<e.bp<<' '<<e.amount<<' '<<e.ability<<'\n';}
@@ -78,11 +78,14 @@ bool Battle::restore(std::string_view blob,const std::vector<FighterView>&views,
         auto&c=s.cast;
         if(!r.word("CAST")||!r.ref(c.target)||!known(c.target)||!r.number(c.ability)||
            !r.number(c.serial)||!r.time(c.finish_tick)||!r.number(c.base_damage)||c.base_damage<0||c.base_damage>1000000||
-           !r.flag(c.automatic)||!r.flag(c.active))return false;
+           !r.flag(c.automatic)||!r.flag(c.active)||!r.number(c.stats_revision)||
+           !r.number(c.auto_range)||c.auto_range<0||c.auto_range>100000||
+           !r.number(c.auto_damage_bp)||c.auto_damage_bp<0||c.auto_damage_bp>100000)return false;
         if(c.active){
-            if(!v||s.dead||!c.target||c.finish_tick<=next.last_tick_||
+            if(!v||s.dead||!c.target||c.finish_tick<=next.last_tick_||c.stats_revision!=v->stats_revision||
                (c.automatic?(c.ability!=0||c.serial!=0):(!known_ability(c.ability,rules)||!c.serial||c.serial>s.last_serial)))return false;
-        }else if(c.target||c.ability||c.serial||c.finish_tick||c.base_damage||c.automatic)return false;
+        }else if(c.target||c.ability||c.serial||c.finish_tick||c.base_damage||c.automatic||c.stats_revision||c.auto_range||c.auto_damage_bp)return false;
+        if(!c.automatic&&(c.auto_range||c.auto_damage_bp))return false;
         if(!v&&(s.selected||s.auto_target||s.cast.active))return false;
         size_t n=0;std::set<SkillId> skills;
         if(!r.word("CD")||!r.number(n)||n>4096)return false;

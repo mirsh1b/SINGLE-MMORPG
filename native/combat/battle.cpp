@@ -95,6 +95,7 @@ void Battle::process_request(const Request&r,Frame&f,const Rules&rules){
     auto& d=*def;
     if(d.job!=a->job){reject(RejectReason::wrong_class);return;}
     if(a->level<d.level){reject(RejectReason::level);return;}
+    if(!rules.learned(*a,d)){reject(RejectReason::unknown_ability);return;}
     if(!rules.equipment(*a,d)){reject(RejectReason::bad_equipment);return;}
     if(status(s,EffectKind::stun,last_tick_)){reject(RejectReason::stunned);return;}
     if(status(s,EffectKind::silence,last_tick_)){reject(RejectReason::silenced);return;}
@@ -113,7 +114,8 @@ void Battle::process_request(const Request&r,Frame&f,const Rules&rules){
     if((d.cost_bp&&a->max_resource==0)||*a->resource<price){reject(RejectReason::no_resource);return;}
     *a->resource-=price;
     s.gcd_ready=last_tick_+d.gcd_ticks;set_ready(s,d.id,last_tick_+d.cooldown_ticks);
-    s.cast={target,d.id,r.serial,last_tick_+d.cast_ticks,a->base_damage,false,true};
+    s.cast={target,d.id,r.serial,last_tick_+d.cast_ticks,a->base_damage,false,true,a->stats_revision,0,0};
+    if(!friendly(d.target)){s.in_combat_until=last_tick_+50;if(t&&t->ref!=a->ref)states_[t->ref].in_combat_until=last_tick_+50;}
     emit(EventKind::cast_start,r.source,target,d.id,r.serial,price);
 }
 void Battle::start_autos(Frame&f,const Rules&rules){
@@ -127,7 +129,8 @@ void Battle::start_autos(Frame&f,const Rules&rules){
         }
         if(reason!=RejectReason::none)continue;
         s.auto_ready=last_tick_+a->attack_ticks;
-        s.cast={s.auto_target,0,0,last_tick_+a->auto_windup,a->base_damage,true,true};
+        s.cast={s.auto_target,0,0,last_tick_+a->auto_windup,a->base_damage,true,true,a->stats_revision,a->reach_centi,a->auto_damage_bp};
+        s.in_combat_until=last_tick_+50;states_[t->ref].in_combat_until=last_tick_+50;
         emit(EventKind::cast_start,ref,s.auto_target);
     }
 }
@@ -151,7 +154,8 @@ bool Battle::step(uint64_t tick,std::vector<FighterView>&views,const Rules&rules
         if(!s.cast.active)continue;
         const auto*d=s.cast.automatic?nullptr:rules.ability(s.cast.ability);
         auto cause=RejectReason::none;
-        if(status(s,EffectKind::stun,tick))cause=RejectReason::stunned;
+        if(a->stats_revision!=s.cast.stats_revision)cause=RejectReason::bad_equipment;
+        else if(status(s,EffectKind::stun,tick))cause=RejectReason::stunned;
         else if(s.cast.automatic&&status(s,EffectKind::disarm,tick))cause=RejectReason::disarmed;
         else if(!s.cast.automatic&&status(s,EffectKind::silence,tick))cause=RejectReason::silenced;
         else if(a->moving&&(!d||!d->moving_cast))cause=RejectReason::moving;

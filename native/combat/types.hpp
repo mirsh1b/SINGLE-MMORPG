@@ -59,6 +59,7 @@ struct Rules {
     virtual bool permission(const FighterView&,const FighterView&,bool friendly)const=0;
     virtual bool los(const FighterView&,const FighterView&)const=0;
     virtual bool equipment(const FighterView&,const AbilityDef&)const{return true;}
+    virtual bool learned(const FighterView&,const AbilityDef&)const{return true;}
 };
 enum class CommandKind:uint8_t { Select,Clear,AutoOn,AutoOff,Cast,Cancel };
 struct Request {
@@ -97,6 +98,8 @@ struct Pending {
     uint64_t serial=0,finish_tick=0;
     int base_damage=0;
     bool automatic=false,active=false;
+    uint64_t stats_revision=0;
+    int auto_range=0,auto_damage_bp=0;
 };
 struct Snapshot {
     Ref selected{},auto_target{};

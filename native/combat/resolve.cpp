@@ -46,7 +46,7 @@ void Battle::resolve_impacts(Frame&f,const Rules&rules){
         auto&s=states_[ref];if(!s.cast.active||s.cast.finish_tick>last_tick_||*a->hp<=0)continue;
         auto&p=s.cast;AbilityDef auto_def{};
         const AbilityDef* d=nullptr;
-        if(p.automatic){auto_def.target=TargetMode::enemy;auto_def.range_centi=a->reach_centi;auto_def.damage_bp=a->auto_damage_bp;d=&auto_def;}
+        if(p.automatic){auto_def.target=TargetMode::enemy;auto_def.range_centi=p.auto_range;auto_def.damage_bp=p.auto_damage_bp;d=&auto_def;}
         else d=rules.ability(p.ability);
         auto*t=f.find(p.target);
         auto reason=RejectReason::unknown_ability;
