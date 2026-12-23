@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-const repository = "mirsh1b/mmorpg-offline"
+const repository = "mirsh1b/SINGLE-MMORPG"
 const manifestName = "launcher-manifest-v1.json"
 const maxPackage = int64(2 << 30)
 const maxFile = int64(1 << 30)

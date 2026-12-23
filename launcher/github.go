@@ -64,7 +64,7 @@ func (s Source) request(ctx context.Context, address string) (*http.Response, er
 	if e != nil {
 		return nil, e
 	}
-	req.Header.Set("User-Agent", "MMORPG-Offline-Launcher/"+launcherVersion)
+	req.Header.Set("User-Agent", "SINGLE-MMORPG-Launcher/"+launcherVersion)
 	return s.client.Do(req)
 }
 func (s Source) small(ctx context.Context, address string, limit int64) ([]byte, error) {

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="color-scheme" content="dark"><title>SINGLE MMORPG — Лаунчер</title>
+ <link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
+</head>
+<body>
+ <main class="shell">
+  <header class="top">
+   <div class="brand"><div class="crest" aria-hidden="true"><span></span></div><div><b>SINGLE <em>MMORPG</em></b><small>ИГРОВОЙ ЛАУНЧЕР</small></div></div>
+   <div class="topright"><div class="channel"><i></i> STABLE</div><button id="settings" class="iconbutton" aria-label="Настройки" title="Настройки">
+   <svg viewBox="0 0 24 24" fill="none"><path d="M10 3h4l.7 2.5 2 .9 2.4-1.1 2.8 2.8-1.1 2.4.9 2 2.3.7v4l-2.5.7-.9 2 1.1 2.4-2.8 2.8-2.4-1.1-2 .9-.7 2.5h-4l-.7-2.5-2-.9-2.4 1.1-2.8-2.8 1.1-2.4-.9-2L2 17v-4l2.5-.7.9-2-1.1-2.4 2.8-2.8 2.4 1.1 2-.9z" transform="translate(1 -1) scale(.8)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="11.5" cy="11" r="3" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+  </header>
+  <section class="hero" aria-label="Мир приключений">
+   <div class="art"></div><div class="shade"></div><div class="hero-content"><div class="eyebrow"><span></span> ФЭНТЕЗИ · 2D RPG</div><h1>Твой мир.<br><strong>Твои правила.</strong></h1><p>Открой свой мир, выбери путь<br class="desktop"> и отправляйся навстречу приключениям.</p><div class="offline"><span class="offline-icon"></span> Играй без интернета после установки</div></div>
+   <div class="hero-caption"><i></i> SINGLE WORLD</div>
+  </section>
+  <section class="control" aria-live="polite">
+   <div class="status-row"><div class="status-icon" id="status-icon"><svg viewBox="0 0 28 28" fill="none"><path d="M14 4 24 8v7c0 5-6 8-10 10-4-2-10-5-10-10V8L14 4z" stroke="currentColor" stroke-width="2"/><path d="m9 14 3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></div><div class="status-copy"><div class="label" id="status-label">СОСТОЯНИЕ ИГРЫ</div><h2 id="status">Проверяем обновления</h2><p id="detail">Установленная игра доступна офлайн.</p></div><div id="checked" class="checked">GitHub<br><span>Проверяем</span></div></div>
+   <div class="meter"><div class="meter-top"><span id="progress-label">Готовность установки</span><strong id="percent">0%</strong></div><progress class="progress" id="fill" aria-label="Прогресс" max="100" value="0"></progress></div>
+   <div class="actions"><button class="primary" id="play" disabled><span class="playtri"></span><span id="play-text">ИГРАТЬ</span></button><button class="secondary" id="check"><svg viewBox="0 0 20 20"><path d="M16 8a6 6 0 0 0-10-3L3 8m0-4v4h4m-3 4a6 6 0 0 0 10 3l3-3m0 4v-4h-4"/></svg><span>Обновления</span></button><button class="secondary compact" id="install" hidden>Установить обновление</button><button class="secondary compact" id="cancel" hidden>Отмена</button></div>
+   <div id="self-row" class="self-row" hidden><span>Есть новая версия лаунчера</span><button id="self" class="secondary">Обновить лаунчер</button></div>
+  </section>
+  <footer class="foot"><div><span class="dot" id="netdot"></span><span id="nettext">Подключение к GitHub</span></div><div><span>Игра <b id="game-version">—</b></span><i></i><span>Лаунчер <b id="launcher-version">v—</b></span></div></footer>
+ </main>
+ <dialog id="prefs"><div class="dialog-head"><div><small>СИСТЕМА</small><h2>Настройки</h2></div><button class="iconbutton" id="close-settings" aria-label="Закрыть">✕</button></div><div class="setting"><span>Канал обновлений</span><strong>Stable</strong></div><div class="setting"><span>Платформа</span><strong id="platform">—</strong></div><div class="setting trust"><span>Доверие к источнику</span><strong id="trust">GitHub + SHA-256</strong></div><div class="setting path"><span>Папка установки</span><code id="directory">—</code></div><div class="dialog-actions"><button class="secondary" id="folder">Открыть папку</button><button class="secondary" id="verify" disabled>Проверить файлы</button><button class="secondary" id="exit">Закрыть лаунчер</button></div><p class="muted">Обновления проверяются при запуске и затем раз в 15 минут. Скачивание и установка — только по твоей команде.</p></dialog>
+ <div id="toast" role="alert" hidden></div>
+</body>
+</html>
