@@ -1,0 +1,23 @@
+{
+  "atlas": "east_props.png",
+  "cell": [64,64],
+  "grid": [4,3],
+  "anchor": [32,58],
+  "magnify": 2,
+  "author": "SINGLE MMORPG original project artwork",
+  "sources": [],
+  "slots": [
+    {"id":0,"name":"goldleaf oak","biomes":["frontier"],"footprint":[2,1],"solid":true},
+    {"id":1,"name":"weathered tree","biomes":["frontier"],"footprint":[1,1],"solid":true},
+    {"id":2,"name":"low dry thicket","biomes":["frontier","desert","green"],"footprint":[1,1],"solid":false},
+    {"id":3,"name":"sandstone slab","biomes":["desert","frontier"],"footprint":[2,1],"solid":true},
+    {"id":4,"name":"date palm","biomes":["desert"],"footprint":[1,1],"solid":true},
+    {"id":5,"name":"flowering yucca","biomes":["desert"],"footprint":[1,1],"solid":false},
+    {"id":6,"name":"reeds","biomes":["desert","green","frontier"],"footprint":[1,1],"solid":false},
+    {"id":7,"name":"coastal cedar","biomes":["green"],"footprint":[2,1],"solid":true},
+    {"id":8,"name":"basalt columns","biomes":["volcanic"],"footprint":[2,1],"solid":true},
+    {"id":9,"name":"charred snag","biomes":["volcanic","frontier"],"footprint":[1,1],"solid":true},
+    {"id":10,"name":"ember-veined basalt","biomes":["volcanic"],"footprint":[2,1],"solid":true},
+    {"id":11,"name":"coastal driftwood","biomes":["green","frontier"],"footprint":[1,1],"solid":true}
+  ]
+}
