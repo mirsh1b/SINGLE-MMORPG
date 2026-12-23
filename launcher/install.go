@@ -287,7 +287,15 @@ func (i Installation) launch(p Installed) error {
 	if e := i.verify(p, func(int64, int64) {}); e != nil {
 		return e
 	}
-	cmd := exec.Command(filepath.Join(i.rootFor(p), filepath.FromSlash(p.Entry)))
+	saveRoot, e := filepath.Abs(filepath.Join(i.Root, "data"))
+	if e != nil {
+		return e
+	}
+	if e = ensureRealDirectory(saveRoot); e != nil {
+		return e
+	}
+	cmd := exec.Command(filepath.Join(i.rootFor(p), filepath.FromSlash(p.Entry)),
+		"--", "--save-root", saveRoot)
 	cmd.Dir = i.rootFor(p)
 	if e := cmd.Start(); e != nil {
 		return e

@@ -19,7 +19,7 @@ const maxPackage = int64(2 << 30)
 const maxFile = int64(1 << 30)
 const maxFiles = 10000
 
-var launcherVersion = "0.1.0" // overridden by -ldflags at release time
+var launcherVersion = "0.1.1" // overridden by -ldflags at release time
 var embeddedPublicKey string  // optional pinned Ed25519 public key (hex)
 var plainVersion = regexp.MustCompile(`^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$`)
 var assetName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}$`)

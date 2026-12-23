@@ -176,6 +176,12 @@ func runHelper(target, data, digest, version string, headless bool) error {
 		_ = os.Remove(ready)
 		locked.Close()
 		args := []string{"--data", data, "--ready-file", ready}
+		// A self-update of the pre-portable launcher carried its old default
+		// OS-config path. Let the updated program perform the safe one-time
+		// copy into the actual executable's portable folder on its first boot.
+		if legacy, err := legacyDirectory(); err == nil && sameDirectory(legacy, data) {
+			args = []string{"--ready-file", ready}
+		}
 		if headless {
 			args = append(args, "--no-browser")
 		}

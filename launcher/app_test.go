@@ -31,9 +31,13 @@ func TestAppInstallVerifyAndPlayWithNetworkUnavailable(t *testing.T) {
 	if !runtimeOSUnix() {
 		t.Skip("shell fixture for a Linux/macOS test only")
 	}
-	dir := t.TempDir()
+	dir := filepath.Join(t.TempDir(), "portable with spaces")
+	if e := preparePortable(dir); e != nil {
+		t.Fatal(e)
+	}
 	marker := filepath.Join(dir, "game-started")
-	script := "#!/bin/sh\nprintf done > " + strconv.Quote(marker) + "\n"
+	saveRoot := filepath.Join(dir, "data")
+	script := "#!/bin/sh\ntest \"$1\" = -- && test \"$2\" = --save-root && test \"$3\" = " + strconv.Quote(saveRoot) + " || exit 17\nprintf done > " + strconv.Quote(marker) + "\n"
 	bundle := archive(t, map[string]string{"game": script, "world.pck": "original data"}, false)
 	var release GHRelease
 	var manifest []byte

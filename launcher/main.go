@@ -100,7 +100,7 @@ func run() error {
 	if e != nil {
 		return e
 	}
-	if e = os.MkdirAll(dir, 0700); e != nil {
+	if e = preparePortable(dir); e != nil {
 		return e
 	}
 	lock, e := lockFile(filepath.Join(dir, "launcher.lock"))
@@ -108,6 +108,13 @@ func run() error {
 		return errors.New("лаунчер уже работает или папка недоступна")
 	}
 	defer lock.Close()
+	if *data == "" {
+		if legacy, err := legacyDirectory(); err == nil {
+			if err = migrateLegacy(legacy, dir); err != nil {
+				return fmt.Errorf("не удалось скопировать прежнюю игру, оригинал не изменён: %w", err)
+			}
+		}
+	}
 	listener, e := net.Listen("tcp4", "127.0.0.1:0")
 	if e != nil {
 		return e

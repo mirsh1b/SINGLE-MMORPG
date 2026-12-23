@@ -3,10 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
-	"os"
-	"path/filepath"
-	"runtime"
 	"sync"
 	"time"
 )
@@ -277,17 +273,4 @@ func (a *App) selfUpdate() error {
 		go func() { time.Sleep(600 * time.Millisecond); a.quit() }()
 		return nil
 	})
-}
-func dataDirectory(explicit string) (string, error) {
-	if explicit != "" {
-		return explicit, nil
-	}
-	if p := os.Getenv("LOCALAPPDATA"); p != "" && runtime.GOOS == "windows" {
-		return filepath.Join(p, "SINGLE-MMORPG"), nil
-	}
-	p, e := os.UserConfigDir()
-	if e != nil {
-		return "", fmt.Errorf("не удалось определить папку приложения: %w", e)
-	}
-	return filepath.Join(p, "SINGLE-MMORPG"), nil
 }

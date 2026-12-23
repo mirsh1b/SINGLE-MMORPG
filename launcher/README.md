@@ -8,16 +8,16 @@
 
 ```powershell
 go test ./...
-go build -trimpath -ldflags '-H windowsgui -X main.launcherVersion=0.1.0' -o single-mmorpg-launcher.exe .
+go build -trimpath -ldflags '-H windowsgui -X main.launcherVersion=0.1.1' -o single-mmorpg-launcher.exe .
 ```
 
 Для кросс-компиляции Win64 на Linux:
 
 ```sh
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags '-H windowsgui -X main.launcherVersion=0.1.0' -o single-mmorpg-launcher.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags '-H windowsgui -X main.launcherVersion=0.1.1' -o single-mmorpg-launcher.exe .
 ```
 
-На Linux `go build -trimpath -o single-mmorpg-launcher .`. Программа запускает UI; `--no-browser` обслуживает тот же фактический UI для локальной QA, выводит ссылку только в stdout. `--data PATH` позволяет изолировать тестовую установку. Это режимы разработки, не нужны игроку. Хранятся неизменяемые папки версий игры и небольшой маркер `installed-game.json`; при ремонте используются новые директории. Сама игра должна хранить сохранения через Godot `user://`, вне скачанного ZIP. Перед запуском сверяется инвентарь файлов, сеть не нужна. Не удаляйте активный каталог версии во время игры.
+На Linux `go build -trimpath -o single-mmorpg-launcher .`. Программа запускает UI; `--no-browser` обслуживает тот же фактический UI для локальной QA, выводит ссылку только в stdout. `--data PATH` позволяет изолировать тестовую установку. Это режимы разработки, не нужны игроку. По умолчанию — portable: файл EXE можно поместить в любую доступную для записи папку, рядом автоматически создастся `SINGLE-MMORPG/` с `games/<version>-<hash>/`, `installed-game.json`, `data/` для сохранений и локальным профилем окна. Текущий рабочий каталог не влияет на путь; скрытого fallback в AppData нет. Самообновление и backup находятся рядом с EXE. Предыдущую проверенную установку из AppData (или старого OS config) лаунчер копирует один раз в новый корень, только по манифесту, не удаляет исходные файлы и не заменяет уже существующий portable pointer. Старая повреждённая копия остаётся нетронутой. Игре передаётся `-- --save-root <absolute SINGLE-MMORPG/data>`; это требует поддержки аргумента экспортом Godot. При прямом запуске игры сохраняется её обычный fallback user://; старые Godot сейвы нельзя удалять. Перед запуском сверяется инвентарь файлов, сеть не нужна. Не удаляйте активный каталог версии во время игры.
 
 ## Контракт релиза 1
 
