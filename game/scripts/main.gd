@@ -32,12 +32,16 @@ func _ready() -> void:
 	hud.class_chosen.connect(_choose)
 	hud.path_chosen.connect(_map_travel)
 	hud.action_chosen.connect(_action)
+	hud.lod_chosen.connect(_toggle_lod)
 	hud.map_large.destination_selected.connect(func(p): hud.map_large.set_route(sim.preview_route(p)))
 	_refresh()
 
 func _choose(job:int) -> void:
 	active=sim.choose_class(job)
 	_refresh()
+
+func _toggle_lod()->void:
+	if active and not hud.wants_map() and not hud.chat.expanded:zoom_factor=1.16 if view.tactical else .64
 
 func _map_travel(tile:Vector2) -> void:
 	if sim.travel(tile):
@@ -61,11 +65,14 @@ func _unhandled_input(event:InputEvent) -> void:
 		if event.keycode == KEY_M:
 			hud._toggle_map()
 			get_viewport().set_input_as_handled()
+		if event.keycode==KEY_Z and not hud.wants_map():
+			_toggle_lod()
+			get_viewport().set_input_as_handled()
 		if event.keycode==KEY_Q:_action(0)
 		if event.keycode == KEY_E and not hud.wants_map():
 			interact=true
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and not hud.wants_map() and not hud.chat.expanded:
-		zoom_factor=clampf(zoom_factor*(1.12 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.0/1.12),0.72,1.58)
+		zoom_factor=clampf(zoom_factor*(1.12 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.0/1.12),0.60,1.58)
 		get_viewport().set_input_as_handled()
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not hud.wants_map() and not hud.chat.expanded:
 		sim.travel(get_global_mouse_position()/32)
@@ -83,7 +90,8 @@ func _process(delta:float) -> void:
 	camera.position=camera.position.lerp(view.player_pos(),1-exp(-5.0*delta))
 	var here:=view.player_pos()/32.0
 	var near_bridge:=clampf(1.0-here.distance_to(Vector2(1164,772))/45.0,0.0,1.0)
-	var view_scale:=clampf(lerpf(.93,.74,near_bridge)*zoom_factor,.66,1.46)
+	view.set_tactical(zoom_factor<.82)
+	var view_scale:=clampf(lerpf(.93,.74,near_bridge)*zoom_factor,.56,1.46)
 	camera.zoom=camera.zoom.lerp(Vector2.ONE*view_scale,1-exp(-4.0*delta))
 	hud.map_small.visible_tiles=get_viewport_rect().size/(32.0*camera.zoom)
 	view.update_chunks(camera.position)

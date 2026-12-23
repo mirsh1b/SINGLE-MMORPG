@@ -2,6 +2,7 @@ extends CanvasLayer
 signal class_chosen(job:int)
 signal path_chosen(tile:Vector2)
 signal action_chosen(index:int)
+signal lod_chosen
 const LocalChat=preload("res://scripts/local_chat.gd")
 const Tactical=preload("res://scripts/tactical_map.gd")
 const Vital=preload("res://scripts/vital_meter.gd")
@@ -121,7 +122,10 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray,fine:P
 	ui.add_child(right)
 	map_small=Tactical.new();map_small.position=Vector2(4,4);map_small.size=Vector2(162,100)
 	right.add_child(map_small);map_small.setup(fine)
-	_button(right,Rect2(5,108,160,20),"M   Карта",_toggle_map)
+	var nav:=_button(right,Rect2(4,108,78,22),"M  Карта",_toggle_map)
+	var lod:=_button(right,Rect2(84,108,82,22),"Z  Обзор",func():lod_chosen.emit())
+	lod.tooltip_text="Ближний вид / тактические иконки"
+	nav.tooltip_text="M · мир, Z · тактический вид, колесо · масштаб"
 	ui.add_child(chat);chat.sites=landmarks
 	var bottom:=_panel(Rect2(556,644,168,65),Color("#17262ae6"));ui.add_child(bottom)
 	for k in 3:

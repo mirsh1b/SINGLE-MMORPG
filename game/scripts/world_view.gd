@@ -21,6 +21,7 @@ var surfaces:=PackedByteArray()
 var tiles := PackedByteArray()
 var regions := PackedByteArray()
 var previous_center := Vector2i(-100,-100)
+var tactical:=false
 var goal := Vector2(-1,-1)
 
 func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array,ground_data:PackedByteArray) -> void:
@@ -48,8 +49,9 @@ func update_chunks(center: Vector2) -> void:
 		return
 	previous_center = ck
 	var keep := {}
-	for cy in range(ck.y-2,ck.y+3):
-		for cx in range(ck.x-2,ck.x+3):
+	var span:=3 if tactical else 2
+	for cy in range(ck.y-span,ck.y+span+1):
+		for cx in range(ck.x-span,ck.x+span+1):
 			if cx < 0 or cy < 0 or cx >= 144 or cy >= 96:
 				continue
 			var key := Vector2i(cx,cy)
@@ -128,6 +130,7 @@ func update_actors(data: PackedFloat32Array) -> void:
 			continue
 		if not avatars.has(id):
 			var avatar = Avatar.new()
+			avatar.tactical=tactical
 			depth_root.add_child(avatar)
 			avatars[id] = avatar
 		avatars[id].apply_state(data.slice(i,i+18))
@@ -142,6 +145,7 @@ func update_creatures(data:Array)->void:
 		keep[id]=true
 		if not foes.has(id):
 			var node:=CreatureView.new()
+			node.tactical=tactical
 			depth_root.add_child(node)
 			foes[id]=node
 		foes[id].sync_row(row)
@@ -149,3 +153,14 @@ func update_creatures(data:Array)->void:
 		if not keep.has(id):
 			foes[id].queue_free()
 			foes.erase(id)
+
+
+func set_tactical(flag:bool)->void:
+	if tactical==flag:return
+	tactical=flag
+	captions.visible=not flag
+	previous_center=Vector2i(-100,-100)
+	for actors in [avatars,foes]:
+		for id in actors:
+			actors[id].tactical=flag
+			actors[id].queue_redraw()

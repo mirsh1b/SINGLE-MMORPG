@@ -1,4 +1,6 @@
 extends Node2D
+const Marker=preload("res://scripts/unit_marker.gd")
+var tactical:=false
 const ART := preload("res://art/guild_heroes.png")
 const NAMES := ["Герой","Лисса","Рун","Кай","Мира","Тарен","Брен","Ная","Альрик"]
 const ROLES := ["Воин","Лучник","Маг"]
@@ -33,6 +35,9 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if row.is_empty():
+		return
+	if tactical:
+		Marker.draw_unit(self,job,id==1,row[7]/maxf(row[8],1))
 		return
 	var f := 0 if row[5] <= 0.02 else [1,0,2,0][int(walk_clock)%4] as int
 	var region := Rect2((int(row[4])*3+f)*40,job*48,40,48)

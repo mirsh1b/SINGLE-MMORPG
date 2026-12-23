@@ -1,4 +1,6 @@
 extends Node2D
+const Marker=preload("res://scripts/unit_marker.gd")
+var tactical:=false
 const WEST := preload("res://art/creatures/west_foes.png")
 const EAST := preload("res://art/creatures/east_foes.png")
 var uid:=0
@@ -21,6 +23,8 @@ func _process(dt:float)->void:
 	queue_redraw()
 func _draw()->void:
 	if uid==0:return
+	if tactical:
+		Marker.draw_foe(self,level);return
 	var frame:=int([1,0,2,0][int(clock)%4]) if walking else 0
 	var region:=Rect2(frame*48,(kind%4)*48,48,48)
 	draw_set_transform(Vector2.ZERO,0,Vector2(1,.37))
