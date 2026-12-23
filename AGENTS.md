@@ -29,3 +29,5 @@
 Combat design: classic target selection (click or Tab), abilities on a compact action bar. Enforce range, cooldowns, cast time and HP/MP identically for the player and autonomous actors. Creature IDs persist independently of cameras. Combat and reward balancing are future scope; do not call movement or spawning a finished fight.
 
 25. В каждом полном городском комплекте ровно семь типов зданий; их текущую готовность и утверждённые функции различать по [docs/design.md](docs/design.md). Цитадель до политики остаётся только физической; очередь арены — 1×1 Elo и отдельное поле за картой; предметы банка требуют инвентаря, услуги маунтов — только после этапа 7. Новые этапы и порядок определяет владелец.
+
+26. Текущий обязательный этап P0 и Gate B описаны в [docs/PHASE2_P0.txt](docs/PHASE2_P0.txt). В игровой конфигурации 100 автономных NPC плюс герой; 1999 NPC остаются целью масштабирования.

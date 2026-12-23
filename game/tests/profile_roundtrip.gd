@@ -46,7 +46,7 @@ func _run():
 	check(not re.expedition.store.blocked,"Fresh process-style boot rejected saves")
 	check(not re.sim.restore_snapshot(bad),"Unknown schema accepted")
 	re.expedition._enter(0)
-	check(re.active and re.sim.ticks()>=tick and re.sim.actors().size()==162,"Shared time/population reset")
+	check(re.active and re.sim.ticks()>=tick and re.sim.actors().size()==101*18,"Shared time/population reset")
 	var state:Dictionary=re.sim.service_status()
 	check(not state.is_empty() and state.get("bank",0)==3 and state.get("food",0)==2 and re.sim.actors()[13]==3,"Saved bank, purchases or gold lost after reload")
 	check(re.sim.creatures_near(Vector2(772,724),8).size()==3,"Creatures did not persist")

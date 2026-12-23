@@ -27,6 +27,6 @@ func _run():
 	chat.close()
 	sc._action(0)
 	check(sc.sim.actors()[9]<resource and sc.sim.cooldown()==15,"Actual hotbar uses stamina and cooldown")
-	check(sc.sim.actors().size()==162,"Population unchanged")
+	check(sc.sim.actors().size()==101*18,"Population unchanged")
 	print("LOCAL CHAT: Enter, focus, real roster/location/goal, player input; failures=",failures)
 	quit(1 if failures else 0)

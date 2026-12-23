@@ -2,7 +2,7 @@ extends Node2D
 const Marker=preload("res://scripts/unit_marker.gd")
 var tactical:=false
 const ART := preload("res://art/guild_heroes.png")
-const NAMES := ["Герой","Лисса","Рун","Кай","Мира","Тарен","Брен","Ная","Альрик"]
+const ResidentNames=preload("res://scripts/resident_names.gd")
 const ROLES := ["Воин","Лучник","Маг"]
 var id := 0
 var job := 0
@@ -16,7 +16,7 @@ func apply_state(data: PackedFloat32Array) -> void:
 	row = data
 	id = int(data[0])
 	job = int(data[1])
-	nameplate = NAMES[id-1] if id <= NAMES.size() else "Житель %d" % id
+	nameplate = ResidentNames.label(id)
 	desired = Vector2(data[2],data[3])*32.0
 	if fresh:
 		position = desired

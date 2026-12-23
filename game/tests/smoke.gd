@@ -22,7 +22,7 @@ func _run():
 	root.add_child(sc)
 	current_scene=sc
 	await process_frame
-	if not _require(sc.sim.actors().size()==162,"native one-player + 8 actors missing"): return
+	if not _require(sc.sim.actors().size()==101*18,"native one-player + 100 actors missing"): return
 	if not _require(sc.sim.landmarks().size()==15,"continent landmarks missing"): return
 	var capture:= "--capture" in OS.get_cmdline_user_args()
 	if capture:
@@ -54,5 +54,5 @@ func _run():
 	for i in range(18,p.size(),18):
 		if p[i+16]>0:acted+=1
 	if not _require(acted>0,"NPCs were frozen off-screen"):return
-	print("MAIN SMOKE: 9 actors, 15 places, bridge crossed, ticks=",sc.sim.ticks()," autonomous action actors=",acted)
+	print("MAIN SMOKE: 101 actors, 15 places, bridge crossed, ticks=",sc.sim.ticks()," autonomous action actors=",acted)
 	quit()

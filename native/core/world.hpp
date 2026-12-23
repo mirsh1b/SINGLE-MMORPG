@@ -25,6 +25,7 @@ struct Command {Vec direction{};bool interact=false;};
 class World {
 public:
     constexpr static double step_seconds=.1;
+    constexpr static int active_population=100;
     explicit World(int npcs=8, uint32_t seed=52);
     void select(Job);
     void command(Command c){command_=c;if(distance(c.direction,{})>0){ledger_.stop_rest(people_[0]);people_[0].way.clear();people_[0].cursor=0;}}
@@ -44,7 +45,7 @@ public:
     const services::Ledger& ledger()const{return ledger_;}
     services::Result player_service(uint32_t station,services::Action,int amount,uint64_t serial);
     std::string shared_checkpoint()const;
-    bool restore_shared(std::string_view input);
+    bool restore_shared(std::string_view input,bool expand_legacy_eight=false);
     std::string service_checkpoint()const;
     bool restore_services(std::string_view);
     std::string personal_wallet()const;

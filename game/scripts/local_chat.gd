@@ -1,11 +1,11 @@
 extends Control
 ## Offline local chat. Commands inspect the live state, never fabricate a raid or economy.
-const NAMES:=["","Герой","Лисса","Рун","Кай","Мира","Тарен","Брен","Ная","Альрик"]
+const ResidentNames=preload("res://scripts/resident_names.gd")
 const INTENTS:=["ожидаю","в пути","собираю ресурсы","продаю товары","отдыхаю","исследую"]
 var feed:=Label.new()
 var editor:=LineEdit.new()
 static func display_name(id:int)->String:
-	return str(NAMES[id]) if id>=0 and id<NAMES.size() else "Житель %d"%id
+	return ResidentNames.label(id)
 
 var records:Array[String]=[]
 var expanded:=false

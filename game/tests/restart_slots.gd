@@ -19,7 +19,7 @@ func _run():
 		var rows:Array=sc.sim.character_slots()
 		if sc.expedition.store.blocked or not rows[3].occupied or rows[3].name!="Северный Лис":fail("Missing slot on a clean boot");return
 		sc.expedition._enter(3);var state:Dictionary=sc.sim.service_status()
-		if not sc.active or sc.sim.ticks()<990 or state.get("food",0)!=2 or sc.sim.actors()[13]!=6 or sc.sim.actors().size()!=162:
+		if not sc.active or sc.sim.ticks()<990 or state.get("food",0)!=2 or sc.sim.actors()[13]!=6 or sc.sim.actors().size()!=101*18:
 			fail("Reset inventory, schedule, funds or population on new process");return
-		print("PROCESS B: named slot and shared world reopened; exact food=2, gold=6; population=9")
+		print("PROCESS B: named slot and shared world reopened; exact food=2, gold=6; population=101")
 	quit()

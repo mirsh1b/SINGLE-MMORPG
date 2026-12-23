@@ -156,14 +156,14 @@ std::string World::shared_checkpoint()const{
     out<<"END\n";
     return out.str();
 }
-bool World::restore_shared(std::string_view blob){
+bool World::restore_shared(std::string_view blob,bool expand_legacy_eight){
     if(blob.empty()||blob.size()>max_bytes||people_.empty()||people_.size()-1>max_actors||
        wildlife_.living().size()>max_creatures)return false;
     Reader r(blob);unsigned version=0;uint32_t seed=0;uint64_t tick=0;size_t npc_count=0,foe_count=0;
     if(!r.word("SINGLE_SHARED")||!r.number(version)||version!=1||
        !r.word("SEED")||!r.number(seed)||seed!=seed_||
        !r.word("TICK")||!r.number(tick)||tick>max_tick||
-       !r.word("NPCS")||!r.number(npc_count)||npc_count!=people_.size()-1)return false;
+       !r.word("NPCS")||!r.number(npc_count)||(npc_count!=people_.size()-1&&!(expand_legacy_eight&&npc_count==8&&people_.size()==active_population+1)))return false;
 
     std::vector<Actor> staged;staged.reserve(npc_count);
     std::set<int> seats;size_t points=0,checks=0;const auto stations=staff_stations();
@@ -189,6 +189,7 @@ bool World::restore_shared(std::string_view blob){
     // Commit once, after every record and every identity checks out. Player
     // slot (including command, way and stats) is deliberately untouched.
     for(size_t i=0;i<staged.size();i++)people_[i+1]=std::move(staged[i]);
+    for(size_t i=staged.size()+1;i<people_.size();i++)people_[i].next_plan=tick+i%37;
     wildlife_.members_=std::move(foes);
     time_=tick;
     return true;
