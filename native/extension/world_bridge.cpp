@@ -12,6 +12,7 @@ void WorldBridge::_bind_methods(){
     ClassDB::bind_method(D_METHOD("cooldown"),&WorldBridge::cooldown);
     ClassDB::bind_method(D_METHOD("terrain"),&WorldBridge::terrain);
     ClassDB::bind_method(D_METHOD("regions"),&WorldBridge::regions);
+    ClassDB::bind_method(D_METHOD("creatures_near","position","radius"),&WorldBridge::creatures_near);
     ClassDB::bind_method(D_METHOD("actors"),&WorldBridge::actors);
     ClassDB::bind_method(D_METHOD("landmarks"),&WorldBridge::landmarks);
     ClassDB::bind_method(D_METHOD("fine_terrain"),&WorldBridge::fine_terrain);

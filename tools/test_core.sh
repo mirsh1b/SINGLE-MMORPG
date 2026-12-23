@@ -2,5 +2,5 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
-${CXX:-g++} -std=c++17 -O2 -Wall -Wextra -pedantic native/core/*.cpp native/regions/*.cpp tests/core_test.cpp -o build/core_test
+${CXX:-g++} -std=c++17 -O2 -Wall -Wextra -pedantic native/core/*.cpp native/regions/*.cpp native/creatures/*.cpp tests/core_test.cpp -o build/core_test
 ./build/core_test

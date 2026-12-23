@@ -1,5 +1,6 @@
 #pragma once
 #include "terrain.hpp"
+#include "../creatures/authoring.hpp"
 #include <cstdint>
 #include <vector>
 namespace mmo {
@@ -30,9 +31,11 @@ public:
     uint64_t tick_count()const{return time_;}
     const Terrain& terrain()const{return terrain_;}
     const std::vector<Actor>& people()const{return people_;}
+    const creatures::Population& wildlife()const{return wildlife_;}
     double price()const{return 3;}
 private:
     Terrain terrain_;
+    creatures::Population wildlife_;
     std::vector<Actor> people_;
     Command command_;
     uint32_t seed_;

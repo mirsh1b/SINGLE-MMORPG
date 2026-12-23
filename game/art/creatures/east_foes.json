@@ -1,0 +1,16 @@
+{
+  "atlas":"east_foes.png",
+  "cell":[48,48],
+  "grid":[3,4],
+  "anchor":[24,43],
+  "facing":"right",
+  "animation":{"idle":0,"walk":[1,0,2,0]},
+  "author":"SINGLE MMORPG original project artwork",
+  "sources":[],
+  "species":[
+    {"slot":0,"key":"dune_scorpion","name":"Песчаный скорпион","zone":"desert","level_range":[25,38]},
+    {"slot":1,"key":"caravan_raider","name":"Пустынный разбойник","zone":"desert","level_range":[25,40]},
+    {"slot":2,"key":"basalt_sentinel","name":"Базальтовый страж","zone":"volcanic","level_range":[60,80]},
+    {"slot":3,"key":"cursed_revenant","name":"Проклятый рыцарь","zone":"cursed","level_range":[80,100]}
+  ]
+}

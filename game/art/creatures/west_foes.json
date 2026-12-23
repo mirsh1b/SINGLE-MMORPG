@@ -1,0 +1,63 @@
+{
+  "texture": "res://art/creatures/west_foes.png",
+  "cell": [
+    48,
+    48
+  ],
+  "pivot": [
+    24,
+    43
+  ],
+  "facing": "right",
+  "frames": [
+    "idle",
+    "step_left",
+    "step_right"
+  ],
+  "species": [
+    {
+      "slot": 0,
+      "key": "west.grey_wolf",
+      "name": "Серый волк",
+      "rect": [
+        0,
+        0,
+        144,
+        48
+      ]
+    },
+    {
+      "slot": 1,
+      "key": "west.wild_boar",
+      "name": "Дикий кабан",
+      "rect": [
+        0,
+        48,
+        144,
+        48
+      ]
+    },
+    {
+      "slot": 2,
+      "key": "west.forest_outlaw",
+      "name": "Лесной разбойник",
+      "rect": [
+        0,
+        96,
+        144,
+        48
+      ]
+    },
+    {
+      "slot": 3,
+      "key": "west.frost_troll",
+      "name": "Ледяной тролль",
+      "rect": [
+        0,
+        144,
+        144,
+        48
+      ]
+    }
+  ]
+}

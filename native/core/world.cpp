@@ -11,7 +11,7 @@ Stats stats(Job j,int level){
     case Job::mage:return {70+7*(level-1),120+8*(level-1),19+3*level,4.0,5.2};
     }return {};
 }
-World::World(int npcs,uint32_t seed):seed_(seed){
+World::World(int npcs,uint32_t seed):wildlife_(terrain_,seed),seed_(seed){
     npcs=std::clamp(npcs,0,1999);people_.reserve(npcs+1);
     for(int i=0;i<=npcs;++i){
         Actor a;a.id=i+1;a.job=Job(i%3);
@@ -122,7 +122,7 @@ void World::think(Actor&a){
     a.target=best;a.intent=Intent::travel;
 }
 void World::tick(){
-    ++time_;Actor&p=people_[0];
+    ++time_;wildlife_.step(terrain_,time_);Actor&p=people_[0];
     if(distance(command_.direction,{})>0)move(p,command_.direction);else follow(p);
     if(command_.interact)interact(p,near_site(p.pos,1.7));
     command_.interact=false;

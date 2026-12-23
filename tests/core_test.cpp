@@ -16,8 +16,13 @@ int main(){
         }assert(t.clear(v));before=v;}
     }
     assert(FW==2304&&FH==1536&&t.buildings().size()>150);
-    for(auto u:t.buildings())for(int dy=0;dy<u.h;dy++)for(int dx=0;dx<u.w;dx++)
-        assert(!t.walkable(u.x+dx,u.y+dy));
+    for(auto u:t.buildings()){
+        // Ground flowers/reeds are deliberately passable, unlike boulders or buildings.
+        const bool soft=u.style==36||u.style==41||u.style==42||u.style==43||
+                        u.style==50||u.style==53||u.style==54;
+        for(int dy=0;dy<u.h;dy++)for(int dx=0;dx<u.w;dx++)
+            assert(t.walkable(u.x+dx,u.y+dy)==soft);
+    }
     World a(8),b(8);
     assert(a.people().size()==9);a.select(Job::ranger);b.select(Job::ranger);
     a.command({{1,1},false});a.tick();assert(distance(a.people()[0].velocity,{})<=4.60001);

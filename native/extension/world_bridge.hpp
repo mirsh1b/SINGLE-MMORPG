@@ -30,6 +30,7 @@ public:
     PackedByteArray surfaces()const;
     PackedVector2Array preview_route(Vector2 goal)const;
     PackedFloat32Array actors()const;
+    Array creatures_near(Vector2 position,double radius)const;
     Array landmarks()const;
     int64_t ticks()const;
 };

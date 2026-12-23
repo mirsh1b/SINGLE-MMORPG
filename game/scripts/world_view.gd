@@ -1,4 +1,6 @@
 extends Node2D
+const CreatureView=preload("res://scripts/creature_view.gd")
+var foes:Dictionary={}
 const Rail=preload("res://scripts/bridge_edge.gd")
 const Captions=preload("res://scripts/nameplates.gd")
 const Ground = preload("res://scripts/ground_chunk.gd")
@@ -132,3 +134,18 @@ func update_actors(data: PackedFloat32Array) -> void:
 
 func player_pos() -> Vector2:
 	return avatars[1].position if avatars.has(1) else Vector2(4208,3088)
+
+func update_creatures(data:Array)->void:
+	var keep:={}
+	for row:Dictionary in data:
+		var id:int=row.id
+		keep[id]=true
+		if not foes.has(id):
+			var node:=CreatureView.new()
+			depth_root.add_child(node)
+			foes[id]=node
+		foes[id].sync_row(row)
+	for id in foes.keys():
+		if not keep.has(id):
+			foes[id].queue_free()
+			foes.erase(id)

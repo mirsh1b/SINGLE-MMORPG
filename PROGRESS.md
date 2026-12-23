@@ -47,3 +47,5 @@ M013 — общий C++ контракт регионального наполн
 M014: Eastern and southern regional dressing: 4,187 deterministic native props, 12 original species of scenery, 9 walked routes; two real Godot viewport checks at the Oasis and Ash outpost. Enemies and combat are separate.
 
 M015: West/north authored scenery (3122, 12 original atlas entries); 3665 footprint cells and 15/15 connected sites verified. Owner acceptance criteria for large enterable premises: 420+ fine tiles, 30 reachable spots, matching new exterior art.
+
+M016: 24 deterministic native camps of 8 original species, 57 distinct inhabitants separate from the 9 playerlike actors. All 57 walked independently at 2,000 offscreen ticks; per-species walkable home/leash/level/IDs verified. Three actual Godot screenshots after native travel (forest, polar and volcanic), genuine three-wolf render + movement test. Fixed previous regression oracle: ground cover is traversable; regional solids/house footprints remain blocked. Combat/loot/respawn not shipped.
