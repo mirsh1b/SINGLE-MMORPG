@@ -3,6 +3,7 @@
 #include <array>
 #include <string>
 #include <vector>
+namespace mmo { class World; }
 namespace mmo::creatures {
 struct Species {std::string key,name;};
 struct Den {int x,y,kind,low,high,members,leash,respawn_seconds;GrowthZone zone;};
@@ -21,6 +22,7 @@ private:
 };
 class Population {
     friend class CampWriter;
+    friend class ::mmo::World; // Transactional shared checkpoint staging.
     uint32_t seed_;
     std::array<Species,8> species_{};
     std::vector<Den> dens_;

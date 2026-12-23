@@ -34,6 +34,7 @@ World::World(int npcs,uint32_t seed):wildlife_(terrain_,seed),seed_(seed){
         a.pos=p;auto s=stats(a.job,a.level);a.hp=s.hp;a.energy=s.energy;
         a.next_plan=uint64_t(i%37);people_.push_back(std::move(a));
     }
+    start_services();
 }
 void World::select(Job j){
     Actor&a=people_[0];a.job=j;auto s=stats(j,a.level);a.hp=s.hp;a.energy=s.energy;
@@ -42,7 +43,7 @@ bool World::go_to(Vec p){
     auto&a=people_[0];
     if(!terrain_.clear(p))return false;
     auto path=terrain_.path(a.pos,p);if(path.empty())return false;
-    a.way=std::move(path);a.cursor=0;command_.direction={};return true;
+    ledger_.stop_rest(a);a.way=std::move(path);a.cursor=0;command_.direction={};return true;
 }
 bool World::technique(Actor&a){
     // Everyone operates under this identical stamina/cooldown contract.
@@ -94,6 +95,7 @@ void World::interact(Actor&a,int i){
 }
 void World::think(Actor&a){
     auto st=stats(a.job,a.level);
+    if(work_shift(a))return;
     if(visit_room(a))return;
     if(a.target>=0 && a.cursor<a.way.size()){
         if(a.energy>st.energy*.70 && distance(a.pos,a.way.back())>60)technique(a);
@@ -124,7 +126,7 @@ void World::think(Actor&a){
 }
 void World::tick(){
     ++time_;wildlife_.step(terrain_,time_);Actor&p=people_[0];
-    if(distance(command_.direction,{})>0)move(p,command_.direction);else follow(p);
+    if(!ledger_.advance_rest(p,time_)){if(distance(command_.direction,{})>0)move(p,command_.direction);else follow(p);}
     if(command_.interact)interact(p,near_site(p.pos,1.7));
     command_.interact=false;
     for(size_t i=1;i<people_.size();++i)think(people_[i]);

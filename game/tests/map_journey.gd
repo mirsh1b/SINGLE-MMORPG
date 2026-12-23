@@ -53,13 +53,19 @@ func walk(sc,town:Dictionary)->int:
 	return sc.sim.ticks()-tick0
 func _run():
 	var sc=load("res://scenes/main.tscn").instantiate()
+	sc.save_folder_override=OS.get_temp_dir().path_join("single-map-test-"+str(OS.get_process_id())+"-"+str(Time.get_ticks_usec()))
 	root.add_child(sc);current_scene=sc;await frame()
-	# Select the first visible class button from the actual class selection screen.
-	var chosen=false
-	for button in sc.hud.selection.find_children("*","Button",true,false):
-		if button.text=="ИГРАТЬ":
-			await click(button.get_global_rect().get_center());chosen=true;break
-	if not check(chosen and sc.active,"Actual class button starts world"):quit(1);return
+	var gate=sc.expedition.gate
+	var enter_world:Button=null
+	for b in gate.find_children("*","Button",true,false):
+		if b.text.begins_with("ВЫБРАТЬ МИР"):enter_world=b;break
+	if not check(enter_world!=null,"Local world card exists"):quit(1);return
+	await click(enter_world.get_global_rect().get_center());await frame()
+	gate.name_input.text="Разведчик"
+	await click(gate.action.get_global_rect().get_center());await frame()
+	if not check(bool(sc.sim.character_slots()[0].occupied),"Character created through real front"):quit(1);return
+	await click(gate.action.get_global_rect().get_center());await frame()
+	if not check(sc.active,"Existing character button starts world"):quit(1);return
 	var panel=sc.hud.map_large
 	var places:Array=sc.sim.landmarks()
 	await key(KEY_M);await frame()

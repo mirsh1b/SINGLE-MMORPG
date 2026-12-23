@@ -32,7 +32,9 @@ int main(){
     for(size_t i=1;i<a.people().size();++i){
         const auto&x=a.people()[i];const auto&y=b.people()[i];
         assert(x.id==i+1&&t.clear(x.pos)&&x.pos.x==y.pos.x&&x.pos.y==y.pos.y&&x.gold==y.gold&&x.xp==y.xp);
-        assert(x.actions>0);advanced+=x.level>1;
+        if(x.id==2||x.id==3){assert(a.staff_present(x.id==2?1001:1003));}
+        else assert(x.actions>0);
+        advanced+=x.level>1;
     }
     assert(advanced>0);
     for(int j=0;j<3;j++){World skill(0);skill.select(Job(j));auto old=skill.people()[0].energy;

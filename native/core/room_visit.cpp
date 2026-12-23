@@ -7,12 +7,18 @@ bool World::visit_room(Actor& a) {
             follow(a);a.intent=Intent::travel;return true;
         }
         a.velocity={};
-        if(!a.leave_room_at)a.leave_room_at=time_+20+(mix(seed_+a.id)%30);
+        if(!a.leave_room_at){
+            if(!service(a,1002,services::Action::begin_rest,1,ledger_.next_serial(a.id))){
+                a.visiting_room=false;a.room_seat=-1;a.next_room_visit=time_+200;return false;
+            }
+            a.leave_room_at=time_+20+(mix(seed_+a.id)%30);
+        }
+        ledger_.advance_rest(a,time_);
         if(time_<a.leave_room_at){
             a.intent=Intent::idle;
             return true;
         }
-        a.visiting_room=false;a.leave_room_at=0;a.room_seat=-1;
+        ledger_.stop_rest(a);a.visiting_room=false;a.leave_room_at=0;a.room_seat=-1;
         a.next_room_visit=time_+1200+mix(seed_+a.id*1531)%1800;
         return false;
     }
@@ -30,7 +36,8 @@ bool World::visit_room(Actor& a) {
         int seat=-1;
         for(size_t n=0;n<room.seats.size();n++){
             size_t i=(n+mix(seed_+a.id))%room.seats.size();
-            bool taken=false;
+            bool taken=false;const auto* seating=ledger_.station(1002);
+            if(seating&&i<seating->seat_actors.size()&&seating->seat_actors[i])taken=true;
             for(const auto& resident:people_)if(resident.id!=a.id&&resident.room_seat==int(i))taken=true;
             if(!taken){seat=int(i);break;}
         }

@@ -2,6 +2,9 @@ extends Node2D
 const RoomNames=preload("res://scripts/room_names.gd")
 const WorldView = preload("res://scripts/world_view.gd")
 const GameHud = preload("res://scripts/hud.gd")
+var services:=preload("res://scripts/service_panel.gd").new()
+var expedition:=preload("res://scripts/expedition_flow.gd").new()
+var save_folder_override:=""
 var sim: WorldBridge
 var view := WorldView.new()
 var hud := GameHud.new()
@@ -38,11 +41,16 @@ func _ready() -> void:
 	hud.path_chosen.connect(_map_travel)
 	hud.action_chosen.connect(_action)
 	hud.lod_chosen.connect(_toggle_lod)
+	hud.ui.add_child(services)
+	services.command.connect(_service_command)
+	expedition.setup(self,save_folder_override)
 	hud.map_large.destination_selected.connect(func(p): hud.map_large.set_route(sim.preview_route(p)))
 	_refresh()
 
 func _choose(job:int) -> void:
+	# Kept for scripted regression harnesses; the production gate creates a named slot.
 	active=sim.choose_class(job)
+	if active:expedition.gate.hide()
 	_refresh()
 
 func _toggle_lod()->void:
@@ -53,20 +61,22 @@ func _map_travel(tile:Vector2) -> void:
 		hud._toggle_map()
 
 func _action(which:int) -> void:
-	if not active or hud.wants_map() or hud.chat.expanded:return
+	if not active or hud.wants_map() or hud.chat.expanded or services.visible:return
 	if which==0:
 		if sim.technique():
 			hud.line("Герой: "+["Рывок","Лёгкий шаг","Тайная поступь"][int(sim.actors()[1])])
 		else:hud.line("Приём пока недоступен.")
-	if which==1:interact=true
+	if which==1:_use_context()
 
 func _unhandled_input(event:InputEvent) -> void:
-	if not active:
+	if not active or services.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if hud.chat.expanded:return
 		if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not hud.wants_map():
 			hud.chat.open();get_viewport().set_input_as_handled();return
+		if event.keycode==KEY_F10:
+			expedition.return_to_gate();get_viewport().set_input_as_handled();return
 		if event.keycode == KEY_M:
 			hud._toggle_map()
 			get_viewport().set_input_as_handled()
@@ -75,7 +85,7 @@ func _unhandled_input(event:InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		if event.keycode==KEY_Q:_action(0)
 		if event.keycode == KEY_E and not hud.wants_map():
-			interact=true
+			_use_context()
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and not hud.wants_map() and not hud.chat.expanded:
 		zoom_factor=clampf(zoom_factor*(1.12 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.0/1.12),0.60,1.58)
 		get_viewport().set_input_as_handled()
@@ -83,9 +93,10 @@ func _unhandled_input(event:InputEvent) -> void:
 		sim.travel(get_global_mouse_position()/32)
 
 func _process(delta:float) -> void:
+	expedition.advance(delta)
 	if active:
 		var d:=Vector2.ZERO
-		if not hud.wants_map() and not hud.chat.expanded:
+		if not hud.wants_map() and not hud.chat.expanded and not services.visible:
 			d.x=float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 			d.y=float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 		sim.advance(delta,d.normalized() if d.length()>1 else d,interact)
@@ -128,3 +139,35 @@ func _refresh() -> void:
 	if kind>=0:
 		hud.region_name.text=RoomNames.title(kind).to_upper()
 		hud.chat.region=RoomNames.title(kind)
+	var service:=sim.service_status()
+	if not service.is_empty():
+		hud.notice.text="E   "+["Поговорить с трактирщицей","Поговорить с банкиром","Занять место"][int(service.kind)]
+	if services.visible:
+		if service.is_empty():services._dismiss()
+		elif bool(service.open)!=bool(services.state.open):services.present(service)
+
+func _use_context()->void:
+	var data:=sim.service_status()
+	if data.is_empty():
+		interact=true
+	else:services.present(data)
+
+func _service_command(action:int,amount:int)->void:
+	if not active or not services.visible:return
+	var previous:Dictionary=services.state
+	var current:=sim.service_status()
+	if current.is_empty() or current.station!=previous.station:
+		services._dismiss();return
+	var result:=sim.service_action(int(previous.station),action,amount,int(previous.serial))
+	var after:=sim.service_status()
+	if after.is_empty():services._dismiss();return
+	var errors:=["Готово.","Проверьте количество.","Запрос устарел.","Сейчас закрыто.","Подойдите ближе.","Сотрудник не на месте.","Не хватает золота.","Нет такого количества.","Недостаточно на счету.","Место занято или запас полон.","Слишком большая сумма.","Вы не отдыхаете.","Вы уже отдыхаете.","Недоступно."]
+	after.message=errors[clampi(result,0,errors.size()-1)]
+	services.present(after)
+	if result==0:expedition.save_now()
+	_refresh()
+
+
+func _notification(what:int)->void:
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(sim) and active and expedition.world!=null:
+		expedition.save_now()

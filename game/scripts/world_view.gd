@@ -24,6 +24,7 @@ var surfaces:=PackedByteArray()
 var tiles := PackedByteArray()
 var regions := PackedByteArray()
 var previous_center := Vector2i(-100,-100)
+var player_caption:="Герой"
 var tactical:=false
 var goal := Vector2(-1,-1)
 
@@ -159,6 +160,7 @@ func update_actors(data: PackedFloat32Array) -> void:
 			depth_root.add_child(avatar)
 			avatars[id] = avatar
 		avatars[id].apply_state(data.slice(i,i+18))
+		if id==1:avatars[id].nameplate=player_caption
 
 func player_pos() -> Vector2:
 	return avatars[1].position if avatars.has(1) else Vector2(4208,3088)

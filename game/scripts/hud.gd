@@ -156,31 +156,9 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray,fine:P
 	map_layer.hide()
 	_build_selection()
 
-func _build_selection() -> void:
-	selection=Control.new()
-	selection.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	selection.mouse_filter=Control.MOUSE_FILTER_STOP
-	ui.add_child(selection)
-	var veil:=ColorRect.new()
-	veil.color=Color(0.035,0.075,0.09,0.78)
-	veil.size=Vector2(1280,720)
-	selection.add_child(veil)
-	var pane:=_panel(Rect2(232,122,816,476),Color("#192f32f5"))
-	selection.add_child(pane)
-	_label(pane,Vector2(30,22),"SINGLE MMORPG",28,GOLD)
-	_label(pane,Vector2(30,62),"Выберите одного героя. Остальные жители сами решают, как жить.",16,MUTE)
-	var role_texts:=["120 HP · 60 энергии\nСтойкость • ближний бой",
-		"90 HP · 85 энергии\nСкорость • дистанция",
-		"70 HP · 120 энергии\nРесурс • заклинания"]
-	for j in 3:
-		var card:=_panel(Rect2(28+j*256,113,244,300),Color("#243e3f"))
-		pane.add_child(card)
-		var art:=_portrait(j,Vector2(144,144))
-		art.position=Vector2(50,8)
-		card.add_child(art)
-		_label(card,Vector2(16,155),JOBS[j],22,GOLD)
-		_label(card,Vector2(16,190),role_texts[j],15,TITLE)
-		_button(card,Rect2(16,252,212,32),"ИГРАТЬ",func(): _choose(j))
+func _build_selection()->void:
+	# Character selection is owned by ExpeditionGate; this anchor is kept for slim QA entry.
+	selection=Control.new();selection.hide();ui.add_child(selection)
 
 func _choose(j:int) -> void:
 	if ready_to_play:

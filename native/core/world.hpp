@@ -1,5 +1,7 @@
 #pragma once
 #include "terrain.hpp"
+#include "staff_schedule.hpp"
+#include "../services/ledger.hpp"
 #include "../creatures/authoring.hpp"
 #include <cstdint>
 #include <vector>
@@ -15,6 +17,7 @@ struct Actor {
     uint64_t next_plan{},next_action{},swift_until{},ready_at{},next_room_visit{},leave_room_at{};
     bool visiting_room=false;
     int room_seat=-1;
+    int work_station=0;uint64_t work_retry=0;
     int target=-1; size_t cursor=0;
     std::vector<Vec> way;
 };
@@ -24,7 +27,7 @@ public:
     constexpr static double step_seconds=.1;
     explicit World(int npcs=8, uint32_t seed=52);
     void select(Job);
-    void command(Command c){command_=c;if(distance(c.direction,{})>0){people_[0].way.clear();people_[0].cursor=0;}}
+    void command(Command c){command_=c;if(distance(c.direction,{})>0){ledger_.stop_rest(people_[0]);people_[0].way.clear();people_[0].cursor=0;}}
     bool go_to(Vec);
     void tick();
     bool technique(Actor&);
@@ -34,16 +37,33 @@ public:
     const Terrain& terrain()const{return terrain_;}
     const std::vector<Actor>& people()const{return people_;}
     const creatures::Population& wildlife()const{return wildlife_;}
+    std::vector<StaffStation> staff_stations()const;
+    bool staff_present(uint32_t station)const;
+    bool station_open(uint32_t station)const;
+    uint32_t service_near(const Actor&)const;
+    const services::Ledger& ledger()const{return ledger_;}
+    services::Result player_service(uint32_t station,services::Action,int amount,uint64_t serial);
+    std::string shared_checkpoint()const;
+    bool restore_shared(std::string_view input);
+    std::string service_checkpoint()const;
+    bool restore_services(std::string_view);
+    std::string personal_wallet()const;
+    bool load_personal_wallet(std::string_view);
+    Actor& player(){return people_[0];}
     double price()const{return 3;}
 private:
     Terrain terrain_;
     creatures::Population wildlife_;
     std::vector<Actor> people_;
+    services::Ledger ledger_;
+    void start_services();
+    services::Result service(Actor&,uint32_t,services::Action,int,uint64_t);
     Command command_;
     uint32_t seed_;
     uint64_t time_=0;
     void think(Actor&);
     bool visit_room(Actor&);
+    bool work_shift(Actor&);
     void move(Actor&,Vec);
     void follow(Actor&);
     void interact(Actor&,int);

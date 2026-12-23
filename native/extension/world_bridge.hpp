@@ -1,5 +1,6 @@
 #pragma once
 #include "../core/world.hpp"
+#include "../characters/roster.hpp"
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
@@ -12,15 +13,27 @@ namespace godot {
 class WorldBridge : public RefCounted {
     GDCLASS(WorldBridge, RefCounted)
     mmo::World world_{8};
+    mmo::characters::Roster roster_;
+    std::array<std::string,5> pockets_;
+    mmo::Vec start_pos_=world_.people()[0].pos;
     double accumulated_=0;
     bool started_=false,pending_action_=false;
 protected:
     static void _bind_methods();
 public:
+    Array character_slots()const;
+    bool create_slot(int slot,String name,int job);
+    bool enter_slot(int slot);
+    bool leave_slot();
+    String player_name()const;
+    Dictionary snapshot();
+    bool restore_snapshot(Dictionary data);
     bool choose_class(int job);
     void advance(double delta,Vector2 steer,bool action);
     bool travel(Vector2 goal);
     bool technique();
+    Dictionary service_status()const;
+    int service_action(int station,int action,int amount,int64_t serial);
     int cooldown()const;
     PackedByteArray terrain()const;
     PackedByteArray regions()const;

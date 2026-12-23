@@ -5,9 +5,18 @@
 #include <algorithm>
 namespace godot {
 void WorldBridge::_bind_methods(){
+    ClassDB::bind_method(D_METHOD("character_slots"),&WorldBridge::character_slots);
+    ClassDB::bind_method(D_METHOD("create_slot","slot","name","job"),&WorldBridge::create_slot);
+    ClassDB::bind_method(D_METHOD("enter_slot","slot"),&WorldBridge::enter_slot);
+    ClassDB::bind_method(D_METHOD("leave_slot"),&WorldBridge::leave_slot);
+    ClassDB::bind_method(D_METHOD("player_name"),&WorldBridge::player_name);
+    ClassDB::bind_method(D_METHOD("snapshot"),&WorldBridge::snapshot);
+    ClassDB::bind_method(D_METHOD("restore_snapshot","data"),&WorldBridge::restore_snapshot);
     ClassDB::bind_method(D_METHOD("choose_class","job"),&WorldBridge::choose_class);
     ClassDB::bind_method(D_METHOD("advance","seconds","direction","interact"),&WorldBridge::advance);
     ClassDB::bind_method(D_METHOD("travel","goal"),&WorldBridge::travel);
+    ClassDB::bind_method(D_METHOD("service_status"),&WorldBridge::service_status);
+    ClassDB::bind_method(D_METHOD("service_action","station","action","amount","serial"),&WorldBridge::service_action);
     ClassDB::bind_method(D_METHOD("technique"),&WorldBridge::technique);
     ClassDB::bind_method(D_METHOD("cooldown"),&WorldBridge::cooldown);
     ClassDB::bind_method(D_METHOD("terrain"),&WorldBridge::terrain);
