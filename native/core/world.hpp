@@ -1,6 +1,7 @@
 #pragma once
 #include "terrain.hpp"
 #include "../items/ledger.hpp"
+#include "../encounter/encounter.hpp"
 #include "staff_schedule.hpp"
 #include "../services/ledger.hpp"
 #include "../creatures/authoring.hpp"
@@ -31,7 +32,7 @@ public:
     constexpr static int active_population=100;
     explicit World(int npcs=8, uint32_t seed=52);
     void select(Job);
-    void command(Command c){command_=c;if(distance(c.direction,{})>0){ledger_.stop_rest(people_[0]);people_[0].way.clear();people_[0].cursor=0;}}
+    void command(Command c);
     bool go_to(Vec);
     void tick();
     bool technique(Actor&);
@@ -67,13 +68,37 @@ public:
     int bag_food(const Actor&)const;
     services::Result eat_bag(Actor&,const services::Request&);
     items::Result item_request(Actor&,const items::Request&,bool in_combat=false);
+    bool select_at(Vec p){return encounter_.select_at(*this,p);}
+    bool cycle_target(){return encounter_.cycle_target(*this);}
+    bool toggle_auto(){return encounter_.toggle_auto(*this);}
+    bool cast_skill(combat::SkillId id){return encounter_.cast_skill(*this,id);}
+    combat::Ref player_ref()const{return encounter_.player_ref(*this);}
+    combat::Ref combat_ref(const Actor& a)const{return encounter_.actor_ref(*this,a);}
+    uint32_t combat_space(const Actor& a)const{return encounter_.space(*this,a);}
+    bool transfer_combat(Actor& a,uint32_t s,Vec p,bool refill){return encounter_.transfer(*this,a,s,p,refill);}
+    combat::SubmitCode submit_combat(Actor& a,combat::CommandKind k,combat::Ref t={},combat::SkillId id=0){return encounter_.command(*this,a,k,t,id);}
+    bool combat_clear(uint32_t space,Vec)const;
+    bool combat_los(uint32_t space,Vec,Vec)const;
+    std::vector<Vec> combat_path(uint32_t space,Vec,Vec)const;
+    Vec combat_move(uint32_t space,Vec,Vec delta)const;
+    std::vector<combat::FighterRead> fight_units()const{return encounter_.read(*this);}
+    combat::Snapshot fight_view(combat::Ref r)const{return encounter_.view(r);}
+    const std::vector<combat::Event>& fight_events()const{return encounter_.events();}
+    std::string encounter_checkpoint()const{return encounter_.checkpoint(*this);}
+    bool restore_encounter(std::string_view s){return encounter_.restore(s,*this);}
+    const items::LootAuthority& loot()const{return encounter_.loot();}
+    items::ClaimResult claim_loot(items::DeathKey k){return encounter_.claim(*this,k);}
+    bool profile_switch_allowed()const{return encounter_.profile_available(*this);}
+    void leave_combat_profile(){encounter_.leave_profile(*this);}
     double price()const{return 3;}
 private:
+    friend class encounter::Encounter;
     Terrain terrain_;
     creatures::Population wildlife_;
     std::vector<Actor> people_;
     services::Ledger ledger_;
     items::Ledger gear_;int slot_=0;
+    encounter::Encounter encounter_;
     void start_services();
     services::Result service(Actor&,uint32_t,services::Action,int,uint64_t);
     Command command_;

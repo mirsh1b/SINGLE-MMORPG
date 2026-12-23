@@ -10,7 +10,7 @@ Participant npc(uint32_t id,int level=10,int x=85000,int y=76500,uint32_t life=1
     return {id,{combat::Kind::npc,id,life},level,{x,y}};
 }
 Participant player(int slot=0,int level=10,uint32_t life=1){
-    return {player_profile(slot),{combat::Kind::player,1,life},level,{86050,76550}};
+    return {player_profile(slot),{combat::Kind::player,uint32_t(slot+1),life},level,{86050,76550}};
 }
 combat::Event ko(combat::Ref hitter,combat::Ref victim,uint64_t tick,uint64_t event_id){
     combat::Event e;e.id=event_id;e.tick=tick;e.kind=combat::EventKind::death;e.source=hitter;e.target=victim;return e;
@@ -30,6 +30,7 @@ int main(){
     assert(q.enqueue(npc(3,101),0)==E::invalid);
     assert(q.enqueue(npc(3,1,-1,0),0)==E::invalid);
     assert(q.enqueue(A,10)==E::queued);
+    assert(valid_participant(player(4))&&!valid_participant({player_profile(4),A.ref,10,{1,2}}));
     assert(q.enqueue(A,10)==E::already_queued);
     assert(q.enqueue(player(1,10,2),10)==E::busy); // one physical player even across lives/profiles
     assert(q.enqueue(B,11)==E::queued);

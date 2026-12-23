@@ -39,7 +39,10 @@ bool member(Reader&r,Participant&p,int version){
        !r.number(p.ref.id)||!r.number(p.ref.life)||!r.number(p.level)||
        !r.number(p.return_pos.x_centi)||!r.number(p.return_pos.y_centi))return false;
     if(version>=2&&(!r.number(p.return_hp)||!r.number(p.return_energy)))return false;
-    p.ref.kind=combat::Kind(kind);return valid_participant(p);
+    p.ref.kind=combat::Kind(kind);
+    if(version==1&&p.ref.kind==combat::Kind::player&&p.ref.id==1&&valid_source(p.source)&&p.source>profile_base)
+        p.ref.id=uint32_t(p.source-profile_base);
+    return valid_participant(p);
 }
 bool valid_elo(int value){return value>=min_elo&&value<=max_elo;}
 bool empty_result(const Result&r){
@@ -109,7 +112,7 @@ bool Queue::restore(std::string_view data,bool resume){
     }
     std::set<SourceId> occupied;
     std::set<std::pair<combat::Kind,uint32_t>> live;
-    auto reserve=[&](const Participant&p){return occupied.insert(p.source).second&&live.emplace(p.ref.kind,p.ref.id).second;};
+    auto reserve=[&](const Participant&p){return occupied.insert(p.source).second&&live.emplace(p.ref.kind,p.ref.kind==combat::Kind::player?1:p.ref.id).second;};
     for(uint64_t i=0;i<nq;++i){
         Ticket t;
         if(!r.marker("Q")||!member(r,t.member,version)||!r.number(t.joined_tick)||
@@ -123,7 +126,7 @@ bool Queue::restore(std::string_view data,bool resume){
            !r.number(m.created_tick)||m.created_tick>next.last_tick_||!r.number(m.start_tick)||
            !r.number(m.a_elo)||!valid_elo(m.a_elo)||!r.number(m.b_elo)||!valid_elo(m.b_elo)||
            !r.number(ar)||ar<0||ar>1||!r.number(br)||br<0||br>1||
-           !member(r,m.a,version)||!member(r,m.b,version)||m.a.source==m.b.source||(m.a.ref.kind==m.b.ref.kind&&m.a.ref.id==m.b.ref.id)||
+           !member(r,m.a,version)||!member(r,m.b,version)||m.a.source==m.b.source||(m.a.ref.kind==m.b.ref.kind&&(m.a.ref.kind==combat::Kind::player||m.a.ref.id==m.b.ref.id))||
            !r.number(outcome)||outcome<0||outcome>4||!r.number(reason)||reason<0||reason>6||
            !r.number(m.result.tick)||!r.number(m.result.death_a)||!r.number(m.result.death_b)||
            !r.number(m.result.delta_a)||!r.number(m.result.delta_b))return false;

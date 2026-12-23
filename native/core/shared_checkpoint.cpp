@@ -1,4 +1,5 @@
 #include "../combat/classes.hpp"
+#include "../combat/ai.hpp"
 #include "world.hpp"
 #include <algorithm>
 #include <charconv>
@@ -128,7 +129,7 @@ bool creature_cell(const Terrain&t,const creatures::Den& d,Vec p){
            growth_zone(t.region(x/SCALE,y/SCALE),x/SCALE,y/SCALE)==d.zone;
 }
 bool read_creature(Reader&r,const Terrain&t,const creatures::Population&population,
-                   const creatures::Creature&identity,creatures::Creature&c){
+                   const creatures::Creature&identity,creatures::Creature&c,unsigned version){
     if(!r.word("FOE")||!r.number(c.id)||c.id!=identity.id||
        !r.number(c.kind)||c.kind!=identity.kind||!r.number(c.den)||c.den!=identity.den||
        c.den<0||size_t(c.den)>=population.dens().size()||
@@ -137,9 +138,17 @@ bool read_creature(Reader&r,const Terrain&t,const creatures::Population&populati
        !r.vec(c.pos)||!r.vec(c.goal)||!r.number(c.next)||c.next>max_tick||
        !r.number(c.moves)||!r.flag(c.walking))return false;
     const auto& d=population.dens()[c.den];
-    if(c.level<d.low||c.level>d.high||!creature_cell(t,d,c.home)||
-       !creature_cell(t,d,c.pos)||!creature_cell(t,d,c.goal))return false;
-    if(c.walking)return distance(c.pos,c.goal)<1.001;
+    if(c.level<d.low||c.level>d.high||!creature_cell(t,d,c.home))return false;
+    bool valid=false;
+    if(version==1)valid=creature_cell(t,d,c.pos)&&creature_cell(t,d,c.goal);
+    else{
+        const auto&m=combat::ai::profile(c.kind);
+        double leash=std::min(m.leash_cap,d.leash*100+m.leash_bonus)/100.;
+        auto in_leash=[&](Vec p){return physical(t,p)&&distance(p,{d.x+.5,d.y+.5})<=leash+.001;};
+        valid=in_leash(c.pos)&&in_leash(c.goal);
+    }
+    if(!valid)return false;
+    if(c.walking)return distance(c.pos,c.goal)<(version==1?1.001:1.502);
     return c.pos.x==c.goal.x&&c.pos.y==c.goal.y;
 }
 void write_creature(std::ostream&out,const creatures::Creature&c){
@@ -152,7 +161,7 @@ std::string World::shared_checkpoint()const{
     std::ostringstream out;out.imbue(std::locale::classic());
     out<<std::setprecision(std::numeric_limits<double>::max_digits10);
     // Format version is independent of the roster and S001 ledger versions.
-    out<<"SINGLE_SHARED 1\nSEED "<<seed_<<"\nTICK "<<time_<<"\nNPCS "<<people_.size()-1<<'\n';
+    out<<"SINGLE_SHARED 2\nSEED "<<seed_<<"\nTICK "<<time_<<"\nNPCS "<<people_.size()-1<<'\n';
     for(size_t i=1;i<people_.size();i++)write_actor(out,people_[i]);
     out<<"FOES "<<wildlife_.living().size()<<'\n';
     for(const auto&c:wildlife_.living())write_creature(out,c);
@@ -163,7 +172,7 @@ bool World::restore_shared(std::string_view blob,bool expand_legacy_eight){
     if(blob.empty()||blob.size()>max_bytes||people_.empty()||people_.size()-1>max_actors||
        wildlife_.living().size()>max_creatures)return false;
     Reader r(blob);unsigned version=0;uint32_t seed=0;uint64_t tick=0;size_t npc_count=0,foe_count=0;
-    if(!r.word("SINGLE_SHARED")||!r.number(version)||version!=1||
+    if(!r.word("SINGLE_SHARED")||!r.number(version)||(version!=1&&version!=2)||
        !r.word("SEED")||!r.number(seed)||seed!=seed_||
        !r.word("TICK")||!r.number(tick)||tick>max_tick||
        !r.word("NPCS")||!r.number(npc_count)||(npc_count!=people_.size()-1&&!(expand_legacy_eight&&npc_count==8&&people_.size()==active_population+1)))return false;
@@ -181,9 +190,9 @@ bool World::restore_shared(std::string_view blob,bool expand_legacy_eight){
     std::vector<std::vector<Vec>> den_positions(wildlife_.dens().size());
     for(size_t i=0;i<foe_count;i++){
         creatures::Creature c;
-        if(!read_creature(r,terrain_,wildlife_,wildlife_.living()[i],c))return false;
+        if(!read_creature(r,terrain_,wildlife_,wildlife_.living()[i],c,version))return false;
         auto& neighbours=den_positions[c.den];
-        for(auto p:neighbours)if(distance(p,c.pos)<.59999)return false;
+        if(version==1)for(auto p:neighbours)if(distance(p,c.pos)<.59999)return false;
         neighbours.push_back(c.pos);
         foes.push_back(c);
     }

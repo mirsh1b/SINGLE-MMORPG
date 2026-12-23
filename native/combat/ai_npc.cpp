@@ -7,6 +7,15 @@ bool mob_available(const Unit&u,const Unit&v,const Context&c){
            !c.ground.protected_zone(v.fighter.space,position(v.fighter))&&
            v.phase!=Phase::return_home&&v.phase!=Phase::recover;
 }
+bool opponent_available(const Unit&u,const Unit&v,const Context&c){
+    // Nonzero spaces are actual authorized arena encounters in M5 P0.
+    // Arena membership and faction consent are checked by the same Rules
+    // as resolver; a resident never turns an overworld neighbor into PvP.
+    if(u.fighter.space!=0)
+        return alive(v)&&u.fighter.ref!=v.fighter.ref&&u.fighter.space==v.fighter.space&&
+               v.fighter.ref.kind!=Kind::creature&&c.rules.permission(u.fighter,v.fighter,false);
+    return mob_available(u,v,c);
+}
 const Unit* farm_pick(const Unit&u,const Context&c,const Personality&p){
     struct Candidate{const Unit* v;double cost;};std::vector<Candidate> choices;
     for(const auto& v:c.senses.all()){
@@ -67,28 +76,33 @@ Decision npc_policy(Brain&b,const Unit&u,const Context&c){
     if(!alive(u)||u.fighter.ref.kind!=Kind::npc||u.assigned_service){
         b.target={};b.phase=Phase::peaceful;stop_attacks(b,u,d);return d;
     }
+    const bool arena=u.fighter.space!=0;
     Personality p=personality(c.world_seed,u.fighter.ref.id);
     const int hp=health(u),ep=energy(u);
     auto* target=c.senses.find(b.target);
-    if(target&&!mob_available(u,*target,c))target=nullptr;
+    if(target&&!opponent_available(u,*target,c))target=nullptr;
     // Defensive response is driven only by real resolver hit events.
     const Unit* attacker=nullptr;int64_t danger=0;
     for(auto&th:b.threat){
         auto* v=c.senses.find(th.actor);
-        if(v&&mob_available(u,*v,c)&&(th.value>danger||(th.value==danger&&attacker&&v->fighter.ref<attacker->fighter.ref))){
+        if(v&&opponent_available(u,*v,c)&&(th.value>danger||(th.value==danger&&attacker&&v->fighter.ref<attacker->fighter.ref))){
             attacker=v;danger=th.value;
         }
     }
     if(attacker&&(!target||attacker->fighter.ref==target->fighter.ref||
        danger*100>threat_value(b,target->fighter.ref)*120))target=attacker;
-    if(hp<=retreat_hp_percent(p)||ep<=recover_energy_percent(p)){
+    if(!arena&&(hp<=retreat_hp_percent(p)||ep<=recover_energy_percent(p))){
         b.phase=Phase::retreat;b.target={};b.had_goal=false;
         stop_attacks(b,u,d);d.move=MoveMode::recover;return d;
     }
-    if(!target&&u.goods>=sell_threshold(p)){
+    if(!arena&&!target&&u.goods>=sell_threshold(p)){
         b.phase=Phase::peaceful;stop_attacks(b,u,d);d.move=MoveMode::trade;return d;
     }
-    if(!target&&u.available_for_farm&&c.tick>=b.next_plan){
+    if(arena&&!target){
+        for(auto* candidate:c.senses.nearby(u.fighter.space,position(u.fighter),12000))
+            if(opponent_available(u,*candidate,c)){target=candidate;break;}
+    }
+    if(!arena&&!target&&u.available_for_farm&&c.tick>=b.next_plan){
         b.next_plan=c.tick+45+u.fighter.ref.id%31;
         bool prefer=prefers_farm(p,c.tick,hp,ep);
         // Existing real party may coordinate; no party is ever created here.
@@ -99,7 +113,7 @@ Decision npc_policy(Brain&b,const Unit&u,const Context&c){
         }
         if(!target&&prefer)target=farm_pick(u,c,p);
     }
-    if(!target){b.phase=Phase::peaceful;b.target={};b.had_goal=false;stop_attacks(b,u,d);return d;}
+    if(!target){b.phase=Phase::peaceful;b.target={};b.had_goal=false;stop_attacks(b,u,d);if(arena)d.move=MoveMode::hold;return d;}
     if(b.target!=target->fighter.ref){b.target=target->fighter.ref;b.had_goal=false;b.blocked_since=0;b.last_motion_check=0;b.last_position=position(u.fighter);b.last_progress_tick=c.tick;}
     d.desired_target=b.target;
     Point safe;
@@ -125,7 +139,7 @@ Decision npc_policy(Brain&b,const Unit&u,const Context&c){
     if(!b.had_goal){
         if(b.blocked_since&&c.tick>=b.blocked_since+20){
             b.target={};b.phase=Phase::peaceful;b.next_plan=c.tick+100;
-            stop_attacks(b,u,d);d.move=MoveMode::peaceful;return d;
+            stop_attacks(b,u,d);d.move=arena?MoveMode::hold:MoveMode::peaceful;return d;
         }
         d.move=MoveMode::hold;return d;
     }
@@ -133,7 +147,7 @@ Decision npc_policy(Brain&b,const Unit&u,const Context&c){
         b.last_position=position(u.fighter);b.last_progress_tick=c.tick;
     }else if(c.tick>=b.last_progress_tick+25){
         b.target={};b.phase=Phase::peaceful;b.next_plan=c.tick+115;b.had_goal=false;
-        stop_attacks(b,u,d);d.move=MoveMode::peaceful;return d;
+        stop_attacks(b,u,d);d.move=arena?MoveMode::hold:MoveMode::peaceful;return d;
     }
     b.phase=Phase::chase;d.move=MoveMode::seek;d.goal=b.planned_goal;return d;
 }

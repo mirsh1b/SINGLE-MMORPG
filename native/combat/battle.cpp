@@ -43,6 +43,14 @@ void Battle::cancel_actions(Ref ref,bool clear_target){
         queued_-=pending->second.size();queue_.erase(pending);
     }
 }
+void Battle::clear_transient(Ref ref){
+    cancel_actions(ref);
+    auto it=states_.find(ref);
+    if(it!=states_.end()){
+        auto serial=it->second.last_serial;bool dead=it->second.dead;
+        it->second=Snapshot{};it->second.last_serial=serial;it->second.dead=dead;
+    }
+}
 void Battle::retire(Ref ref){
     cancel_actions(ref);states_.erase(ref);
     for(auto&[other,s]:states_){

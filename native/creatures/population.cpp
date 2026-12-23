@@ -47,10 +47,10 @@ bool CampWriter::camp(int x,int y,int slot,int low,int high,int count,int leash,
 Population::Population(const Terrain&t,uint32_t seed):seed_(seed){
     CampWriter west(*this,t,false),east(*this,t,true);spawn_west(west);spawn_east(east);
 }
-void Population::step(const Terrain&t,uint64_t time){
+void Population::step(const Terrain&t,uint64_t time,const std::set<uint32_t>* blocked,const std::map<uint32_t,int>* speed_bp){
     constexpr int dx[]={1,0,-1,0},dy[]={0,1,0,-1};
     for(auto& c:members_){
-        if(time<c.next)continue;
+        if((blocked&&blocked->count(c.id))||time<c.next)continue;
         if(!c.walking){
             auto& d=dens_[c.den];const auto rot=mix(c.id^seed_^uint32_t(time));bool found=false;
             for(int j=0;j<4;++j){int k=(j+rot)%4,x=int(c.pos.x)+dx[k],y=int(c.pos.y)+dy[k];
@@ -63,7 +63,10 @@ void Population::step(const Terrain&t,uint64_t time){
             if(!found){c.next=time+11;continue;}
         }
         auto dir=c.goal-c.pos;double len=distance(dir,{});
-        c.pos=t.move(c.pos,dir*(.12/std::max(.12,len)));
+        auto it=speed_bp?speed_bp->find(c.id):std::map<uint32_t,int>::const_iterator{};
+        double step=.12*(speed_bp&&it!=speed_bp->end()?it->second/10000.:1.);
+        if(step<=0)continue;
+        c.pos=t.move(c.pos,dir*(step/std::max(step,len)));
         if(distance(c.pos,c.goal)<.005){c.pos=c.goal;c.walking=false;++c.moves;c.next=time+10+mix(c.id+uint32_t(time))%32;}
     }
 }

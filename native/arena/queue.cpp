@@ -11,10 +11,10 @@ constexpr int min_elo=100,max_elo=3000,kfactor=32;
 constexpr uint64_t elapsed(uint64_t now,uint64_t then){return now>=then?now-then:0;}
 constexpr bool profile(SourceId key){return key>profile_base&&key<=profile_base+5;}
 bool same_identity(SourceId key,combat::Ref ref){
-    return ref&&((profile(key)&&ref.kind==combat::Kind::player&&ref.id==1)||
+    return ref&&((profile(key)&&ref.kind==combat::Kind::player&&ref.id==key-profile_base)||
                (key>=2&&key<=2000&&ref.kind==combat::Kind::npc&&ref.id==key));
 }
-bool same_physical(combat::Ref a,combat::Ref b){return a.kind==b.kind&&a.id==b.id;}
+bool same_physical(combat::Ref a,combat::Ref b){return a.kind==b.kind&&(a.kind==combat::Kind::player||a.id==b.id);}
 bool waiting_member(const Match&m,SourceId key){
     return (m.a.source==key&&!m.a_returned)||(m.b.source==key&&!m.b_returned);
 }

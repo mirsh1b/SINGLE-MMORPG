@@ -3,7 +3,9 @@
 #include <array>
 #include <string>
 #include <vector>
-namespace mmo { class World; }
+#include <set>
+#include <map>
+namespace mmo { class World; namespace encounter { class Encounter; } }
 namespace mmo::creatures {
 struct Species {std::string key,name;};
 struct Den {int x,y,kind,low,high,members,leash,respawn_seconds;GrowthZone zone;};
@@ -22,6 +24,7 @@ private:
 };
 class Population {
     friend class CampWriter;
+    friend class ::mmo::encounter::Encounter;
     friend class ::mmo::World; // Transactional shared checkpoint staging.
     uint32_t seed_;
     std::array<Species,8> species_{};
@@ -29,7 +32,7 @@ class Population {
     std::vector<Creature> members_;
 public:
     Population(const Terrain&,uint32_t seed);
-    void step(const Terrain&,uint64_t time);
+    void step(const Terrain&,uint64_t time,const std::set<uint32_t>* blocked=nullptr,const std::map<uint32_t,int>* speed_bp=nullptr);
     const auto& species()const{return species_;}
     const auto& dens()const{return dens_;}
     const auto& living()const{return members_;}

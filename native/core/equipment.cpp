@@ -29,9 +29,11 @@ void World::sync_equipment(Actor& a){
 }
 bool World::use_profile(int slot,Job job){
     auto id=items::profile(slot);if(!id)return false;
+    if(slot!=slot_&&!profile_switch_allowed())return false;
     auto* inv=gear_.inventory(id);if(inv&&inv->job!=int(job))return false;
     if(!inv&&!gear_.create_owner(id,int(job)))return false;
-    slot_=slot;sync_equipment(player());return true;
+    if(slot!=slot_)leave_combat_profile();
+    slot_=slot;sync_equipment(player());encounter_.activate_profile(*this);return true;
 }
 bool World::restore_items(std::string_view blob){
     items::Ledger next;if(blob.empty()||!items::decode(blob,next))return false;

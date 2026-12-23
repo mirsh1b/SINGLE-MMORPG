@@ -20,6 +20,7 @@ public:
     bool can_move(Ref ref)const{return move_bp(ref)>0;}
     // Transfer/respawn adapters can cancel pending actions explicitly.
     void cancel_actions(Ref,bool clear_target=true);
+    void clear_transient(Ref);
     void retire(Ref); // old life only, after analogous world identity transition
     uint64_t last_tick()const{return last_tick_;}
     std::string checkpoint()const;

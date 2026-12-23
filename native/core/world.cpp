@@ -14,7 +14,7 @@ Stats stats(Job j,int level){
     case Job::mage:return {70+7*(level-1),120+8*(level-1),19+3*level,4.0,5.2};
     }return {};
 }
-World::World(int npcs,uint32_t seed):wildlife_(terrain_,seed),seed_(seed){
+World::World(int npcs,uint32_t seed):wildlife_(terrain_,seed),encounter_(seed),seed_(seed){
     npcs=std::clamp(npcs,0,1999);people_.reserve(npcs+1);
     for(int i=0;i<=npcs;++i){
         Actor a;a.id=i+1;a.job=Job(i%3);
@@ -23,20 +23,24 @@ World::World(int npcs,uint32_t seed):wildlife_(terrain_,seed),seed_(seed){
     }
     for(size_t i=1;i<people_.size();i++){auto& a=people_[i];gear_.create_owner(items::npc(a.id),int(a.job));sync_equipment(a);}
     start_services();
+    encounter_.initialize(*this);
+}
+void World::command(Command c){
+    command_=c;if(distance(c.direction,{})>0){encounter_.manual_move(*this);ledger_.stop_rest(people_[0]);people_[0].way.clear();people_[0].cursor=0;}
 }
 void World::select(Job j){
     Actor&a=people_[0];a.job=j;auto s=stats(j,a.level);a.hp=s.hp;a.energy=s.energy;
 }
 bool World::go_to(Vec p){
     auto&a=people_[0];
-    if(!terrain_.clear(p))return false;
-    auto path=terrain_.path(a.pos,p);if(path.empty())return false;
-    ledger_.stop_rest(a);a.way=std::move(path);a.cursor=0;command_.direction={};return true;
+    if(a.hp<=0||!combat_clear(combat_space(a),p))return false;
+    auto path=combat_path(combat_space(a),a.pos,p);if(path.empty())return false;
+    encounter_.manual_move(*this);ledger_.stop_rest(a);a.way=std::move(path);a.cursor=0;command_.direction={};return true;
 }
 bool World::technique(Actor&a){
     // Everyone operates under this identical stamina/cooldown contract.
     constexpr int duration[]={20,32,25};constexpr int cost[]={8,7,10};
-    int j=int(a.job);if(time_<a.ready_at||a.energy<cost[j])return false;
+    int j=int(a.job);if(a.hp<=0||encounter_.move_bp(encounter_.actor_ref(*this,a),time_)==0||time_<a.ready_at||a.energy<cost[j])return false;
     a.energy-=cost[j];a.swift_until=time_+duration[j];a.ready_at=time_+150;return true;
 }
 double World::speed(const Actor&a)const{
@@ -45,7 +49,8 @@ double World::speed(const Actor&a)const{
 }
 void World::move(Actor&a,Vec d){
     const double length=distance(d,{});if(length>1)d=d*(1/length);
-    Vec prev=a.pos;a.pos=terrain_.move(a.pos,d*(speed(a)*step_seconds));
+    const int bp=a.hp>0?encounter_.move_bp(encounter_.actor_ref(*this,a),time_):0;
+    Vec prev=a.pos;a.pos=combat_move(combat_space(a),a.pos,d*(speed(a)*step_seconds*bp/10000.));
     a.velocity=(a.pos-prev)*(1/step_seconds);
     if(distance(a.velocity,{})>.01)a.direction=std::abs(a.velocity.x)>std::abs(a.velocity.y)?(a.velocity.x>0?1:3):(a.velocity.y>0?0:2);
 }
@@ -64,11 +69,11 @@ void World::grant_xp(Actor&a,int xp){
     auto result=combat::add_experience(a.level,a.xp,xp);if(!result.valid)return;
     const auto before=stats(a);a.level=result.level;a.xp=result.xp;
     const auto after=stats(a);
-    a.hp=std::min(after.hp,a.hp+after.hp-before.hp);
+    if(a.hp>0)a.hp=std::min(after.hp,a.hp+after.hp-before.hp);
     a.energy=std::min(after.energy,a.energy+after.energy-before.energy);
 }
 void World::interact(Actor&a,int i){
-    if(i<0||i>=int(sites().size())||time_<a.next_action)return;
+    if(a.hp<=0||i<0||i>=int(sites().size())||time_<a.next_action)return;
     const auto&s=sites()[i];
     if(distance(a.pos,local(s.x,s.y))>1.7)return;
     a.next_action=time_+20;
@@ -120,10 +125,10 @@ void World::think(Actor&a){
     a.target=best;a.intent=Intent::travel;
 }
 void World::tick(){
-    ++time_;wildlife_.step(terrain_,time_);Actor&p=people_[0];
-    if(!ledger_.advance_rest(p,time_)){if(distance(command_.direction,{})>0)move(p,command_.direction);else follow(p);}
-    if(command_.interact)interact(p,near_site(p.pos,1.7));
+    ++time_;encounter_.prepare(*this);Actor&p=people_[0];
+    if(p.hp>0&&(combat_space(p)!=0||!ledger_.advance_rest(p,time_))){if(distance(command_.direction,{})>0)move(p,command_.direction);else follow(p);}
+    if(command_.interact&&p.hp>0&&combat_space(p)==0)interact(p,near_site(p.pos,1.7));
     command_.interact=false;
-    for(size_t i=1;i<people_.size();++i)think(people_[i]);
+    encounter_.resolve(*this);
 }
 }
