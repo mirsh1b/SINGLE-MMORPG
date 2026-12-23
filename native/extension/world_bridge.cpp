@@ -1,3 +1,4 @@
+#include "../combat/classes.hpp"
 #include "world_bridge.hpp"
 #include "../regions/progression.hpp"
 #include <godot_cpp/core/class_db.hpp>
@@ -68,7 +69,7 @@ PackedFloat32Array WorldBridge::actors()const {
         const auto st=mmo::stats(x.job,x.level);
         const float row[stride]={float(x.id),float(int(x.job)),float(x.pos.x),float(x.pos.y),float(x.direction),
             float(mmo::distance(x.velocity,{})),float(x.level),float(x.hp),float(st.hp),float(x.energy),float(st.energy),
-            float(x.xp),float(x.level*60),float(x.gold),float(x.goods),float(int(x.intent)),float(x.actions),float(x.target)};
+            float(x.xp),float(mmo::combat::xp_to_next(x.level)),float(x.gold),float(x.goods),float(int(x.intent)),float(x.actions),float(x.target)};
         std::copy(row,row+stride,p);p+=stride;
     }return out;
 }

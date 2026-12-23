@@ -1,3 +1,4 @@
+#include "../combat/classes.hpp"
 #include "world.hpp"
 #include <algorithm>
 #include <charconv>
@@ -74,8 +75,8 @@ bool read_actor(Reader&r,const Terrain&t,const Actor&identity,Actor& a,size_t&po
     if(!r.word("NPC")||!r.number(a.id)||a.id!=identity.id||!r.number(job)||job<0||job>int(Job::mage)||
        !r.vec(a.pos)||!physical(t,a.pos)||!r.vec(a.velocity)||distance(a.velocity,{})>20.0||
        !r.number(a.direction)||a.direction<0||a.direction>3||
-       !r.number(a.level)||a.level<1||a.level>100000||
-       !r.number(a.xp)||a.xp<0||a.xp>=a.level*60||
+       !r.number(a.level)||a.level<1||a.level>combat::max_character_level||
+       !r.number(a.xp)||a.xp<0||(a.level==100?a.xp>=6000:a.xp>=combat::xp_to_next(a.level))||
        !r.number(a.hp)||!r.number(a.energy)||!r.number(a.gold)||a.gold<0||
        !r.number(a.goods)||a.goods<0||a.goods>12||
        !r.number(a.actions)||a.actions<0||
@@ -87,6 +88,7 @@ bool read_actor(Reader&r,const Terrain&t,const Actor&identity,Actor& a,size_t&po
        !r.number(a.target)||a.target<-1||a.target>=int(sites().size())||
        !r.number(a.cursor)||!r.number(count)||count>max_route||count>max_route_total-points||a.cursor>count)
         return false;
+    if(a.level==100)a.xp=0; // normalize accepted legacy capped profiles
     a.job=Job(job);a.intent=Intent(intent);
     auto limits=stats(a.job,a.level);
     if(a.hp<0||a.hp>limits.hp||a.energy<0||a.energy>limits.energy)return false;

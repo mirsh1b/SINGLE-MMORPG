@@ -1,5 +1,6 @@
 #include "world.hpp"
 #include "birthplace.hpp"
+#include "../combat/classes.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -58,8 +59,11 @@ int World::near_site(Vec p,double radius)const{
     return best;
 }
 void World::grant_xp(Actor&a,int xp){
-    a.xp+=xp;
-    while(a.xp>=a.level*60){a.xp-=a.level*60;++a.level;auto s=stats(a.job,a.level);a.hp=s.hp;a.energy=s.energy;}
+    auto result=combat::add_experience(a.level,a.xp,xp);if(!result.valid)return;
+    const auto before=stats(a.job,a.level);a.level=result.level;a.xp=result.xp;
+    const auto after=stats(a.job,a.level);
+    a.hp=std::min(after.hp,a.hp+after.hp-before.hp);
+    a.energy=std::min(after.energy,a.energy+after.energy-before.energy);
 }
 void World::interact(Actor&a,int i){
     if(i<0||i>=int(sites().size())||time_<a.next_action)return;
@@ -74,8 +78,8 @@ void World::interact(Actor&a,int i){
         const int cost=s.kind==SiteKind::cavern?12:7;
         if(a.energy<cost||a.goods>=12)return;
         a.energy-=cost;++a.goods;++a.actions;
-        if(s.kind==SiteKind::cavern){a.hp=std::max(1,a.hp-2);a.intent=Intent::train;grant_xp(a,9);}
-        else{a.intent=Intent::gather;grant_xp(a,5);}
+        // Physical resource unit obtained; this is not a simulated monster death.
+        a.intent=Intent::gather;grant_xp(a,combat::xp_for_harvest(a.level,1,1));
     }
 }
 void World::think(Actor&a){

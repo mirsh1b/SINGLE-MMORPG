@@ -1,3 +1,4 @@
+#include "../combat/classes.hpp"
 #include "roster.hpp"
 #include <cmath>
 #include <set>
@@ -50,7 +51,7 @@ bool valid_name(std::string_view s){return !normalized_name(s).empty();}
 bool valid_slot(const Slot&s){
     if(!s.occupied)return s.name.empty()&&!s.pos;
     if(!valid_name(s.name)||!job_ok(s.job)||s.level<1||s.level>100||
-        s.xp<0||s.xp>=60*s.level||s.gold<0||s.goods<0||s.goods>12||
+        s.xp<0||(s.level==100?s.xp>=6000:s.xp>=combat::xp_to_next(s.level))||s.gold<0||s.goods<0||s.goods>12||
         (s.pos&&!position_ok(*s.pos)))return false;
     auto cap=stats(s.job,s.level);
     return s.hp>=0&&s.hp<=cap.hp&&s.energy>=0&&s.energy<=cap.energy;
@@ -90,7 +91,7 @@ bool Roster::capture(const Actor&a){
 bool Roster::restore(Actor&a,const Terrain&t)const{
     const Slot*s=current();
     if(a.id!=1||!s||!valid_slot(*s)||(s->pos&&!t.clear(*s->pos)))return false;
-    a.job=s->job;a.level=s->level;a.xp=s->xp;a.gold=s->gold;a.hp=s->hp;a.energy=s->energy;a.goods=s->goods;
+    a.job=s->job;a.level=s->level;a.xp=a.level==100?0:s->xp;a.gold=s->gold;a.hp=s->hp;a.energy=s->energy;a.goods=s->goods;
     if(s->pos)a.pos=*s->pos;
     a.velocity={};a.direction=0;a.intent=Intent::idle;a.target=-1;a.cursor=0;a.way.clear();
     a.next_plan=0;a.next_action=0;a.swift_until=0;a.ready_at=0;a.actions=0;

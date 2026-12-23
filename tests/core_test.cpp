@@ -1,3 +1,4 @@
+#include "../native/combat/classes.hpp"
 #include "../native/core/world.hpp"
 #include <cassert>
 #include <cmath>
@@ -52,7 +53,7 @@ int main(){
      std::cout<<"Lipovets -> Rubezh: "<<len<<" walking cells, "<<duration<<" s as warrior\n";}
     // Shared interaction: human uses the same harvest and XP rules as AI.
     World p(0);assert(p.go_to(local(87,111)));for(int i=0;i<1800;++i)p.tick();
-    p.command({{},true});p.tick();assert(p.people()[0].goods==1&&p.people()[0].xp==5);
+    p.command({{},true});p.tick();assert(p.people()[0].goods==1&&p.people()[0].xp==combat::xp_for_harvest(1,1,1));
     std::cout<<"World sites: "<<sites().size()<<"; autonomous NPCs: "<<a.people().size()-1<<"; leveled: "<<advanced<<"\n";
     World large(1999);
     auto start=std::chrono::steady_clock::now();
