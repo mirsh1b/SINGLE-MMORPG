@@ -11,6 +11,7 @@ int main(){
     std::set<std::pair<int,int>> starts;std::set<int> homes,classes;size_t changed=0;
     for(size_t i=0;i<101;i++){
         const auto&a=world.people()[i];assert(a.id==i+1&&world.terrain().clear(a.pos));
+        assert(a.level==1&&a.xp==0&&a.actions==0);
         assert(starts.emplace(int(a.pos.x),int(a.pos.y)).second);
         assert(a.job==same.people()[i].job&&distance(a.pos,same.people()[i].pos)==0);
         if(i<9)assert(distance(a.pos,old.people()[i].pos)==0);
