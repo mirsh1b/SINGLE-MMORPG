@@ -30,6 +30,7 @@ func _ready() -> void:
 	hud.setup(terrain,places,biomes)
 	hud.class_chosen.connect(_choose)
 	hud.path_chosen.connect(_map_travel)
+	hud.map_large.destination_selected.connect(func(p): hud.map_large.set_route(sim.preview_route(p)))
 	_refresh()
 
 func _choose(job:int) -> void:

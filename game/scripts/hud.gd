@@ -133,21 +133,12 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray) -> vo
 	map_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	map_layer.mouse_filter=Control.MOUSE_FILTER_STOP
 	ui.add_child(map_layer)
-	var dim:=ColorRect.new()
-	dim.color=Color(0.03,0.07,0.09,0.84)
-	dim.size=Vector2(1280,720)
-	map_layer.add_child(dim)
-	var mp:=_panel(Rect2(110,25,1060,670),Color("#1a302f"))
-	map_layer.add_child(mp)
-	_label(mp,Vector2(22,14),"КАРТА КОНТИНЕНТА",25,GOLD)
-	_label(mp,Vector2(22,48),"Укажите сушу, чтобы проложить непрерывный пеший маршрут. Мосты и преграды учитываются.",13,MUTE)
-	_button(mp,Rect2(930,18,106,38),"M  Закрыть",_toggle_map)
 	map_large=MapPanel.new()
-	map_large.position=Vector2(20,77)
-	map_large.size=Vector2(1020,565)
-	mp.add_child(map_large)
+	map_layer.add_child(map_large)
+	map_large.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	map_large.setup(tiles,landmarks,true,biomes)
 	map_large.world_scale=8
+	map_large.close_requested.connect(_toggle_map)
 	map_large.travel_requested.connect(func(p): path_chosen.emit(p))
 	map_layer.hide()
 	_build_selection()
@@ -208,6 +199,8 @@ func update_state(data:PackedFloat32Array,b:int,ticks:int,near:String) -> void:
 	var p:=Vector2(data[2],data[3])
 	map_small.player=p
 	map_small.queue_redraw()
+	map_large.online_count=data.size()/18
+	map_large.current_region=b
 	map_large.player=p
 	if map_layer.visible: map_large.queue_redraw()
 	notice.text="E   %s  — взаимодействовать"%near if not near.is_empty() else "ЛКМ по земле: маршрут. Жители продолжают жизнь за пределами экрана."
