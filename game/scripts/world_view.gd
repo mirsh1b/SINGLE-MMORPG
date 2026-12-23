@@ -40,6 +40,7 @@ func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array,ground_dat
 	add_child(depth_root)
 	add_child(captions)
 	captions.people=avatars
+	captions.creatures=foes
 	depth_root.y_sort_enabled = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
@@ -138,7 +139,7 @@ func update_actors(data: PackedFloat32Array) -> void:
 func player_pos() -> Vector2:
 	return avatars[1].position if avatars.has(1) else Vector2(4208,3088)
 
-func update_creatures(data:Array)->void:
+func update_creatures(data:Array,player_level:int)->void:
 	var keep:={}
 	for row:Dictionary in data:
 		var id:int=row.id
@@ -148,7 +149,7 @@ func update_creatures(data:Array)->void:
 			node.tactical=tactical
 			depth_root.add_child(node)
 			foes[id]=node
-		foes[id].sync_row(row)
+		foes[id].sync_row(row,player_level)
 	for id in foes.keys():
 		if not keep.has(id):
 			foes[id].queue_free()

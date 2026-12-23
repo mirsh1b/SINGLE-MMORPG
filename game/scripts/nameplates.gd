@@ -2,6 +2,7 @@ extends Node2D
 # This single presentation node draws actual state after scene depth, leaving
 # canopies and tall stalls unable to hide HP. Feet and gameplay stay unaltered.
 var people:Dictionary
+var creatures:Dictionary
 func _process(_delta):queue_redraw()
 func _draw():
 	if not people:return
@@ -27,3 +28,21 @@ func _draw():
 		var pos:=Vector2(point.x-21,box.position.y+15)
 		draw_rect(Rect2(pos,Vector2(42,4)),Color("#264535"))
 		draw_rect(Rect2(pos+Vector2(1,1),Vector2(40*actor.row[7]/maxf(1,actor.row[8]),2)),Color("#86d562"))
+	for id in creatures:
+		var actor=creatures[id]
+		if not is_instance_valid(actor) or actor.uid==0:continue
+		var point:Vector2=actor.position
+		var text:="%s · %d"%[actor.title,actor.level]
+		var w:=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+8
+		var box:=Rect2(point+Vector2(-w/2,-68),Vector2(w,17))
+		for step in 10:
+			var busy:=false
+			for ob in labels:
+				if ob.grow(2).intersects(box):busy=true;break
+			if not busy:break
+			box.position.y-=18
+		labels.append(box)
+		if box.position.y<point.y-75:
+			draw_line(box.get_center()+Vector2(0,8),point+Vector2(0,-45),Color("#35403acc"),1)
+		draw_rect(box,Color("#152026ed"))
+		draw_string(font,box.position+Vector2(4,13),text,HORIZONTAL_ALIGNMENT_LEFT,-1,12,actor.name_tint)

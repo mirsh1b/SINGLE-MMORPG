@@ -101,7 +101,7 @@ func _refresh() -> void:
 	var data:=sim.actors()
 	view.update_actors(data)
 	var p:=Vector2(data[2],data[3])
-	view.update_creatures(sim.creatures_near(p,48.0))
+	view.update_creatures(sim.creatures_near(p,48.0),int(data[6]))
 	var x:=clampi(floori(p.x/8),0,287)
 	var y:=clampi(floori(p.y/8),0,191)
 	var near:=""

@@ -53,3 +53,5 @@ M016: 24 deterministic native camps of 8 original species, 57 distinct inhabitan
 L005 — обновлён интерфейс лаунчера: оригинальный концепт порта, новое оформление главного окна и настроек, сводка доступного релиза. Код установки и самообновления без изменений. Настоящий запуск Go/Chromium: проверка GitHub, нет стабильного релиза, заблокирован запуск, настройки/повторная проверка/выход исправны; окно 1040×750 и проверка ширины 375 px. go test -count=1 ./... и go vet ./... прошли. Сборка не публиковалась.
 
 M017: Z or the minimap View button toggles near character art and a tactical camera with three class emblems / real HP, separate creatures and level markers. M opens the atlas. Native tick/identity continuity verified with headless and real Godot graphics. No fabricated party or ownership.
+
+M018: enemy nameplates and tactical badges use the current monster minus player level (six readable tiers); 13 boundary cases, same live entity recomputed after level change, genuine wolf and basalt gameplay frames verified. No combat balance or targeting effects.

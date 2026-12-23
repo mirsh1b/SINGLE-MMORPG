@@ -21,9 +21,9 @@ static func draw_unit(node:Node2D,job:int,primary:bool,health:float)->void:
 	var at:=c+Vector2(-18,24)
 	node.draw_rect(Rect2(at,Vector2(36,5)),Color("#23302d"))
 	node.draw_rect(Rect2(at+Vector2(1,1),Vector2(34*clampf(health,0,1),3)),Color("#99d98b"))
-static func draw_foe(node:Node2D,level:int)->void:
+static func draw_foe(node:Node2D,level:int,tint:Color)->void:
 	var mid:=Vector2(0,-12)
 	var verts:=PackedVector2Array([mid+Vector2(0,-18),mid+Vector2(17,0),mid+Vector2(0,18),mid+Vector2(-17,0)])
-	node.draw_colored_polygon(verts,Color("#693e3b"))
-	verts.append(verts[0]);node.draw_polyline(verts,Color("#e79d80"),2.5,true)
-	node.draw_string(ThemeDB.fallback_font,mid+Vector2(-14,6),str(level),HORIZONTAL_ALIGNMENT_CENTER,28,16,Color("#fff5d8"))
+	node.draw_colored_polygon(verts,Color("#352a31"))
+	verts.append(verts[0]);node.draw_polyline(verts,tint,2.5,true)
+	node.draw_string(ThemeDB.fallback_font,mid+Vector2(-14,6),str(level),HORIZONTAL_ALIGNMENT_CENTER,28,16,tint)
