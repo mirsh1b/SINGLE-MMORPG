@@ -6,6 +6,7 @@ namespace mmo {
 void World::start_services(){
     using namespace services;
     for(const auto& info:staff_stations()){
+        if(info.id!=1001&&info.id!=1003)continue;
         Station s;s.id=info.id;s.kind=info.id==1001?Kind::vendor:Kind::bank;s.staff_id=info.actor_id;s.position=info.customer;
         if(info.id==1003)s.position=(info.staff+info.customer)*.5;
         if(s.kind==Kind::vendor){s.price=2;s.stock=72;}s.open=false;ledger_.add_station(s);

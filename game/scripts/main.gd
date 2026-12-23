@@ -3,6 +3,7 @@ const RoomNames=preload("res://scripts/room_names.gd")
 const WorldView = preload("res://scripts/world_view.gd")
 const GameHud = preload("res://scripts/hud.gd")
 var combat:=preload("res://scripts/combat/live_flow.gd").new()
+var market:=preload("res://scripts/menu/market_flow.gd").new()
 var arena:=preload("res://scripts/menu/arena_flow.gd").new()
 var social:=preload("res://scripts/menu/social_flow.gd").new()
 var inventory:=preload("res://scripts/inventory/inventory_panel.gd").new()
@@ -55,6 +56,7 @@ func _ready() -> void:
 	services.vault_requested.connect(func():
 		var snapshot:=sim.inventory_state()
 		if snapshot.get("bankAllowed",false):services.hide();bank_items.setup(snapshot);bank_items.show())
+	market.setup(self)
 	arena.setup(self)
 	social.setup(self)
 	combat.setup(self)
@@ -76,7 +78,7 @@ func _map_travel(tile:Vector2) -> void:
 		hud._toggle_map()
 
 func _action(which:int) -> void:
-	if not active or hud.wants_map() or hud.chat.expanded or services.visible or social.is_open():return
+	if not active or hud.wants_map() or hud.chat.expanded or services.visible or market.panel.visible or social.is_open():return
 	if which==0:
 		if sim.technique():
 			hud.line("Герой: "+["Рывок","Лёгкий шаг","Тайная поступь"][int(sim.actors()[1])])
@@ -98,11 +100,11 @@ func _inventory_action(action:String,payload:Dictionary)->void:
 	else:inventory.show_error({2:"Предмет уже изменился.",6:"Нет свободного места.",7:"Не подходит этому классу.",9:"Нельзя менять снаряжение в бою."}.get(code,"Сейчас действие недоступно."))
 
 func _unhandled_input(event:InputEvent) -> void:
-	if active and not services.visible and not arena.panel.visible and not bank_items.visible and not social.is_open() and not hud.wants_map() and not hud.chat.expanded and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
+	if active and not services.visible and not market.panel.visible and not arena.panel.visible and not bank_items.visible and not social.is_open() and not hud.wants_map() and not hud.chat.expanded and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
 		if inventory.visible:inventory.hide()
 		else:inventory.setup(sim.inventory_state());inventory.show()
 		get_viewport().set_input_as_handled();return
-	if arena.panel.visible or inventory.visible or bank_items.visible or social.is_open():return
+	if market.panel.visible or arena.panel.visible or inventory.visible or bank_items.visible or social.is_open():return
 	if not active or services.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -135,7 +137,7 @@ func _process(delta:float) -> void:
 	combat.sync_block()
 	if active:
 		var d:=Vector2.ZERO
-		if not hud.wants_map() and not hud.chat.expanded and not services.visible and not inventory.visible and not arena.panel.visible and not bank_items.visible and not social.is_open():
+		if not hud.wants_map() and not hud.chat.expanded and not services.visible and not inventory.visible and not market.panel.visible and not arena.panel.visible and not bank_items.visible and not social.is_open():
 			d.x=float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 			d.y=float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 		sim.advance(delta,d.normalized() if d.length()>1 else d,interact)
@@ -156,6 +158,7 @@ func _refresh() -> void:
 	var data:=sim.actors()
 	combat.refresh()
 	arena.refresh()
+	market.refresh(last_tick)
 	view.update_actors(data,arena.state.get("actors",{}))
 	var p:=Vector2(data[2],data[3])
 	view.update_creatures(sim.creatures_near(p,48.0),int(data[6]))
@@ -185,6 +188,7 @@ func _refresh() -> void:
 	var service:=sim.service_status()
 	if not service.is_empty():
 		hud.notice.text="E   "+["Поговорить с трактирщицей","Поговорить с банкиром","Занять место"][int(service.kind)]
+	if sim.market_near():hud.notice.text="E   Торговая площадь"
 	var drop:=combat.nearest_drop()
 	if not drop.is_empty():hud.notice.text="E   Поднять: "+str(drop.name)
 	if services.visible:
@@ -192,6 +196,7 @@ func _refresh() -> void:
 		elif bool(service.open)!=bool(services.state.open):services.present(service)
 
 func _use_context()->void:
+	if sim.market_near():market.open();return
 	if arena.state.get("atRegistrar",false):arena.open();return
 	if combat.pickup():return
 	var data:=sim.service_status()

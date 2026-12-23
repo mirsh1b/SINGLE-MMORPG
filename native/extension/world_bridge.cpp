@@ -6,6 +6,9 @@
 #include <algorithm>
 namespace godot {
 void WorldBridge::_bind_methods(){
+    ClassDB::bind_method(D_METHOD("market_near"),&WorldBridge::market_near);
+    ClassDB::bind_method(D_METHOD("market_state"),&WorldBridge::market_state);
+    ClassDB::bind_method(D_METHOD("market_action","action","payload"),&WorldBridge::market_action);
     ClassDB::bind_method(D_METHOD("arena_state"),&WorldBridge::arena_state);
     ClassDB::bind_method(D_METHOD("arena_join"),&WorldBridge::arena_join);
     ClassDB::bind_method(D_METHOD("arena_cancel"),&WorldBridge::arena_cancel);
@@ -58,7 +61,7 @@ void WorldBridge::advance(double delta,Vector2 steer,bool action){
     accumulated_+=std::clamp(delta,0.,.5);
     while(accumulated_+1e-8>=mmo::World::step_seconds){
         world_.command({{steer.x,steer.y},pending_action_});pending_action_=false;
-        world_.tick();accumulated_-=mmo::World::step_seconds;
+        world_.tick([this](auto id){return inactive_wallet(id);});accumulated_-=mmo::World::step_seconds;
     }
 }
 bool WorldBridge::travel(Vector2 goal){return started_&&world_.go_to({goal.x,goal.y});}
@@ -84,7 +87,7 @@ PackedFloat32Array WorldBridge::actors()const {
         const auto st=mmo::stats(x);
         const float row[stride]={float(x.id),float(int(x.job)),float(x.pos.x),float(x.pos.y),float(x.direction),
             float(mmo::distance(x.velocity,{})),float(x.level),float(x.hp),float(st.hp),float(x.energy),float(st.energy),
-            float(x.xp),float(mmo::combat::xp_to_next(x.level)),float(x.gold),float(x.goods),float(int(x.intent)),float(x.actions),float(x.target)};
+            float(x.xp),float(mmo::combat::xp_to_next(x.level)),float(x.gold),float(world_.material_count(x)),float(int(x.intent)),float(x.actions),float(x.target)};
         std::copy(row,row+stride,p);p+=stride;
     }return out;
 }

@@ -9,7 +9,7 @@ func setup(scene)->void:
 	menu.action_requested.connect(_action)
 func is_open()->bool:return menu.has_open_panel()
 func update(tick:int)->void:
-	var blocked:bool=not world.active or world.hud.wants_map() or world.expedition.gate.visible or world.hud.chat.expanded or world.services.visible or world.inventory.visible or world.arena.panel.visible or world.bank_items.visible
+	var blocked:bool=not world.active or world.hud.wants_map() or world.expedition.gate.visible or world.hud.chat.expanded or world.services.visible or world.inventory.visible or world.market.panel.visible or world.arena.panel.visible or world.bank_items.visible
 	if menu.blocked!=blocked:menu.set_blocked(blocked)
 	menu.visible=not blocked
 	if not blocked and seen<0:_refresh()

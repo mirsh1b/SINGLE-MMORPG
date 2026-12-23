@@ -4,6 +4,7 @@
 #include "../encounter/encounter.hpp"
 #include "../arena/world_adapter.hpp"
 #include "staff_schedule.hpp"
+#include "market_world.hpp"
 #include "../services/ledger.hpp"
 #include "../creatures/authoring.hpp"
 #include <cstdint>
@@ -35,7 +36,7 @@ public:
     void select(Job);
     void command(Command c);
     bool go_to(Vec);
-    void tick();
+    void tick(const MarketWalletResolver& inactive_wallet={});
     bool technique(Actor&);
     bool player_technique(){return technique(people_[0]);}
     double speed(const Actor&)const;
@@ -109,6 +110,15 @@ public:
     void arena_prepare(){arena_.prepare(*this);}
     std::vector<arena::ReturnOrder> arena_returns()const{return arena_.returns();}
     arena::Rating arena_rating(items::OwnerId owner)const{return arena_.rating(owner);}
+    const items::Market& market()const{return market_;}
+    items::MarketAccess market_access(const Actor&)const;
+    items::MarketResult market_request(Actor&,const items::MarketRequest&,const MarketWalletResolver& inactive_wallet={});
+    std::string market_checkpoint()const;
+    bool restore_market(std::string_view);
+    int material_count(const Actor&)const;
+    int trade_gear_count(const Actor&)const;
+    int resource_stock(int site)const;
+    bool market_goal_active(uint32_t actor_id)const;
     double price()const{return 3;}
 private:
     friend class encounter::Encounter;
@@ -118,6 +128,20 @@ private:
     std::vector<Actor> people_;
     services::Ledger ledger_;
     items::Ledger gear_;int slot_=0;
+    items::Market market_;
+    std::map<uint32_t,EconomyTrip> economy_trips_;
+    std::vector<ResourceState> resources_;
+    uint64_t merchant_next_=0;
+    const MarketWalletResolver* tick_wallets_=nullptr; // only during synchronous tick
+    void start_market();
+    bool market_visit(Actor&,int sell_at);
+    void market_merchant(Actor&);
+    bool resource_harvest(Actor&,int);
+    bool resource_possible(const Actor&,int)const;
+    int* market_wallet(items::OwnerId,const MarketWalletResolver&);
+    bool start_economy_trip(Actor&,EconomyGoal,items::ItemId preferred_sale=0);
+    void stop_economy_trip(Actor&,uint64_t retry);
+    bool market_use_food(Actor&);
     encounter::Encounter encounter_;
     arena::WorldAdapter arena_;
     void start_services();

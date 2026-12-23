@@ -4,6 +4,11 @@ namespace {
 std::string bytes(const String& s){auto utf=s.utf8();return {utf.get_data(),size_t(utf.length())};}
 String str(const std::string& s){return String::utf8(s.data(),int(s.size()));}
 }
+int* WorldBridge::inactive_wallet(mmo::items::OwnerId owner){
+    if(owner<=mmo::items::profile_base||owner>mmo::items::profile_base+5)return nullptr;
+    auto i=int(owner-mmo::items::profile_base-1);
+    return i==roster_.active||!roster_.slots[i].occupied?nullptr:&roster_.slots[i].gold;
+}
 Array WorldBridge::character_slots()const{
     Array a;for(auto&s:roster_.slots){
         Dictionary d;d["occupied"]=s.occupied;d["name"]=str(s.name);d["job"]=int(s.job);d["level"]=s.level;a.append(d);
@@ -40,7 +45,7 @@ Dictionary WorldBridge::snapshot(){
         if(!roster_.capture(world_.arena_player_projection()))return {};
         pockets_[roster_.active]=world_.personal_wallet();
     }
-    Dictionary d;d["version"]=6;d["arena"]=str(world_.arena_checkpoint());d["arena_player"]=str(world_.arena_player_checkpoint());d["encounter"]=str(world_.encounter_checkpoint());d["items"]=str(mmo::items::encode(world_.gear()));d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
+    Dictionary d;d["version"]=7;d["market"]=str(world_.market_checkpoint());d["arena"]=str(world_.arena_checkpoint());d["arena_player"]=str(world_.arena_player_checkpoint());d["encounter"]=str(world_.encounter_checkpoint());d["items"]=str(mmo::items::encode(world_.gear()));d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
     d["world"]=str(world_.shared_checkpoint());
     if(!started_&&roster_.current()){
         // A newly created mage may have different caps from the unopened world's default warrior.
@@ -51,7 +56,7 @@ Dictionary WorldBridge::snapshot(){
     Array wallets;for(const auto& w:pockets_)wallets.append(str(w));d["wallets"]=wallets;return d;
 }
 bool WorldBridge::restore_snapshot(Dictionary d){
-    if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.&&double(d["version"])!=3.&&double(d["version"])!=4.&&double(d["version"])!=5.&&double(d["version"])!=6.))return false;
+    if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.&&double(d["version"])!=3.&&double(d["version"])!=4.&&double(d["version"])!=5.&&double(d["version"])!=6.&&double(d["version"])!=7.))return false;
     if(d.has("traits_version")&&((d["traits_version"].get_type()!=Variant::INT&&d["traits_version"].get_type()!=Variant::FLOAT)||double(d["traits_version"])!=1.))return false;
     for(const char* k:{"roster","world","services"})if(!d.has(k)||d[k].get_type()!=Variant::STRING)return false;
     if(!d.has("wallets")||d["wallets"].get_type()!=Variant::ARRAY)return false;
@@ -83,6 +88,9 @@ bool WorldBridge::restore_snapshot(Dictionary d){
     }
     if(!next.restore_services(bytes(d["services"])))return false;
     if(double(d["version"])>=5.&&(!d.has("encounter")||d["encounter"].get_type()!=Variant::STRING||!next.restore_encounter(bytes(d["encounter"]))))return false;
+    if(double(d["version"])>=7.){
+        if(!d.has("market")||d["market"].get_type()!=Variant::STRING||String(d["market"]).is_empty()||!next.restore_market(bytes(d["market"])))return false;
+    }else if(!next.restore_market({}))return false;
     if(arena){if(!next.arena_validate_restored())return false;next.arena_prepare();}else if(!next.arena_migrate_legacy_clock())return false;
     if(double(d["version"])<=3.&&!next.migrate_residents())return false;
     world_=std::move(next);roster_=std::move(roster);pockets_=std::move(personal);start_pos_=baseline;

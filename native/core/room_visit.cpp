@@ -26,7 +26,7 @@ bool World::visit_room(Actor& a) {
     // A native, deterministic discretionary stop, not an economic reward.
     // Nearby residents choose whether to visit while they are available.
     if(a.target>=0||time_<a.next_plan||time_<a.next_room_visit||
-       a.goods>=5||a.energy<15||a.hp<stats(a).hp/2)return false;
+       material_count(a)>=5||a.energy<15||a.hp<stats(a).hp/2)return false;
     const auto traits=combat::ai::personality(seed_,a.id);
     for(const auto& room:terrain_.interiors()){
         if(room.type!=Facility::tavern)continue;

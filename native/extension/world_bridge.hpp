@@ -17,6 +17,7 @@ class WorldBridge : public RefCounted {
     std::array<std::string,5> pockets_;
     mmo::Vec start_pos_=world_.people()[0].pos;
     double accumulated_=0;
+    int* inactive_wallet(mmo::items::OwnerId owner);
     bool started_=false,pending_action_=false;
 protected:
     static void _bind_methods();
@@ -30,6 +31,9 @@ public:
     Dictionary arena_state()const;
     bool arena_join();
     bool arena_cancel();
+    Dictionary market_state()const;
+    bool market_near()const;
+    int market_action(String action,Dictionary data);
     Dictionary ranking_stats()const;
     Dictionary inventory_state()const;
     int inventory_action(String action,Dictionary data);

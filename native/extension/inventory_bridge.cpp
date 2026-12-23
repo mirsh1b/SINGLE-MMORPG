@@ -51,6 +51,45 @@ Dictionary WorldBridge::inventory_state()const{
     Dictionary eq;for(int i=0;i<7;i++)eq[slot_key(EquipSlot(i))]=entry(gear,inv->equipped[i]);out["equipped"]=eq;
     return out;
 }
+bool WorldBridge::market_near()const{
+    return started_&&world_.market_access(world_.people().front()).allowed;
+}
+Dictionary WorldBridge::market_state()const{
+    Dictionary out;if(!started_||!roster_.current())return out;
+    const auto& p=world_.people().front();const auto own=world_.owner(p);const auto& gear=world_.gear();
+    const auto access=world_.market_access(p);out["marketId"]=int(access.market);out["marketAllowed"]=access.allowed;
+    out["currentTick"]=int64_t(world_.tick_count());out["marketName"]=String::utf8("Торговая площадь Липовца");
+    if(!access.allowed)return out;
+    const auto* inv=gear.inventory(own);if(!inv)return out;
+    out["gold"]=p.gold;out["revision"]=int64_t(inv->revision);Array bag;
+    for(auto id:inv->bag)bag.append(entry(gear,id));out["bag"]=bag;
+    Array rows;const auto& listings=world_.market().listings();
+    for(auto it=listings.rbegin();it!=listings.rend();++it){const auto& l=it->second;
+        if(l.market!=access.market)continue;
+        if(l.seller!=own&&l.state!=ListingState::active)continue;
+        Dictionary r;r["listingId"]=int64_t(l.id);r["sellerOwnerId"]=int64_t(l.seller);r["isMine"]=l.seller==own;
+        if(l.seller>profile_base&&l.seller<=profile_base+5)r["sellerName"]=txt(roster_.slots[size_t(l.seller-profile_base-1)].name);
+        const auto* escrow=gear.escrow_item(l.id);const auto id=escrow?escrow->id:l.original_item;
+        r["item"]=entry(gear,id);r["instanceId"]=int64_t(id);r["unitPrice"]=l.unit_price;
+        r["originalQty"]=l.original_qty;r["remainingQty"]=l.remaining;r["postedTick"]=int64_t(l.posted);
+        r["expiresTick"]=int64_t(l.expires);r["listingRevision"]=int64_t(l.revision);r["state"]=int(l.state);rows.append(r);
+    }
+    out["listings"]=rows;return out;
+}
+int WorldBridge::market_action(String name,Dictionary d){
+    if(!started_||!roster_.current()||!market_near())return int(MarketCode::forbidden);
+    MarketRequest r;if(name=="list")r.action=MarketAction::list;else if(name=="buy")r.action=MarketAction::buy;
+    else if(name=="cancel")r.action=MarketAction::cancel;else if(name=="claim")r.action=MarketAction::claim;else return int(MarketCode::invalid);
+    auto n=[&](const char*k)->int64_t{return d.has(k)&&d[k].get_type()==Variant::INT?int64_t(d[k]):-1;};
+    if(n("expectedRevision")<0)return int(MarketCode::invalid);
+    if((r.action==MarketAction::buy||r.action==MarketAction::list)&&(n("qty")<1||n("qty")>1000000||n("unitPrice")<1||n("unitPrice")>1000000000||n("instanceId")<1))return int(MarketCode::invalid);
+    if(r.action!=MarketAction::list&&(n("listingId")<1||n("listingRevision")<1))return int(MarketCode::invalid);
+    if(r.action==MarketAction::list&&n("ttl")<=0)return int(MarketCode::invalid);
+    if(r.action==MarketAction::buy||r.action==MarketAction::list){r.item=n("instanceId");r.qty=int(n("qty"));r.unit_price=int(n("unitPrice"));}
+    if(r.action==MarketAction::list)r.ttl=n("ttl");else{r.listing=n("listingId");r.listing_revision=n("listingRevision");}
+    auto& p=world_.player();r.serial=world_.market().next_serial(world_.owner(p));r.inventory_revision=n("expectedRevision");
+    return int(world_.market_request(p,r,[this](auto id){return inactive_wallet(id);}).code);
+}
 int WorldBridge::inventory_action(String name,Dictionary data){
     if(!started_||!roster_.current())return int(Code::invalid_owner);
     const char* actions[]={"move","split","equip","unequip","use","bank_deposit","bank_withdraw"};int a=-1;

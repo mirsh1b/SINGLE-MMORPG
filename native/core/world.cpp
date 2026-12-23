@@ -23,6 +23,7 @@ World::World(int npcs,uint32_t seed):wildlife_(terrain_,seed),encounter_(seed),s
     }
     for(size_t i=1;i<people_.size();i++){auto& a=people_[i];gear_.create_owner(items::npc(a.id),int(a.job));sync_equipment(a);}
     start_services();
+    start_market();
     encounter_.initialize(*this);
 }
 void World::command(Command c){
@@ -79,14 +80,9 @@ void World::interact(Actor&a,int i){
     a.next_action=time_+20;
     auto st=stats(a);
     if(s.kind==SiteKind::town||s.kind==SiteKind::inn){
-        if(a.goods){a.gold+=a.goods*int(price());a.goods=0;a.intent=Intent::sell;++a.actions;}
-        else if(a.energy<st.energy||a.hp<st.hp){a.energy=std::min(st.energy,a.energy+18);a.hp=std::min(st.hp,a.hp+12);a.intent=Intent::recover;++a.actions;}
+        if(a.energy<st.energy||a.hp<st.hp){a.energy=std::min(st.energy,a.energy+18);a.hp=std::min(st.hp,a.hp+12);a.intent=Intent::recover;++a.actions;}
     }else{
-        const int cost=s.kind==SiteKind::cavern?12:7;
-        if(a.energy<cost||a.goods>=12)return;
-        a.energy-=cost;++a.goods;++a.actions;
-        // Physical resource unit obtained; this is not a simulated monster death.
-        a.intent=Intent::gather;grant_xp(a,combat::xp_for_harvest(a.level,1,1));
+        resource_harvest(a,i);
     }
 }
 void World::think(Actor&a){
@@ -94,7 +90,8 @@ void World::think(Actor&a){
     const auto traits=combat::ai::personality(seed_,a.id);
     const int sell_at=combat::ai::sell_threshold(traits);
     const int energy_at=std::max(8,st.energy*combat::ai::recover_energy_percent(traits)/100);
-    if(work_shift(a))return;
+    if(work_shift(a)){if(a.id==4)market_merchant(a);return;}
+    if(market_visit(a,sell_at))return;
     if(visit_room(a))return;
     if(a.target>=0 && a.cursor<a.way.size()){
         if(a.energy>st.energy*.70 && distance(a.pos,a.way.back())>60)technique(a);
@@ -104,16 +101,16 @@ void World::think(Actor&a){
         interact(a,a.target);
         auto kind=sites()[a.target].kind;
         bool town=kind==SiteKind::town||kind==SiteKind::inn;
-        bool done=town?(a.goods==0&&a.energy>=st.energy&&a.hp>=st.hp):(a.goods>=sell_at||a.energy<energy_at);
+        bool done=town?(a.energy>=st.energy&&a.hp>=st.hp):(material_count(a)>=sell_at||a.energy<energy_at||!resource_possible(a,a.target));
         if(!done && distance(a.pos,local(sites()[a.target].x,sites()[a.target].y))<1.7)return;
         a.target=-1;a.next_plan=time_+3+a.id%8;
     }
     if(time_<a.next_plan)return;
-    const bool town=a.goods>=sell_at||a.energy<energy_at||a.hp*100<st.hp*combat::ai::retreat_hp_percent(traits);
+    const bool town=a.energy<energy_at||a.hp*100<st.hp*combat::ai::retreat_hp_percent(traits);
     int best=-1;double score=1e9;
     for(size_t i=0;i<sites().size();++i){
         auto&s=sites()[i];bool is_town=s.kind==SiteKind::town||s.kind==SiteKind::inn;
-        if(town!=is_town)continue;
+        if(town!=is_town||(!is_town&&!resource_possible(a,int(i))))continue;
         double d=distance(a.pos,local(s.x,s.y));
         d+=combat::ai::peaceful_site_bias(traits,is_town,s.kind==SiteKind::quarry,s.kind==SiteKind::cavern,d);
         d+=double(mix(seed_+a.id*73+uint32_t(time_/80+i*47))%1000)/100.;
@@ -124,8 +121,10 @@ void World::think(Actor&a){
     if(a.way.empty()){a.next_plan=time_+20;return;}
     a.target=best;a.intent=Intent::travel;
 }
-void World::tick(){
-    ++time_;arena_.prepare(*this);encounter_.prepare(*this);Actor&p=people_[0];
+void World::tick(const MarketWalletResolver& inactive_wallet){
+    struct Reset { const MarketWalletResolver*& ptr;~Reset(){ptr=nullptr;} } reset{tick_wallets_};
+    tick_wallets_=&inactive_wallet;
+    ++time_;if(time_%10==0)market_.expire(time_);arena_.prepare(*this);encounter_.prepare(*this);Actor&p=people_[0];
     if(p.hp>0&&(combat_space(p)!=0||!ledger_.advance_rest(p,time_))){if(distance(command_.direction,{})>0)move(p,command_.direction);else follow(p);}
     if(command_.interact&&p.hp>0&&combat_space(p)==0)interact(p,near_site(p.pos,1.7));
     command_.interact=false;

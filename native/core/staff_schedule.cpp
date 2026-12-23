@@ -8,6 +8,8 @@ std::vector<StaffStation> World::staff_stations()const{
             result.push_back({1001,r.id,2,{r.x+10.5,r.y+3.5},{r.x+10.5,r.y+4.5},8,8,23});
         if(r.id==2&&r.type==Facility::bank)
             result.push_back({1003,r.id,3,{r.x+12.5,r.y+6.5},{r.x+12.5,r.y+8.5},8,9,18});
+        if(r.id==4&&r.type==Facility::auction)
+            result.push_back({1004,r.id,4,{r.x+12.5,r.y+1.5},{r.x+12.5,r.y+4.5},8,8,23});
     }
     std::sort(result.begin(),result.end(),[](const auto& a,const auto& b){return a.id<b.id;});
     return result;
@@ -26,7 +28,7 @@ bool World::station_open(uint32_t id)const{
 }
 bool World::work_shift(Actor& a){
     // Other autonomous citizens incur no station lookup or pathfinding work.
-    if(a.id!=2&&a.id!=3)return false;
+    if(a.id!=2&&a.id!=3&&a.id!=4)return false;
     for(const auto& s:staff_stations()){
         if(s.actor_id!=a.id)continue;
         if(!s.on_duty(time_)){
