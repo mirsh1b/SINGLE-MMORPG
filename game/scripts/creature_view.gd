@@ -11,9 +11,13 @@ var title:=""
 var level:=0
 var target:=Vector2.ZERO
 var facing:=1
+var hp:=0
+var maximum_hp:=1
+var selected:=false
 var walking:=false
 var clock:=0.0
 func sync_row(row:Dictionary,player_level:int)->void:
+	hp=int(row.get("hp",0));maximum_hp=int(row.get("max_hp",1));selected=bool(row.get("selected",false))
 	var fresh:=uid==0
 	uid=row.id;kind=row.kind;title=row.name;level=row.level
 	name_tint=Threat.tint(level,player_level)
@@ -26,6 +30,7 @@ func _process(dt:float)->void:
 	queue_redraw()
 func _draw()->void:
 	if uid==0:return
+	if selected:draw_arc(Vector2.ZERO,19,0,TAU,32,Color("#ffc96d"),3,true)
 	if tactical:
 		Marker.draw_foe(self,level,name_tint);return
 	var frame:=int([1,0,2,0][int(clock)%4]) if walking else 0

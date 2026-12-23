@@ -2,6 +2,7 @@ extends Node2D
 const RoomNames=preload("res://scripts/room_names.gd")
 const WorldView = preload("res://scripts/world_view.gd")
 const GameHud = preload("res://scripts/hud.gd")
+var combat:=preload("res://scripts/combat/live_flow.gd").new()
 var social:=preload("res://scripts/menu/social_flow.gd").new()
 var inventory:=preload("res://scripts/inventory/inventory_panel.gd").new()
 var services:=preload("res://scripts/service_panel.gd").new()
@@ -48,6 +49,7 @@ func _ready() -> void:
 	hud.ui.add_child(services)
 	services.command.connect(_service_command)
 	social.setup(self)
+	combat.setup(self)
 	expedition.setup(self,save_folder_override)
 	hud.map_large.destination_selected.connect(func(p): hud.map_large.set_route(sim.preview_route(p)))
 	_refresh()
@@ -91,6 +93,8 @@ func _unhandled_input(event:InputEvent) -> void:
 		if hud.chat.expanded:return
 		if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not hud.wants_map():
 			hud.chat.open();get_viewport().set_input_as_handled();return
+		if combat.input_key(event.keycode):
+			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_F10:
 			expedition.return_to_gate();get_viewport().set_input_as_handled();return
 		if event.keycode == KEY_M:
@@ -106,11 +110,13 @@ func _unhandled_input(event:InputEvent) -> void:
 		zoom_factor=clampf(zoom_factor*(1.12 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.0/1.12),0.60,1.58)
 		get_viewport().set_input_as_handled()
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not hud.wants_map() and not hud.chat.expanded:
-		sim.travel(get_global_mouse_position()/32)
+		var click:=get_global_mouse_position()/32
+		if not sim.combat_select(click):sim.travel(click)
 
 func _process(delta:float) -> void:
 	expedition.advance(delta)
 	social.update(sim.ticks())
+	combat.sync_block()
 	if active:
 		var d:=Vector2.ZERO
 		if not hud.wants_map() and not hud.chat.expanded and not services.visible and not inventory.visible and not social.is_open():
@@ -132,6 +138,7 @@ func _process(delta:float) -> void:
 func _refresh() -> void:
 	last_tick=sim.ticks()
 	var data:=sim.actors()
+	combat.refresh()
 	view.update_actors(data)
 	var p:=Vector2(data[2],data[3])
 	view.update_creatures(sim.creatures_near(p,48.0),int(data[6]))
@@ -159,11 +166,14 @@ func _refresh() -> void:
 	var service:=sim.service_status()
 	if not service.is_empty():
 		hud.notice.text="E   "+["Поговорить с трактирщицей","Поговорить с банкиром","Занять место"][int(service.kind)]
+	var drop:=combat.nearest_drop()
+	if not drop.is_empty():hud.notice.text="E   Поднять: "+str(drop.name)
 	if services.visible:
 		if service.is_empty():services._dismiss()
 		elif bool(service.open)!=bool(services.state.open):services.present(service)
 
 func _use_context()->void:
+	if combat.pickup():return
 	var data:=sim.service_status()
 	if data.is_empty():
 		interact=true

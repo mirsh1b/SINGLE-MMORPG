@@ -6,6 +6,13 @@
 #include <algorithm>
 namespace godot {
 void WorldBridge::_bind_methods(){
+    ClassDB::bind_method(D_METHOD("combat_state"),&WorldBridge::combat_state);
+    ClassDB::bind_method(D_METHOD("combat_select","target"),&WorldBridge::combat_select);
+    ClassDB::bind_method(D_METHOD("combat_cycle"),&WorldBridge::combat_cycle);
+    ClassDB::bind_method(D_METHOD("combat_auto"),&WorldBridge::combat_auto);
+    ClassDB::bind_method(D_METHOD("combat_cast","skill"),&WorldBridge::combat_cast);
+    ClassDB::bind_method(D_METHOD("loot_claim","id","life"),&WorldBridge::loot_claim);
+
     ClassDB::bind_method(D_METHOD("inventory_state"),&WorldBridge::inventory_state);
     ClassDB::bind_method(D_METHOD("inventory_action","action","payload"),&WorldBridge::inventory_action);
     ClassDB::bind_method(D_METHOD("resident_traits","id"),&WorldBridge::resident_traits);

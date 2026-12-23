@@ -46,3 +46,5 @@ func _draw():
 			draw_line(box.get_center()+Vector2(0,8),point+Vector2(0,-45),Color("#35403acc"),1)
 		draw_rect(box,Color("#152026ed"))
 		draw_string(font,box.position+Vector2(4,13),text,HORIZONTAL_ALIGNMENT_LEFT,-1,12,actor.name_tint)
+		draw_rect(Rect2(box.position+Vector2(2,17),Vector2(w-4,3)),Color("#452a30"))
+		draw_rect(Rect2(box.position+Vector2(2,17),Vector2((w-4)*actor.hp/maxf(1,actor.maximum_hp),3)),Color("#ea6d64"))

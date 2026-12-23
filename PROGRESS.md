@@ -96,3 +96,5 @@ M032 | Item authority: escrowed fixed-price offers, partial purchases, conserved
 M033 | Live statistics drawer reads the selected hero and 100 persistent NPCs from the actual offline world. Pagination, hero name, each entry level and XP, inventory/atlas routes exercised in Godot 4.8. No invented Elo or guild ownership. Arena and combat views tested separately; their World wiring follows.
 
 M034 | First actual shared World battles. Native player walked from town to live target, selected it and used combat commands, 10 hit events and one real creature death; resumed 150 ticks with equal autonomous and combat checkpoints. The player received no XP for this NPC kill. Actual loot→bank→market replay/restore tests conserved one unique item and 220 gold. GUI and complete P0 acceptance pending.
+
+M035 | Playable target combat: real left-click, Tab, F, 1–4, derived HP/MP, cooldowns and E loot claim. Godot graphical input: ranger killed the selected wolf with four actual hit events. Separate native class cases: five seeded encounters per class; real movement, casting and death, no fabricated UI outcomes. Gate B and Windows acceptance remain open.

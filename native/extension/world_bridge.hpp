@@ -21,6 +21,12 @@ class WorldBridge : public RefCounted {
 protected:
     static void _bind_methods();
 public:
+    Dictionary combat_state()const;
+    bool combat_select(Vector2);
+    bool combat_cycle();
+    bool combat_auto();
+    bool combat_cast(int);
+    int loot_claim(int,int);
     Dictionary inventory_state()const;
     int inventory_action(String action,Dictionary data);
     Dictionary resident_traits(int id)const;

@@ -59,7 +59,7 @@ int main(){
     // Absent, invalid version, malformed, tampered numeric/identity/size,
     // missing records, and trailing data must all preserve the loaded world.
     std::vector<std::string> bad{
-        "",change_field(blob,"SINGLE_SHARED",1,"2"),
+        "",change_field(blob,"SINGLE_SHARED",1,"99"),
         change_field(blob,"SEED",1,"53"),
         change_field(blob,"TICK",1,"-1"),
         change_field(blob,"NPCS",1,"2000"),
@@ -93,7 +93,7 @@ int main(){
     // Continue after selecting a different existing character slot. Shared
     // state, schedules, routes and movement remain deterministic tick-for-tick.
     World resume(8,52);assert(resume.restore_shared(blob));
-    assert(resume.restore_services(source.service_checkpoint()));
+    assert(resume.restore_services(source.service_checkpoint())); assert(resume.restore_encounter(source.encounter_checkpoint()));
     resume.select(Job::ranger);
     for(int tick=0;tick<2000;tick++){
         source.tick();resume.tick();
@@ -111,7 +111,7 @@ int main(){
             for(size_t i=1;i<duty.people().size();i++)if(duty.ledger().account(duty.people()[i].id).rest_station){
                 World rest_twin(8,52);
                 assert(rest_twin.restore_shared(duty.shared_checkpoint()));
-                assert(rest_twin.restore_services(duty.service_checkpoint()));
+                assert(rest_twin.restore_services(duty.service_checkpoint())); assert(rest_twin.restore_encounter(duty.encounter_checkpoint()));
                 assert(rest_twin.shared_checkpoint()==duty.shared_checkpoint());
                 active_rest=true;break;
             }
@@ -120,7 +120,7 @@ int main(){
     assert(duty.people()[1].work_station==1001&&duty.people()[2].work_station==1003);
     World after_close(8,52);
     assert(after_close.restore_shared(duty.shared_checkpoint()));
-    assert(after_close.restore_services(duty.service_checkpoint()));
+    assert(after_close.restore_services(duty.service_checkpoint())); assert(after_close.restore_encounter(duty.encounter_checkpoint()));
     for(int i=0;i<30;i++){duty.tick();after_close.tick();}
     assert(duty.people()[2].work_station==0&&after_close.shared_checkpoint()==duty.shared_checkpoint());
     std::cout<<"Staff closing boundary tick 36000 deterministic; active NPC rest roundtrip "<<(active_rest?"observed":"not observed in this run")<<"\n";

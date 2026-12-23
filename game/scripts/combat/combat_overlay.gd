@@ -90,7 +90,7 @@ func present(snapshot:Dictionary)->void:
 		var tl:=maxi(1,int(target.get("level",1)))
 		target_name.text=str(target.get("name","Цель"))
 		target_level.text="Ур. %d"%tl
-		target_level.add_theme_color_override("font_color",Color("#f49d81") if tl>level+3 else (Color("#b6dca3") if tl+3<level else S.GOLD))
+		target_level.add_theme_color_override("font_color",preload("res://scripts/level_threat.gd").tint(tl,level))
 		var hp:=maxi(0,int(target.get("hp",0)))
 		var max_hp:=maxi(1,int(target.get("max_hp",1)))
 		target_fill.size.x=190.0*clampf(float(hp)/float(max_hp),0.0,1.0)
