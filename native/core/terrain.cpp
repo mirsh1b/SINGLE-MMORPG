@@ -16,14 +16,14 @@ double distance(Vec a,Vec b){return std::hypot(a.x-b.x,a.y-b.y);}
 const std::vector<Site>& sites(){
     static const std::vector<Site> s={
         {"Липовец",105,96,Region::green,SiteKind::town},
-        {"Дубравино",50,91,Region::green,SiteKind::town},
+        {"Дубравин",50,91,Region::green,SiteKind::town},
         {"Каменный двор",119,63,Region::green,SiteKind::quarry},
         {"Сосновый бор",87,111,Region::green,SiteKind::grove},
         {"Северград",133,34,Region::frost,SiteKind::town},
         {"Ледяной рудник",106,45,Region::frost,SiteKind::quarry},
         {"Рубеж",181,96,Region::frontier,SiteKind::town},
         {"Крепостная шахта",194,79,Region::frontier,SiteKind::cavern},
-        {"Златорог",218,139,Region::desert,SiteKind::town},
+        {"Златогор",218,139,Region::desert,SiteKind::town},
         {"Оазис",189,150,Region::desert,SiteKind::inn},
         {"Янтарные копи",236,116,Region::desert,SiteKind::quarry},
         {"Пепельная застава",219,47,Region::volcanic,SiteKind::town},
@@ -72,7 +72,7 @@ Terrain::Terrain():grid_(W*H){
         for(int dy=-5;dy<=5;++dy)for(int dx=-6;dx<=6;++dx){
             int x=s.x+dx,y=s.y+dy;
             if(tile(x,y)==Tile::water||tile(x,y)==Tile::bridge)continue;
-            if(!walkable(x,y))put(x,y,region(x,y)==Region::desert?Tile::sand:Tile::dirt);
+            if(!macro_walk(x,y))put(x,y,region(x,y)==Region::desert?Tile::sand:Tile::dirt);
             if(std::abs(dx)<=1||std::abs(dy)<=1)put(x,y,Tile::road);
         }
         put(s.x,s.y,s.kind==SiteKind::town||s.kind==SiteKind::inn?Tile::inn:
@@ -84,6 +84,7 @@ Terrain::Terrain():grid_(W*H){
             for(int dx=-2;dx<=2;++dx)put(s.x+dx,s.y-2,Tile::boulder);
         }
     }
+    detail();
 }
 Tile Terrain::tile(int x,int y)const{
     return x>=0&&y>=0&&x<W&&y<H?Tile(grid_[y*W+x]):Tile::water;
@@ -91,10 +92,11 @@ Tile Terrain::tile(int x,int y)const{
 void Terrain::put(int x,int y,Tile t){
     if(x>=0&&y>=0&&x<W&&y<H)grid_[y*W+x]=uint8_t(t);
 }
-bool Terrain::walkable(int x,int y)const{
+bool Terrain::macro_walk(int x,int y)const{
     const auto t=tile(x,y);return t!=Tile::water&&t!=Tile::pine&&t!=Tile::boulder&&t!=Tile::house&&t!=Tile::walls;
 }
 void Terrain::road(Vec a,Vec b){
+    roads_.push_back({a,b});
     int n=int(std::ceil(distance(a,b)*2));
     for(int k=0;k<=n;++k){
         Vec p=a+(b-a)*(double(k)/std::max(n,1));

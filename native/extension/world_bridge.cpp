@@ -11,6 +11,9 @@ void WorldBridge::_bind_methods(){
     ClassDB::bind_method(D_METHOD("regions"),&WorldBridge::regions);
     ClassDB::bind_method(D_METHOD("actors"),&WorldBridge::actors);
     ClassDB::bind_method(D_METHOD("landmarks"),&WorldBridge::landmarks);
+    ClassDB::bind_method(D_METHOD("fine_terrain"),&WorldBridge::fine_terrain);
+    ClassDB::bind_method(D_METHOD("buildings"),&WorldBridge::buildings);
+    ClassDB::bind_method(D_METHOD("preview_route","goal"),&WorldBridge::preview_route);
     ClassDB::bind_method(D_METHOD("ticks"),&WorldBridge::ticks);
 }
 bool WorldBridge::choose_class(int job){
@@ -51,9 +54,23 @@ PackedFloat32Array WorldBridge::actors()const {
 Array WorldBridge::landmarks()const {
     Array result;
     for(const auto&s:mmo::sites()){
-        Dictionary d; d["name"]=String::utf8(s.name);d["position"]=Vector2(s.x+.5,s.y+.5);
+        Dictionary d; d["name"]=String::utf8(s.name);auto pos=mmo::local(s.x,s.y);d["position"]=Vector2(pos.x,pos.y);
         d["region"]=int(s.region);d["kind"]=int(s.kind);result.append(d);
     }return result;
+}
+PackedByteArray WorldBridge::fine_terrain()const{
+    const auto& data=world_.terrain().fine_bytes();PackedByteArray b;b.resize(int(data.size()));
+    std::copy(data.begin(),data.end(),b.ptrw());return b;
+}
+Array WorldBridge::buildings()const{
+    Array a;for(auto u:world_.terrain().buildings()){
+        Dictionary d; d["x"]=u.x;d["y"]=u.y;d["w"]=u.w;d["h"]=u.h;d["style"]=u.style;a.append(d);
+    }return a;
+}
+PackedVector2Array WorldBridge::preview_route(Vector2 goal)const{
+    PackedVector2Array v;const auto from=world_.people()[0].pos;
+    auto path=world_.terrain().path(from,{goal.x,goal.y});if(path.empty())return v;
+    v.append(Vector2(from.x,from.y));for(auto p:path)v.append(Vector2(p.x,p.y));return v;
 }
 int64_t WorldBridge::ticks()const{return world_.tick_count();}
 }

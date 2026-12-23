@@ -16,9 +16,10 @@ World::World(int npcs,uint32_t seed):seed_(seed){
     for(int i=0;i<=npcs;++i){
         Actor a;a.id=i+1;a.job=Job(i%3);
         // The small slice starts near the bridge; benchmark agents span the continent.
-        Vec p=i==0?Vec{131.5,96.5}:i<=8?Vec{120.5+i*2,94.5+(i%3)*1.5}:
-            Vec{sites()[mix(seed+i)%sites().size()].x+.5,sites()[mix(seed+i)%sites().size()].y+.5};
-        if(!terrain_.clear(p))p={105.5,96.5};
+        const auto& home=sites()[mix(seed+i)%sites().size()];
+        constexpr Vec starts[]={{2,2},{-8,3},{8,4},{-3,-1},{6,-3},{-11,-2},{5,7},{-5,6},{10,1}};
+        Vec p=i<=8?local(105,96)+starts[i]:local(home.x,home.y);
+        if(!terrain_.clear(p))p=local(105,96);
         a.pos=p;auto s=stats(a.job,a.level);a.hp=s.hp;a.energy=s.energy;
         a.next_plan=uint64_t(i%37);people_.push_back(std::move(a));
     }
@@ -47,7 +48,7 @@ void World::follow(Actor&a){
 }
 int World::near_site(Vec p,double radius)const{
     int best=-1;double d=radius;
-    for(size_t i=0;i<sites().size();++i){auto&s=sites()[i];double r=distance(p,{s.x+.5,s.y+.5});if(r<d){best=int(i);d=r;}}
+    for(size_t i=0;i<sites().size();++i){auto&s=sites()[i];double r=distance(p,local(s.x,s.y));if(r<d){best=int(i);d=r;}}
     return best;
 }
 void World::grant_xp(Actor&a,int xp){
@@ -57,7 +58,7 @@ void World::grant_xp(Actor&a,int xp){
 void World::interact(Actor&a,int i){
     if(i<0||i>=int(sites().size())||time_<a.next_action)return;
     const auto&s=sites()[i];
-    if(distance(a.pos,{s.x+.5,s.y+.5})>1.7)return;
+    if(distance(a.pos,local(s.x,s.y))>1.7)return;
     a.next_action=time_+20;
     auto st=stats(a.job,a.level);
     if(s.kind==SiteKind::town||s.kind==SiteKind::inn){
@@ -80,7 +81,7 @@ void World::think(Actor&a){
         auto kind=sites()[a.target].kind;
         bool town=kind==SiteKind::town||kind==SiteKind::inn;
         bool done=town?(a.goods==0&&a.energy>=st.energy&&a.hp>=st.hp):(a.goods>=5||a.energy<15);
-        if(!done && distance(a.pos,{sites()[a.target].x+.5,sites()[a.target].y+.5})<1.7)return;
+        if(!done && distance(a.pos,local(sites()[a.target].x,sites()[a.target].y))<1.7)return;
         a.target=-1;a.next_plan=time_+3+a.id%8;
     }
     if(time_<a.next_plan)return;
@@ -89,12 +90,12 @@ void World::think(Actor&a){
     for(size_t i=0;i<sites().size();++i){
         auto&s=sites()[i];bool is_town=s.kind==SiteKind::town||s.kind==SiteKind::inn;
         if(town!=is_town)continue;
-        double d=distance(a.pos,{s.x+.5,s.y+.5});
+        double d=distance(a.pos,local(s.x,s.y));
         d+=double(mix(seed_+a.id*73+uint32_t(time_/80+i*47))%1000)/100.;
         if(d<score){score=d;best=int(i);}
     }
     if(best<0)return;
-    auto&s=sites()[best];a.way=terrain_.path(a.pos,{s.x+.5,s.y+.5});a.cursor=0;
+    auto&s=sites()[best];a.way=terrain_.path(a.pos,local(s.x,s.y));a.cursor=0;
     if(a.way.empty()){a.next_plan=time_+20;return;}
     a.target=best;a.intent=Intent::travel;
 }

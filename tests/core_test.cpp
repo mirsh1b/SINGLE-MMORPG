@@ -1,5 +1,6 @@
 #include "../native/core/world.hpp"
 #include <cassert>
+#include <cmath>
 #include <chrono>
 #include <iostream>
 using namespace mmo;
@@ -7,15 +8,21 @@ int main(){
     Terrain t;
     for(size_t a=0;a<sites().size();++a){
         auto&s=sites()[a];
-        auto p=t.path({131.5,96.5},{s.x+.5,s.y+.5});
+        auto p=t.path(local(105,96),local(s.x,s.y));
         assert(!p.empty());
-        for(auto v:p)assert(t.clear(v));
+        Vec before=local(105,96);
+        for(auto v:p){for(int k=0;k<=int(distance(before,v)*2);k++){
+            Vec at=before+(v-before)*(k/std::max(1.,std::ceil(distance(before,v)*2)));assert(t.clear(at));
+        }assert(t.clear(v));before=v;}
     }
+    assert(FW==2304&&FH==1536&&t.buildings().size()>150);
+    for(auto u:t.buildings())for(int dy=0;dy<u.h;dy++)for(int dx=0;dx<u.w;dx++)
+        assert(!t.walkable(u.x+dx,u.y+dy));
     World a(8),b(8);
     assert(a.people().size()==9);a.select(Job::ranger);b.select(Job::ranger);
     a.command({{1,1},false});a.tick();assert(distance(a.people()[0].velocity,{})<=4.60001);
     a.command({});b.tick();
-    for(int n=0;n<2000;++n){a.tick();b.tick();}
+    for(int n=0;n<16000;++n){a.tick();b.tick();}
     int advanced=0;
     for(size_t i=1;i<a.people().size();++i){
         const auto&x=a.people()[i];const auto&y=b.people()[i];
@@ -23,11 +30,15 @@ int main(){
         assert(x.actions>0);advanced+=x.level>1;
     }
     assert(advanced>0);
-    World path(0);assert(path.go_to({181.5,96.5}));
-    for(int i=0;i<300;++i)path.tick();
-    assert(distance(path.people()[0].pos,{181.5,96.5})<.2);
+    World path(0);assert(path.go_to(local(181,96)));
+    for(int i=0;i<2200;++i)path.tick();
+    assert(distance(path.people()[0].pos,local(181,96))<.2);
+    {auto route=t.path(local(105,96),local(181,96));double len=0;Vec last=local(105,96);
+     for(auto q:route){len+=distance(q,last);last=q;}
+     double duration=len/stats(Job::warrior,1).speed;assert(duration>=120&&duration<=180);
+     std::cout<<"Lipovets -> Rubezh: "<<len<<" walking cells, "<<duration<<" s as warrior\n";}
     // Shared interaction: human uses the same harvest and XP rules as AI.
-    World p(0);assert(p.go_to({87.5,111.5}));for(int i=0;i<250;++i)p.tick();
+    World p(0);assert(p.go_to(local(87,111)));for(int i=0;i<1800;++i)p.tick();
     p.command({{},true});p.tick();assert(p.people()[0].goods==1&&p.people()[0].xp==5);
     std::cout<<"World sites: "<<sites().size()<<"; autonomous NPCs: "<<a.people().size()-1<<"; leveled: "<<advanced<<"\n";
     World large(1999);

@@ -92,7 +92,7 @@ func _button(parent:Control,rect:Rect2,txt:String,cb:Callable) -> Button:
 	parent.add_child(b)
 	return b
 
-func setup(tiles:PackedByteArray, landmarks:Array) -> void:
+func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray) -> void:
 	add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -121,7 +121,8 @@ func setup(tiles:PackedByteArray, landmarks:Array) -> void:
 	map_small.position=Vector2(12,33)
 	map_small.size=Vector2(206,139)
 	right.add_child(map_small)
-	map_small.setup(tiles,landmarks,false)
+	map_small.setup(tiles,landmarks,false,biomes)
+	map_small.world_scale=8
 	_button(right,Rect2(12,177,206,25),"M   Открыть карту",_toggle_map)
 	var bottom:=_panel(Rect2(290,646,700,58))
 	ui.add_child(bottom)
@@ -145,7 +146,8 @@ func setup(tiles:PackedByteArray, landmarks:Array) -> void:
 	map_large.position=Vector2(20,77)
 	map_large.size=Vector2(1020,565)
 	mp.add_child(map_large)
-	map_large.setup(tiles,landmarks,true)
+	map_large.setup(tiles,landmarks,true,biomes)
+	map_large.world_scale=8
 	map_large.travel_requested.connect(func(p): path_chosen.emit(p))
 	map_layer.hide()
 	_build_selection()

@@ -1,9 +1,10 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include <utility>
 
 namespace mmo {
-constexpr int W=288, H=192;
+constexpr int W=288, H=192, SCALE=8, FW=W*SCALE, FH=H*SCALE;
 struct Vec {
     double x{},y{};
     Vec operator+(Vec b)const{return {x+b.x,y+b.y};}
@@ -11,23 +12,36 @@ struct Vec {
     Vec operator*(double s)const{return {x*s,y*s};}
 };
 enum class Tile:uint8_t { grass, forest, dirt, sand, snow, ash, water, bridge, road,
-    pine, boulder, house, walls, resource, inn, cave };
+    pine, boulder, house, walls, resource, inn, cave, paving, plaza };
 enum class Region:uint8_t { green, frost, frontier, desert, volcanic, sea };
 enum class SiteKind:uint8_t { town, grove, quarry, cavern, inn };
 struct Site {const char* name; int x,y; Region region; SiteKind kind;};
 const std::vector<Site>& sites();
+inline Vec local(int x,int y){return {double(x*SCALE+SCALE/2)+.5,double(y*SCALE+SCALE/2)+.5};}
+struct Building {int x,y,w,h,style;};
 class Terrain {
 public:
     Terrain();
     Tile tile(int x,int y)const;
     Region region(int x,int y)const;
     bool walkable(int x,int y)const;
+    bool macro_walk(int x,int y)const;
+    Tile fine(int x,int y)const;
+    const std::vector<Building>& buildings()const{return buildings_;}
+    const std::vector<uint8_t>& fine_bytes()const{return fine_;}
+    bool passage(int ax,int ay,int bx,int by)const;
     bool clear(Vec p, double radius=.26)const;
     Vec move(Vec p,Vec d)const;
     std::vector<Vec> path(Vec from,Vec to)const;
     const std::vector<uint8_t>& bytes()const{return grid_;}
 private:
-    std::vector<uint8_t> grid_;
+    std::vector<uint8_t> grid_,fine_;
+    std::vector<Building> buildings_;
+    std::vector<std::pair<Vec,Vec>> roads_;
+    void detail();
+    void district(const Site&);
+    void fine_put(int,int,Tile);
+    std::vector<Vec> approach(Vec from,Vec to)const;
     void put(int x,int y,Tile t);
     void road(Vec a,Vec b);
 };

@@ -1,0 +1,93 @@
+#include "terrain.hpp"
+#include <algorithm>
+#include <cmath>
+
+namespace mmo {
+Tile Terrain::fine(int x,int y)const{
+    return x>=0&&y>=0&&x<FW&&y<FH?Tile(fine_[y*FW+x]):Tile::water;
+}
+void Terrain::fine_put(int x,int y,Tile t){
+    if(x>=0&&y>=0&&x<FW&&y<FH)fine_[y*FW+x]=uint8_t(t);
+}
+bool Terrain::walkable(int x,int y)const{
+    const auto t=fine(x,y);return t!=Tile::water&&t!=Tile::pine&&t!=Tile::boulder&&t!=Tile::house&&t!=Tile::walls;
+}
+void Terrain::detail(){
+    fine_.resize(FW*FH);
+    for(int my=0;my<H;my++)for(int mx=0;mx<W;mx++){
+        Tile coarse=tile(mx,my);auto biome=region(mx,my);
+        for(int j=0;j<SCALE;j++)for(int i=0;i<SCALE;i++){
+            int x=mx*SCALE+i,y=my*SCALE+j;
+            unsigned h=mix(x*1771+y*2917+127);
+            Tile t=Tile::grass;
+            if(coarse==Tile::water||coarse==Tile::bridge)t=coarse;
+            else{
+                switch(biome){
+                case Region::green: t=coarse==Tile::forest||coarse==Tile::pine?Tile::forest:Tile::grass;break;
+                case Region::frost:t=Tile::snow;break;
+                case Region::frontier:t=Tile::dirt;break;
+                case Region::desert:t=Tile::sand;break;
+                case Region::volcanic:t=Tile::ash;break;
+                default:t=Tile::water;break;
+                }
+                // Cross-shaped clear trunk corridors link real sector gateways. Canopies overhang.
+                if(i!=4&&j!=4&&t!=Tile::water){
+                    const bool copse=coarse==Tile::forest||coarse==Tile::pine;
+                    if(coarse!=Tile::road&&h%1000<(copse?150u:biome==Region::green?52u:16u))t=Tile::pine;
+                    else if(h%1000>991)t=Tile::boulder;
+                }
+            }
+            fine_put(x,y,t);
+        }
+    }
+    for(auto [a,b]:roads_){
+        a=local(int(a.x),int(a.y));b=local(int(b.x),int(b.y));
+        int n=int(std::ceil(distance(a,b)*2));
+        for(int k=0;k<=n;k++){Vec p=a+(b-a)*(double(k)/n);
+            for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++)
+                if(i*i+j*j<=5&&fine(int(p.x)+i,int(p.y)+j)!=Tile::water&&fine(int(p.x)+i,int(p.y)+j)!=Tile::bridge)
+                    fine_put(int(p.x)+i,int(p.y)+j,Tile::road);
+        }
+    }
+    for(const auto&s:sites())if(s.kind==SiteKind::town)district(s);
+    for(const auto&s:sites())if(s.kind!=SiteKind::town){
+        Vec p=local(s.x,s.y);
+        for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++)
+            fine_put(int(p.x)+i,int(p.y)+j,(i==0&&j==0)?
+                (s.kind==SiteKind::cavern?Tile::cave:s.kind==SiteKind::inn?Tile::inn:Tile::resource):Tile::dirt);
+    }
+}
+void Terrain::district(const Site&s){
+    Vec c=local(s.x,s.y);int cx=int(c.x),cy=int(c.y);
+    // Native city footprints: central square, high street, courtyards and wooded outer lots.
+    for(int y=cy-30;y<=cy+30;y++)for(int x=cx-38;x<=cx+38;x++){
+        int dx=x-cx,dy=y-cy;
+        if(fine(x,y)==Tile::water||fine(x,y)==Tile::bridge)continue;
+        bool plaza=std::pow((dx+2)/11.,2)+std::pow(dy/7.,2)<1;
+        bool street=std::abs(dy)<=2||std::abs(dx)<=2||std::abs(std::abs(dy)-16)<=1||std::abs(std::abs(dx)-24)<=1;
+        if(plaza||street)fine_put(x,y,plaza?Tile::plaza:Tile::paving);
+        else if(std::abs(dx)<=33&&std::abs(dy)<=25)
+            fine_put(x,y,Tile::grass);
+        if(!plaza&&!street&&x%8!=4&&y%8!=4
+                &&(std::abs(dx)==17||std::abs(dx)==31)&&((dy+32)%8==3))
+            fine_put(x,y,Tile::pine);
+    }
+    constexpr int w[]={6,6,4,4,3,3,2,4},h[]={4,4,3,3,2,2,2,3};
+    auto place=[&](int sector_x,int sector_y,int style){
+        int x=(s.x+sector_x)*SCALE+5,y=(s.y+sector_y)*SCALE+5;
+        int a=w[style],b=h[style];
+        for(int j=0;j<b;j++)for(int i=0;i<a;i++)if(fine(x+i,y+j)==Tile::water||fine(x+i,y+j)==Tile::bridge)return;
+        for(int j=0;j<b;j++)for(int i=0;i<a;i++)fine_put(x+i,y+j,Tile::house);
+        buildings_.push_back({x,y,a,b,style});
+    };
+    place(-1,-1,s.region==Region::frontier||s.region==Region::volcanic?1:0);
+    place(1,-1,2);place(-2,-1,3);place(1,0,7);place(-1,0,6);
+    place(-2,0,4);place(0,0,5);place(-1,2,3);
+    for(int j=-3;j<=2;j++)for(int i=-4;i<=3;i++){
+        if(std::abs(i)<=2&&std::abs(j)<=2)continue;
+        unsigned r=mix(s.x*23+s.y+i*311+j*713);
+        if(r%5==0)continue;
+        place(i,j,2+r%4);
+    }
+}
+}

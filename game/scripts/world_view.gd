@@ -2,17 +2,25 @@ extends Node2D
 const Ground = preload("res://scripts/ground_chunk.gd")
 const Avatar = preload("res://scripts/avatar.gd")
 const PROP := preload("res://art/props.svg")
+const TREES := preload("res://art/vegetation.svg")
+const DISTRICTS := preload("res://art/districts.svg")
 const CHUNK_WORLD := 512.0
 var ground_root := Node2D.new()
 var depth_root := Node2D.new()
 var chunks := {}
+var buildings := {}
 var avatars := {}
 var tiles := PackedByteArray()
 var regions := PackedByteArray()
 var previous_center := Vector2i(-100,-100)
 var goal := Vector2(-1,-1)
 
-func setup(data: PackedByteArray,b: PackedByteArray) -> void:
+func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array) -> void:
+	for item in architecture:
+		var anchor:=Vector2(float(item.x)+item.w*.5,int(item.y)+int(item.h))*32
+		var ck:=Vector2i(floori(anchor.x/512),floori(anchor.y/512))
+		if not buildings.has(ck): buildings[ck]=[]
+		buildings[ck].append([anchor,int(item.style)])
 	tiles = data
 	regions = b
 	add_child(ground_root)
@@ -28,7 +36,7 @@ func update_chunks(center: Vector2) -> void:
 	var keep := {}
 	for cy in range(ck.y-2,ck.y+3):
 		for cx in range(ck.x-2,ck.x+3):
-			if cx < 0 or cy < 0 or cx >= 18 or cy >= 12:
+			if cx < 0 or cy < 0 or cx >= 144 or cy >= 96:
 				continue
 			var key := Vector2i(cx,cy)
 			keep[key] = true
@@ -45,22 +53,40 @@ func _make_chunk(key: Vector2i) -> void:
 	land.init_chunk(key,tiles,regions)
 	ground_root.add_child(land)
 	var nodes: Array[Node] = [land]
+	for pair in buildings.get(key,[]):
+		var style:int=pair[1]
+		var piece:=_sprite(DISTRICTS,Rect2i((style%4)*96,(style>>2)*112,96,112),Vector2(48,104),pair[0],2.0)
+		nodes.append(piece)
 	for y in range(key.y*16,key.y*16+16):
 		for x in range(key.x*16,key.x*16+16):
-			var t: int = tiles[y*288+x]
-			if t < 9:
-				continue
-			var sprite := Sprite2D.new()
-			sprite.texture = PROP
-			sprite.region_enabled = true
-			var style := 1 if regions[y*288+x] == 1 or regions[y*288+x] == 2 or regions[y*288+x] == 3 else 0
-			sprite.region_rect = Rect2((t-9)*24,style*32,24,32)
-			sprite.position = Vector2(x*32+16,y*32+25)
-			sprite.scale = Vector2(1.75,1.75)
-			sprite.offset = Vector2(0,-12)
-			depth_root.add_child(sprite)
-			nodes.append(sprite)
-	chunks[key] = nodes
+			var t:int=tiles[y*2304+x]
+			var biome:int=regions[(y>>3)*288+(x>>3)]
+			var h:int=absi(hash(Vector2i(x,y)))%1009
+			var foot:=Vector2(x*32+16,y*32+32)
+			if t==9 or (t in [0,1] and h%25==0):
+				var style:int
+				if t!=9:style=7+h%4
+				elif biome==0:style=[0,1,2,3,3,4,4,5,6][h%9]
+				elif biome==1:style=h%3
+				else:style=[2,4,5][h%3]
+				var piece:=_sprite(TREES,Rect2i((style%6)*48,(style/6)*64,48,64),Vector2(24,56),foot,2.0)
+				nodes.append(piece)
+			elif t in [10,13,14,15]:
+				var piece:=_sprite(PROP,Rect2i((t-9)*24,(0 if biome==0 else 1)*32,24,32),Vector2(12,28),foot,1.75)
+				nodes.append(piece)
+	chunks[key]=nodes
+
+func _sprite(atlas:Texture2D,source:Rect2i,foot:Vector2,at:Vector2,magnify:float) -> Sprite2D:
+	var sprite:=Sprite2D.new()
+	sprite.texture=atlas
+	sprite.region_enabled=true
+	sprite.region_rect=source
+	sprite.centered=false
+	sprite.offset=-foot
+	sprite.position=at
+	sprite.scale=Vector2.ONE*magnify
+	depth_root.add_child(sprite)
+	return sprite
 
 func update_actors(data: PackedFloat32Array) -> void:
 	var player_loc := Vector2(data[2],data[3])*32

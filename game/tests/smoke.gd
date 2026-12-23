@@ -28,6 +28,7 @@ func _run():
 	if capture:
 		await _capture("res://../build/single-class.png")
 	sc.hud._choose(0)
+	if not _require(sc.sim.fine_terrain().size()==2304*1536 and sc.sim.buildings().size()>150,"native world geometry missing"):return
 	if not _require(sc.active,"class UI didn't start simulation"):return
 	# Delay normal frames to let the world run and capture the playable start.
 	if capture:
@@ -39,12 +40,12 @@ func _run():
 		sc.hud._toggle_map()
 	# Exercise map path via normal UI signal, then advance exact native time through main.
 	sc.hud._toggle_map()
-	sc.hud.path_chosen.emit(Vector2(181.5,96.5))
-	for i in 180:
+	sc.hud.path_chosen.emit(Vector2(1452.5,772.5))
+	for i in 1000:
 		sc.sim.advance(.2,Vector2.ZERO,false)
 	sc._refresh()
 	var p:PackedFloat32Array = sc.sim.actors()
-	if not _require(Vector2(p[2],p[3]).distance_to(Vector2(181.5,96.5))<.25,"bridge movement failed"):return
+	if not _require(Vector2(p[2],p[3]).distance_to(Vector2(1452.5,772.5))<.25,"bridge movement failed"):return
 	sc.view.update_chunks(Vector2(p[2],p[3])*32)
 	if not _require(sc.sim.ticks()>=360,"fixed tick did not advance"):return
 	if not _require(sc.view.chunks.size()>0 and sc.view.chunks.size()<=25,"chunk bounds invalid"):return

@@ -18,15 +18,16 @@ func _ready() -> void:
 	biomes=sim.regions()
 	places=sim.landmarks()
 	add_child(view)
-	view.setup(terrain,biomes)
+	view.setup(sim.fine_terrain(),biomes,sim.buildings())
 	add_child(camera)
-	camera.position=Vector2(131.5,96.5)*32
-	camera.zoom=Vector2(0.93,0.93)
+	var actors:=sim.actors()
+	camera.position=Vector2(actors[2],actors[3])*32
+	camera.zoom=Vector2(.93,.93)
 	camera.make_current()
 	view.update_chunks(camera.position)
 	view.update_actors(sim.actors())
 	add_child(hud)
-	hud.setup(terrain,places)
+	hud.setup(terrain,places,biomes)
 	hud.class_chosen.connect(_choose)
 	hud.path_chosen.connect(_map_travel)
 	_refresh()
@@ -69,8 +70,8 @@ func _refresh() -> void:
 	var data:=sim.actors()
 	view.update_actors(data)
 	var p:=Vector2(data[2],data[3])
-	var x:=clampi(floori(p.x),0,287)
-	var y:=clampi(floori(p.y),0,191)
+	var x:=clampi(floori(p.x/8),0,287)
+	var y:=clampi(floori(p.y/8),0,191)
 	var near:=""
 	for site in places:
 		if p.distance_to(site.position)<1.7: near=site.name;break
