@@ -55,7 +55,9 @@ items::Result World::item_request(Actor&a,const items::Request& r,bool battle){
         allow=(f==items::Family::food&&(a.hp<cap.hp||a.energy<cap.energy))||
               (f==items::Family::hp_tonic&&a.hp<cap.hp)||(f==items::Family::mp_tonic&&a.energy<cap.energy);
     }
-    auto result=gear_.request(owner(a),int(a.job),a.level,r,battle,allow&&a.hp>0);
+    auto snap=fight_view(combat_ref(a));battle=battle||snap.in_combat_until>time_||snap.cast.active||bool(snap.auto_target);
+    const bool bank=!battle&&a.hp>0&&combat_space(a)==0&&service_near(a)==1003&&station_open(1003);
+    auto result=gear_.request(owner(a),int(a.job),a.level,r,battle,allow&&a.hp>0,bank);
     if(result&&!result.replay){
         sync_equipment(a);
         if(r.action==items::Action::use){

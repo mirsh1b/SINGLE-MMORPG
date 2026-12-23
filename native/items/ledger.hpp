@@ -32,6 +32,7 @@ public:
     const std::map<ItemId,Item>& items()const{return items_;}
     uint64_t next_serial(OwnerId)const;
     Bonuses equipment_stats(OwnerId)const;
+    int gear_score(OwnerId)const;
     Family weapon(OwnerId)const; // sword sentinel if unarmed; check weapon_id
     ItemId weapon_id(OwnerId)const;
     Result request(OwnerId,int job,int level,const Request&,bool in_combat=false,bool use_allowed=false,bool bank_allowed=false);

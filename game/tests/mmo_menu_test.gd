@@ -28,6 +28,7 @@ func _run():
 	sample[2].elo=1314;sample[2].wins=3;sample[2].losses=1
 	sample[4].elo=1190;sample[4].wins=1;sample[4].losses=2
 	sample[6].elo=1200;sample[6].matches=0
+	sample[0].gearScore=37;sample[2].gearScore=0;sample[5].gearScore=122
 	var snap:={"playerId":1,"leaders":sample,"availability":{"arena":false},"guild":{"available":false}}
 	menu.present(snap)
 	var badge:=Label.new();badge.text="ПРОТОТИП · ТЕСТОВЫЕ ДАННЫЕ"
@@ -50,6 +51,12 @@ func _run():
 		await capture("res://../menu-leaders.png")
 	menu.leaderboard.mode_elo.pressed.emit()
 	if not ask(menu.leaderboard._sorted().size()==2,"only real match rating, no zero-match default"):return
+	menu.leaderboard.mode_gear.pressed.emit()
+	var gear:Array=menu.leaderboard._sorted()
+	if not ask(gear.size()==3 and gear[0].gearScore==122 and gear[2].gearScore==0,"authoritative Gear Score separate; absent not invented"):return
+	if show_frames:
+		await process_frame
+		await capture("res://../menu-gear-score.png")
 	menu.close_panel()
 	menu.buttons[2].pressed.emit()
 	if not ask(menu.guild.visible and menu.guild.register.disabled and menu.guild.join.disabled and guild_actions.is_empty(),"unavailable guild actions disabled"):return

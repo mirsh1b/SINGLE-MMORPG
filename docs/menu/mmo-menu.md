@@ -12,12 +12,12 @@ hide toolbar while full-screen other modes open. No gameplay key handlers.
 
 present(snapshot) expects:
 - leaders: Array of actual {id,name,job,level,xp,elo?,matches?,wins?,losses?,
-  draws?,guild?,isPlayer?}, playerId, availability dictionary. UI sorts level
+  draws?,gearScore?,guild?,isPlayer?}, playerId, availability dictionary. UI sorts level
   descending, then XP descending, then stable ID ascending; 9 per page.
   Elo tab requires real matches. Rating without match fields is allowed only
   if snapshot explicitly supplies elo_available=true. An unplayed initial
   rating is not a leaderboard entry. Count is actual received rows, not
-  fabricated online or rank. Guild name only from actual row data.
+  fabricated online or rank. Guild name only from actual row data. Gear Score is a separate actual native Ledger::gear_score(owner) field only; rank by descending gearScore then ID, not level/XP/Elo, absent is — and 0 is valid for an actual empty equipment set.
 - guild: {available,id,name,role,memberCount,members[],canRegister,canJoin,
   canInvite,canKick,canPromote,canLeave,availableGuilds[],inviteCandidates[],
   message}. Missing or unavailable logic displays disabled actions, no

@@ -5,6 +5,7 @@ const GameHud = preload("res://scripts/hud.gd")
 var combat:=preload("res://scripts/combat/live_flow.gd").new()
 var social:=preload("res://scripts/menu/social_flow.gd").new()
 var inventory:=preload("res://scripts/inventory/inventory_panel.gd").new()
+var bank_items:=preload("res://scripts/inventory/bank_items_panel.gd").new()
 var services:=preload("res://scripts/service_panel.gd").new()
 var expedition:=preload("res://scripts/expedition_flow.gd").new()
 var save_folder_override:=""
@@ -48,6 +49,11 @@ func _ready() -> void:
 	hud.ui.add_child(inventory);inventory.hide();inventory.closed.connect(inventory.hide);inventory.action_requested.connect(_inventory_action)
 	hud.ui.add_child(services)
 	services.command.connect(_service_command)
+	hud.ui.add_child(bank_items);bank_items.hide();bank_items.closed.connect(bank_items.hide)
+	bank_items.action_requested.connect(_bank_action)
+	services.vault_requested.connect(func():
+		var snapshot:=sim.inventory_state()
+		if snapshot.get("bankAllowed",false):services.hide();bank_items.setup(snapshot);bank_items.show())
 	social.setup(self)
 	combat.setup(self)
 	expedition.setup(self,save_folder_override)
@@ -75,6 +81,14 @@ func _action(which:int) -> void:
 		else:hud.line("Приём пока недоступен.")
 	if which==1:_use_context()
 
+func _bank_action(action:String,payload:Dictionary)->void:
+	var result:=sim.inventory_action(action,payload)
+	var snap:=sim.inventory_state()
+	if not snap.get("bankAllowed",false):bank_items.hide();return
+	bank_items.apply_snapshot(snap)
+	if result==0:expedition.save_now()
+	else:bank_items.show_error("Операция недоступна. Проверьте ячейку, количество и свободное место.")
+
 func _inventory_action(action:String,payload:Dictionary)->void:
 	var code:=sim.inventory_action(action,payload)
 	inventory.apply_snapshot(sim.inventory_state())
@@ -82,11 +96,11 @@ func _inventory_action(action:String,payload:Dictionary)->void:
 	else:inventory.show_error({2:"Предмет уже изменился.",6:"Нет свободного места.",7:"Не подходит этому классу.",9:"Нельзя менять снаряжение в бою."}.get(code,"Сейчас действие недоступно."))
 
 func _unhandled_input(event:InputEvent) -> void:
-	if active and not services.visible and not hud.wants_map() and not hud.chat.expanded and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
+	if active and not services.visible and not bank_items.visible and not social.is_open() and not hud.wants_map() and not hud.chat.expanded and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
 		if inventory.visible:inventory.hide()
 		else:inventory.setup(sim.inventory_state());inventory.show()
 		get_viewport().set_input_as_handled();return
-	if inventory.visible or social.is_open():return
+	if inventory.visible or bank_items.visible or social.is_open():return
 	if not active or services.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -119,7 +133,7 @@ func _process(delta:float) -> void:
 	combat.sync_block()
 	if active:
 		var d:=Vector2.ZERO
-		if not hud.wants_map() and not hud.chat.expanded and not services.visible and not inventory.visible and not social.is_open():
+		if not hud.wants_map() and not hud.chat.expanded and not services.visible and not inventory.visible and not bank_items.visible and not social.is_open():
 			d.x=float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 			d.y=float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 		sim.advance(delta,d.normalized() if d.length()>1 else d,interact)

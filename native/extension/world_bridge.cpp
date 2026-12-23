@@ -13,6 +13,7 @@ void WorldBridge::_bind_methods(){
     ClassDB::bind_method(D_METHOD("combat_cast","skill"),&WorldBridge::combat_cast);
     ClassDB::bind_method(D_METHOD("loot_claim","id","life"),&WorldBridge::loot_claim);
 
+    ClassDB::bind_method(D_METHOD("ranking_stats"),&WorldBridge::ranking_stats);
     ClassDB::bind_method(D_METHOD("inventory_state"),&WorldBridge::inventory_state);
     ClassDB::bind_method(D_METHOD("inventory_action","action","payload"),&WorldBridge::inventory_action);
     ClassDB::bind_method(D_METHOD("resident_traits","id"),&WorldBridge::resident_traits);

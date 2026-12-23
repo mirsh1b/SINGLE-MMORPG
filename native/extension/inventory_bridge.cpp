@@ -33,27 +33,36 @@ int slot_index(Variant v){
     return -1;
 }
 }
+Dictionary WorldBridge::ranking_stats()const{
+    Dictionary result;for(const auto&a:world_.people()){
+        Dictionary row;row["gearScore"]=world_.gear().gear_score(world_.owner(a));result[int(a.id)]=row;
+    }return result;
+}
 Dictionary WorldBridge::inventory_state()const{
     Dictionary out;if(!started_||!roster_.current())return out;
     auto& p=world_.people()[0];auto id=world_.owner(p);auto& gear=world_.gear();auto*inv=gear.inventory(id);if(!inv)return out;
-    out["revision"]=int64_t(inv->revision);out["gold"]=p.gold;out["bankBalance"]=world_.ledger().account(1).bank;
+    out["revision"]=int64_t(inv->revision);out["gearScore"]=gear.gear_score(id);out["gold"]=p.gold;out["bankBalance"]=world_.ledger().account(1).bank;
     Dictionary c;c["name"]=player_name();c["job"]=int(p.job);c["level"]=p.level;out["character"]=c;
     auto cap=mmo::stats(p);auto b=gear.equipment_stats(id);Dictionary s;s["attack"]=cap.damage;s["defense"]=b.armor;s["hp"]=cap.hp;s["energy"]=cap.energy;out["characterStats"]=s;
     Array bag;for(auto item:inv->bag)bag.append(entry(gear,item));out["bag"]=bag;
+    bool bank_allowed=p.hp>0&&world_.service_near(p)==1003&&world_.station_open(1003)&&world_.profile_switch_allowed();
+    out["bankAllowed"]=bank_allowed;
+    Array bank;if(bank_allowed)for(auto item:inv->bank)bank.append(entry(gear,item));out["bank"]=bank;
     Dictionary eq;for(int i=0;i<7;i++)eq[slot_key(EquipSlot(i))]=entry(gear,inv->equipped[i]);out["equipped"]=eq;
     return out;
 }
 int WorldBridge::inventory_action(String name,Dictionary data){
     if(!started_||!roster_.current())return int(Code::invalid_owner);
-    const char* actions[]={"move","split","equip","unequip","use"};int a=-1;
-    for(int i=0;i<5;i++)if(name==actions[i])a=i;
+    const char* actions[]={"move","split","equip","unequip","use","bank_deposit","bank_withdraw"};int a=-1;
+    for(int i=0;i<7;i++)if(name==actions[i])a=i;
     if(a<0)return int(Code::unavailable);
     for(const char*k:{"instanceId","expectedRevision","fromSlot","toSlot","qty","fromZone","toZone"})if(!data.has(k))return int(Code::invalid_slot);
     auto& p=world_.player();auto id=world_.owner(p);Request r;
     r.action=Action(a);r.item=int64_t(data["instanceId"]);r.expected_revision=int64_t(data["expectedRevision"]);
     r.serial=world_.gear().next_serial(id);r.qty=int(data["qty"]);r.from=slot_index(data["fromSlot"]);r.to=slot_index(data["toSlot"]);
     auto*item=world_.gear().item(r.item);if(!item||item->owner!=id)return int(Code::invalid_item);
-    if(String(data["fromZone"])!=(item->location==Location::bag?"bag":"equipped"))return int(Code::invalid_slot);
+    if(item->location==Location::escrow||String(data["fromZone"])!=(item->location==Location::bag?"bag":item->location==Location::bank?"bank":"equipped"))return int(Code::invalid_slot);
+    if((a==5&&String(data["toZone"])!="bank")||(a==6&&String(data["toZone"])!="bag"))return int(Code::invalid_slot);
     return int(world_.item_request(p,r).code);
 }
 }

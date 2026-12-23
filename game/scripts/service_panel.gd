@@ -1,6 +1,7 @@
 extends Control
 ## Thin, local presentation of authoritative C++ service state.
 ## Amount is an intent, never an edited local gold balance.
+signal vault_requested
 signal command(action:int, amount:int)
 signal dismissed
 
@@ -20,6 +21,7 @@ var status_label:Label
 var staff_label:Label
 var primary:Button
 var secondary:Button
+var vault_button:Button
 var eat_button:Button
 var qty:SpinBox
 var qty_label:Label
@@ -129,6 +131,7 @@ func _build()->void:
 	primary=_button(shell,Rect2(22,253,241,38),"",_send_primary,true)
 	secondary=_button(shell,Rect2(277,253,241,38),"",_send_secondary)
 	eat_button=_button(shell,Rect2(22,300,155,32),"Съесть порцию",func():command.emit(5,1))
+	vault_button=_button(shell,Rect2(186,300,155,32),"Склад вещей",func():vault_requested.emit())
 	eat_button.tooltip_text="Использовать одну порцию из реального инвентаря"
 	var hint:=_label(shell,Rect2(205,301,312,30),"Tab · выбор   Enter · действие   Esc · закрыть",12,MUTE)
 	hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
@@ -176,6 +179,7 @@ func present(data:Dictionary)->void:
 	secondary.disabled=not available
 	primary.size.x=241 if secondary.visible else 496
 	eat_button.visible=int(state.get("food",0))>0
+	vault_button.visible=kind==1;vault_button.disabled=not available
 	var message:=str(state.get("message",""))
 	result_label.text=message if not message.is_empty() else ("Выберите действие. Результат определяет игра." if available else "Услуга сейчас недоступна.")
 	# Never infer a successful transaction from price, balance, button presses or stock.
