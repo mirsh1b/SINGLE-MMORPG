@@ -64,12 +64,26 @@ bool WorldAdapter::restore_player(World&w,std::string_view blob)const{
 bool WorldAdapter::migrate_legacy_clock(const World&w){
     // Called only for a verified pre-arena save, after restore_shared.
     // Never reset a meaningful queue or Elo history.
-    if(queue_.checkpoint()!=Queue{}.checkpoint())return false;
+    if(queue_.checkpoint()!=Queue{}.checkpoint()||!bookings_.empty()||!next_attempt_.empty()||!recent_.empty())return false;
     queue_.tick(w.tick_count(),{},0);
     return queue_.clock()==w.tick_count();
 }
 bool WorldAdapter::validate_restored(const World&w)const{
     if(queue_.clock()!=w.tick_count())return false;
+    auto known=[&](SourceId key){return key>profile_base?bool(w.gear().inventory(key)):key>=2&&key<=w.people().size();};
+    const auto*r=room(w);
+    for(const auto&[key,b]:bookings_){
+        if(!known(key)||!r)return false;
+        if(b.waiting){
+            bool seat=false;
+            for(auto[x,y]:r->seats)if(distance(b.goal,{x+.5,y+.5})<.01){seat=true;break;}
+            if(!seat)return false;
+        }else if(b.retry){
+            if(distance(b.goal,desk(*r))>.01)return false;
+        }else if(!queue_.queued(key)||distance(b.goal,{})>.01)return false;
+    }
+    for(const auto&[key,t]:next_attempt_){(void)t;if(!known(key))return false;}
+    for(const auto&[key,entry]:recent_){(void)entry;if(!known(key))return false;}
     for(const auto&a:w.people()){
         auto s=w.combat_space(a);
         if(s&&(!owns_space(s,w.combat_ref(a))||!owns_source_space(s,w.owner(a))||!arena::clear(a.pos)))return false;

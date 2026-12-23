@@ -156,8 +156,4 @@ void WorldAdapter::after_battle(World&w){
     for(const auto&m:started)transfer(w,m);
     returns_now(w);
 }
-bool WorldAdapter::restore(std::string_view data,bool resume){
-    if(!queue_.restore(data,resume))return false;
-    bookings_.clear();next_attempt_.clear();recent_.clear();return true;
-}
 }

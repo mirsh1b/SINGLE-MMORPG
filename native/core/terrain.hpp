@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <vector>
 #include <utility>
+#include <memory>
 #include "interior.hpp"
 
 namespace mmo {
@@ -20,6 +21,7 @@ struct Site {const char* name; int x,y; Region region; SiteKind kind;};
 const std::vector<Site>& sites();
 inline Vec local(int x,int y){return {double(x*SCALE+SCALE/2)+.5,double(y*SCALE+SCALE/2)+.5};}
 struct Building {int x,y,w,h,style;};
+struct MacroNav;
 class Terrain {
 public:
     Terrain();
@@ -45,6 +47,8 @@ private:
     std::vector<Interior> interiors_;
     std::vector<std::pair<int,uint8_t>> under_;
     std::vector<std::pair<Vec,Vec>> roads_;
+    std::shared_ptr<MacroNav> nav_; // static graph + bounded exact path memo
+    void build_macro_graph();
     void detail();
     void district(const Site&);
     void city_facilities();

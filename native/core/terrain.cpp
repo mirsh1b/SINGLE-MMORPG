@@ -76,6 +76,7 @@ Terrain::Terrain():grid_(W*H){
         }
     }
     detail();
+    build_macro_graph();
 }
 Tile Terrain::tile(int x,int y)const{
     return x>=0&&y>=0&&x<W&&y<H?Tile(grid_[y*W+x]):Tile::water;

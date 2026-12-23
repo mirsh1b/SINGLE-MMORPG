@@ -1,0 +1,16 @@
+Exact macro navigation, M037 native stress, seed52, 1000 ticks each, old world layout.
+Same M037 baseline and optimized full world, instrumented builds.
+NPC count      8        50       200
+baseline p95   0.653     6.666   33.560 ms
+cached p95     0.245     1.471    3.949 ms
+cached p99     1.746     1.947    6.842 ms
+cached max     3.262     2.575   55.636 ms
+cached mean    0.192     0.719    2.171 ms
+all tiers: identical shared, encounter, services, items, arena checkpoint bytes (15/15)
+200: 132 hits,174 casts,14 creature deaths,1 NPC death,67 NPC with actions,704 XP unchanged.
+200 actual total: 14.445s -> 2.171s; path CPU 12.666s -> 0.759s; RSS 7584 -> 9124 KiB.
+No changed route cost, tie-break, physics, or simulation frequency. Cache stores exact paths only.
+Graph reciprocal passages derived from actual fine walkability; connected components avoid impossible routes.
+Memo bounded at 8192 entries and 1,000,000 nodes (4MB node data); per-thread A* scratch uses generation stamps.
+50/200 pre-existing post-reload mismatch in old arena booking scheduler also present baseline; M2 separately fixed.
+Startup old layout 0.03 sec; 1000/1999 and newer village/economy integration are separate next gates.

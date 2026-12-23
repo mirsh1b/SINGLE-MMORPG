@@ -13,7 +13,10 @@ std::vector<uint8_t> Terrain::surfaces()const{
     return ground;
 }
 void Terrain::fine_put(int x,int y,Tile t){
-    if(x>=0&&y>=0&&x<FW&&y<FH)fine_[y*FW+x]=uint8_t(t);
+    if(x>=0&&y>=0&&x<FW&&y<FH){
+        auto& current=fine_[y*FW+x];
+        if(current!=uint8_t(t)){current=uint8_t(t);if(nav_)nav_.reset();}
+    }
 }
 bool Terrain::walkable(int x,int y)const{
     const auto t=fine(x,y);return t!=Tile::water&&t!=Tile::pine&&t!=Tile::boulder&&t!=Tile::house&&t!=Tile::walls&&t!=Tile::wild_solid&&t!=Tile::furniture;

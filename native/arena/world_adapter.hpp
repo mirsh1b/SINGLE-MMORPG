@@ -33,7 +33,7 @@ public:
     bool npc_lobby_busy(const World&,const Actor&)const;
     void prepare(World&);
     void after_battle(World&);
-    std::string checkpoint()const{return queue_.checkpoint();}
+    std::string checkpoint()const;
     bool restore(std::string_view,bool resume=false);
     bool migrate_legacy_clock(const World&);
     std::vector<ReturnOrder> returns()const{return queue_.pending_returns();}
