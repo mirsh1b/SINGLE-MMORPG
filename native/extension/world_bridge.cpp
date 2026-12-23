@@ -6,6 +6,7 @@
 #include <algorithm>
 namespace godot {
 void WorldBridge::_bind_methods(){
+    ClassDB::bind_method(D_METHOD("resident_traits","id"),&WorldBridge::resident_traits);
     ClassDB::bind_method(D_METHOD("character_slots"),&WorldBridge::character_slots);
     ClassDB::bind_method(D_METHOD("create_slot","slot","name","job"),&WorldBridge::create_slot);
     ClassDB::bind_method(D_METHOD("enter_slot","slot"),&WorldBridge::enter_slot);

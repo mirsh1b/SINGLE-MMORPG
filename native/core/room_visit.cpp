@@ -1,4 +1,5 @@
 #include "world.hpp"
+#include "../combat/personality.hpp"
 
 namespace mmo {
 bool World::visit_room(Actor& a) {
@@ -26,11 +27,14 @@ bool World::visit_room(Actor& a) {
     // Nearby residents choose whether to visit while they are available.
     if(a.target>=0||time_<a.next_plan||time_<a.next_room_visit||
        a.goods>=5||a.energy<15||a.hp<stats(a.job,a.level).hp/2)return false;
-    if(mix(seed_+a.id*729+uint32_t(time_/20))%4!=0)return false;
+    const auto traits=combat::ai::personality(seed_,a.id);
     for(const auto& room:terrain_.interiors()){
         if(room.type!=Facility::tavern)continue;
         Vec entry{room.door_x+.5,room.door_y+1.5};
         if(distance(a.pos,entry)>38||room.contains(a.pos.x,a.pos.y))continue;
+        int neighbours=0;for(const auto& other:people_)
+            if(other.id!=a.id&&distance(other.pos,a.pos)<16)++neighbours;
+        if(!combat::ai::prefers_tavern(traits,time_,100*a.energy/stats(a.job,a.level).energy,neighbours))return false;
         // Reserve a distinct reachable seat for each active visit; the
         // physical grid is authoritative, not the presentation chairs.
         int seat=-1;

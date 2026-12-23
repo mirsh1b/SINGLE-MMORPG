@@ -1,6 +1,7 @@
 #include "world.hpp"
 #include "birthplace.hpp"
 #include "../combat/classes.hpp"
+#include "../combat/personality.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -84,6 +85,9 @@ void World::interact(Actor&a,int i){
 }
 void World::think(Actor&a){
     auto st=stats(a.job,a.level);
+    const auto traits=combat::ai::personality(seed_,a.id);
+    const int sell_at=combat::ai::sell_threshold(traits);
+    const int energy_at=std::max(8,st.energy*combat::ai::recover_energy_percent(traits)/100);
     if(work_shift(a))return;
     if(visit_room(a))return;
     if(a.target>=0 && a.cursor<a.way.size()){
@@ -94,17 +98,18 @@ void World::think(Actor&a){
         interact(a,a.target);
         auto kind=sites()[a.target].kind;
         bool town=kind==SiteKind::town||kind==SiteKind::inn;
-        bool done=town?(a.goods==0&&a.energy>=st.energy&&a.hp>=st.hp):(a.goods>=5||a.energy<15);
+        bool done=town?(a.goods==0&&a.energy>=st.energy&&a.hp>=st.hp):(a.goods>=sell_at||a.energy<energy_at);
         if(!done && distance(a.pos,local(sites()[a.target].x,sites()[a.target].y))<1.7)return;
         a.target=-1;a.next_plan=time_+3+a.id%8;
     }
     if(time_<a.next_plan)return;
-    const bool town=a.goods>=5||a.energy<15||a.hp<st.hp/2;
+    const bool town=a.goods>=sell_at||a.energy<energy_at||a.hp*100<st.hp*combat::ai::retreat_hp_percent(traits);
     int best=-1;double score=1e9;
     for(size_t i=0;i<sites().size();++i){
         auto&s=sites()[i];bool is_town=s.kind==SiteKind::town||s.kind==SiteKind::inn;
         if(town!=is_town)continue;
         double d=distance(a.pos,local(s.x,s.y));
+        d+=combat::ai::peaceful_site_bias(traits,is_town,s.kind==SiteKind::quarry,s.kind==SiteKind::cavern,d);
         d+=double(mix(seed_+a.id*73+uint32_t(time_/80+i*47))%1000)/100.;
         if(d<score){score=d;best=int(i);}
     }

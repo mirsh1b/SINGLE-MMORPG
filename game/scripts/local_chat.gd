@@ -12,6 +12,7 @@ var expanded:=false
 var actors:=PackedFloat32Array()
 var sites:Array=[]
 var region:=""
+var trait_query:Callable
 func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
@@ -73,12 +74,23 @@ func submit(raw:String):
 			var i:int=entry[1]
 			names.append("%s (%d кл.)"%[display_name(int(actors[i])),roundi(entry[0])])
 		line("Рядом: "+", ".join(names))
+	elif text.to_lower().begins_with("/характер") and trait_query.is_valid():
+		var requested:=text.substr(9).strip_edges().to_lower()
+		var found:=false
+		for i in range(18,actors.size(),18):
+			var id:=int(actors[i]);var nick:=display_name(id)
+			if (requested.is_empty() and not nearby.is_empty() and i==int(nearby[0][1])) or requested==nick.to_lower():
+				var p:Dictionary=trait_query.call(id)
+				if not p.is_empty():
+					line("%s: смелость %d, осторожность %d, общительность %d, тяга к выгоде %d."%[nick,p.bravery,p.caution,p.sociability,p.greed]);found=true
+				break
+		if not found:line("Житель не найден. /характер Имя")
 	elif text.to_lower()=="/где":
 		line("Место: "+region.capitalize())
 	elif text.to_lower()=="/цель" and not nearby.is_empty():
 		line(_answer(nearby[0][1]))
 	elif text.begins_with("/"):
-		line("Команды: /кто, /где, /цель")
+		line("Команды: /кто, /где, /цель, /характер Имя")
 	else:
 		# A directly addressed nearby resident can share its current activity.
 		for entry in nearby:

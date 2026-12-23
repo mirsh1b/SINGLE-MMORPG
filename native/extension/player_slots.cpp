@@ -34,7 +34,7 @@ Dictionary WorldBridge::snapshot(){
         if(!roster_.capture(world_.player()))return {};
         pockets_[roster_.active]=world_.personal_wallet();
     }
-    Dictionary d;d["version"]=2;d["roster"]=str(mmo::characters::encode(roster_));
+    Dictionary d;d["version"]=2;d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
     d["world"]=str(world_.shared_checkpoint());
     if(!started_&&roster_.current()){
         // A newly created mage may have different caps from the unopened world's default warrior.
@@ -46,6 +46,7 @@ Dictionary WorldBridge::snapshot(){
 }
 bool WorldBridge::restore_snapshot(Dictionary d){
     if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.))return false;
+    if(d.has("traits_version")&&((d["traits_version"].get_type()!=Variant::INT&&d["traits_version"].get_type()!=Variant::FLOAT)||double(d["traits_version"])!=1.))return false;
     for(const char* k:{"roster","world","services"})if(!d.has(k)||d[k].get_type()!=Variant::STRING)return false;
     if(!d.has("wallets")||d["wallets"].get_type()!=Variant::ARRAY)return false;
     Array wa=d["wallets"];if(wa.size()!=5)return false;

@@ -34,6 +34,7 @@ public:
     bool technique(Actor&);
     bool player_technique(){return technique(people_[0]);}
     double speed(const Actor&)const;
+    uint32_t seed()const{return seed_;}
     uint64_t tick_count()const{return time_;}
     const Terrain& terrain()const{return terrain_;}
     const std::vector<Actor>& people()const{return people_;}

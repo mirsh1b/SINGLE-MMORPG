@@ -21,6 +21,7 @@ class WorldBridge : public RefCounted {
 protected:
     static void _bind_methods();
 public:
+    Dictionary resident_traits(int id)const;
     Array character_slots()const;
     bool create_slot(int slot,String name,int job);
     bool enter_slot(int slot);
