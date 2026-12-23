@@ -11,13 +11,17 @@ Array WorldBridge::character_slots()const{
 }
 bool WorldBridge::create_slot(int slot,String name,int job){
     if(started_||job<0||job>2)return false;
-    return roster_.create(slot,bytes(name),mmo::Job(job));
+    auto next=roster_;if(!next.create(slot,bytes(name),mmo::Job(job)))return false;
+    auto id=mmo::items::profile(slot);
+    if(!world_.gear().create_owner(id,job))return false;
+    auto bonus=world_.gear().equipment_stats(id);
+    next.slots[slot].gear_hp=bonus.hp;next.slots[slot].gear_mp=bonus.mp;roster_=std::move(next);return true;
 }
 bool WorldBridge::enter_slot(int slot){
     if(started_||slot<0||slot>=5||!roster_.slots[slot].occupied)return false;
     auto next=roster_;if(!next.select(slot))return false;
-    auto a=world_.player();a.pos=start_pos_;a.visiting_room=false;a.room_seat=-1;a.leave_room_at=0;a.next_room_visit=0;
-    if(!next.restore(a,world_.terrain())||!world_.load_personal_wallet(pockets_[slot]))return false;
+    auto a=world_.player();a.equipment=world_.gear().equipment_stats(mmo::items::profile(slot));a.pos=start_pos_;a.visiting_room=false;a.room_seat=-1;a.leave_room_at=0;a.next_room_visit=0;
+    if(!next.restore(a,world_.terrain())||!world_.load_personal_wallet(pockets_[slot])||!world_.use_profile(slot,a.job))return false;
     world_.player()=a;roster_=std::move(next);started_=true;accumulated_=0;pending_action_=false;return true;
 }
 bool WorldBridge::leave_slot(){
@@ -34,24 +38,36 @@ Dictionary WorldBridge::snapshot(){
         if(!roster_.capture(world_.player()))return {};
         pockets_[roster_.active]=world_.personal_wallet();
     }
-    Dictionary d;d["version"]=2;d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
+    Dictionary d;d["version"]=3;d["items"]=str(mmo::items::encode(world_.gear()));d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
     d["world"]=str(world_.shared_checkpoint());
     if(!started_&&roster_.current()){
         // A newly created mage may have different caps from the unopened world's default warrior.
         // Project the selected profile into the idle save without changing the live world.
-        auto idle=world_;if(!roster_.restore(idle.player(),idle.terrain())||!idle.load_personal_wallet(pockets_[roster_.active]))return {};
+        auto idle=world_;if(!idle.use_profile(roster_.active,roster_.current()->job)||!roster_.restore(idle.player(),idle.terrain())||!idle.load_personal_wallet(pockets_[roster_.active]))return {};
         d["services"]=str(idle.service_checkpoint());
     }else d["services"]=str(world_.service_checkpoint());
     Array wallets;for(const auto& w:pockets_)wallets.append(str(w));d["wallets"]=wallets;return d;
 }
 bool WorldBridge::restore_snapshot(Dictionary d){
-    if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.))return false;
+    if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.&&double(d["version"])!=3.))return false;
     if(d.has("traits_version")&&((d["traits_version"].get_type()!=Variant::INT&&d["traits_version"].get_type()!=Variant::FLOAT)||double(d["traits_version"])!=1.))return false;
     for(const char* k:{"roster","world","services"})if(!d.has(k)||d[k].get_type()!=Variant::STRING)return false;
     if(!d.has("wallets")||d["wallets"].get_type()!=Variant::ARRAY)return false;
     Array wa=d["wallets"];if(wa.size()!=5)return false;
     auto roster=mmo::characters::Roster{};if(!mmo::characters::decode(bytes(d["roster"]),roster))return false;
     mmo::World next(mmo::World::active_population);auto baseline=next.player().pos;
+    bool modern=double(d["version"])>=3.;
+    if(modern&&(!d.has("items")||d["items"].get_type()!=Variant::STRING||!next.restore_items(bytes(d["items"]))))return false;
+    for(int i=0;i<5;i++){
+        const auto id=mmo::items::profile(i);const auto* inv=next.gear().inventory(id);auto& sl=roster.slots[i];
+        if(!sl.occupied){if(inv)return false;continue;}
+        if(!modern&&!inv){if(!next.gear().create_owner(id,int(sl.job)))return false;inv=next.gear().inventory(id);}
+        if(!inv||inv->job!=int(sl.job))return false;
+        auto bonus=next.gear().equipment_stats(id);
+        if(modern&&(sl.gear_hp!=bonus.hp||sl.gear_mp!=bonus.mp))return false;
+        sl.gear_hp=bonus.hp;sl.gear_mp=bonus.mp;
+    }
+    if(roster.current()&&!next.use_profile(roster.active,roster.current()->job))return false;
     if(!next.restore_shared(bytes(d["world"]),double(d["version"])==1.))return false;
     if(roster.current()&&!roster.restore(next.player(),next.terrain()))return false;
     std::array<std::string,5> personal;

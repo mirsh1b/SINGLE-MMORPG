@@ -78,7 +78,7 @@ Code Ledger::apply(Actor&a,Actor*staff,Account&v,const Request&r,uint64_t tick){
     if(r.action==Action::consume_food){
         if(r.station||r.amount!=1)return Code::invalid_amount;
         if(!v.food)return Code::insufficient_stock;
-        const auto cap=stats(a.job,a.level);
+        const auto cap=stats(a);
         if(a.hp>=cap.hp&&a.energy>=cap.energy)return Code::full;
         --v.food;
         a.hp=restore(a.hp,cap.hp,15,1);a.energy=restore(a.energy,cap.energy,20,1);
@@ -162,7 +162,7 @@ bool Ledger::advance_rest(Actor&a,uint64_t tick){
     const uint64_t pulses=(tick-v.last_rest_tick)/10;
     if(pulses){
         v.last_rest_tick+=pulses*10;
-        auto cap=stats(a.job,a.level);
+        auto cap=stats(a);
         a.hp=restore(a.hp,cap.hp,2,pulses);
         a.energy=restore(a.energy,cap.energy,3,pulses);
     }

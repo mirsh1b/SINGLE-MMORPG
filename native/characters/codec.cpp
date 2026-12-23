@@ -27,14 +27,14 @@ public:
 std::string encode(const Roster&r){
     if(!valid(r))return {};
     std::ostringstream s;s.imbue(std::locale::classic());
-    s<<"SINGLE_ROSTER 1\nACTIVE "<<r.active<<"\n";
+    s<<"SINGLE_ROSTER 2\nACTIVE "<<r.active<<"\n";
     s<<std::setprecision(std::numeric_limits<double>::max_digits10);
     for(size_t i=0;i<slot_count;++i){
         const auto&a=r.slots[i];
         s<<"SLOT "<<i<<' '<<int(a.occupied);
         if(a.occupied){
             s<<' '<<std::quoted(a.name)<<' '<<int(a.job)<<' '<<a.level<<' '<<a.xp<<' '<<a.gold<<' '
-             <<a.hp<<' '<<a.energy<<' '<<a.goods<<' '<<int(bool(a.pos));
+             <<a.hp<<' '<<a.energy<<' '<<a.goods<<' '<<a.gear_hp<<' '<<a.gear_mp<<' '<<int(bool(a.pos));
             if(a.pos)s<<' '<<a.pos->x<<' '<<a.pos->y;
         }
         s<<'\n';
@@ -45,7 +45,7 @@ bool decode(std::string_view blob,Roster&out){
     if(blob.empty()){out=Roster{};return true;}
     if(blob.size()>8192)return false;
     Reader r(blob);Roster next;int version=0;
-    if(!r.word("SINGLE_ROSTER")||!r.integer(version)||version!=1||
+    if(!r.word("SINGLE_ROSTER")||!r.integer(version)||(version!=1&&version!=2)||
        !r.word("ACTIVE")||!r.integer(next.active))return false;
     std::array<bool,slot_count> seen{};
     for(size_t i=0;i<slot_count;++i){
@@ -57,7 +57,7 @@ bool decode(std::string_view blob,Roster&out){
             int job=0,position=0;
             if(!r.name(a.name)||!r.integer(job)||job<0||job>2||!r.integer(a.level)||
                !r.integer(a.xp)||!r.integer(a.gold)||!r.integer(a.hp)||!r.integer(a.energy)||
-               !r.integer(a.goods)||!r.integer(position)||(position!=0&&position!=1))return false;
+               !r.integer(a.goods)||(version==2&&(!r.integer(a.gear_hp)||!r.integer(a.gear_mp)))||!r.integer(position)||(position!=0&&position!=1))return false;
             a.job=Job(job);
             if(position){
                 Vec p;if(!r.real(p.x)||!r.real(p.y))return false;a.pos=p;

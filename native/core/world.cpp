@@ -18,9 +18,10 @@ World::World(int npcs,uint32_t seed):wildlife_(terrain_,seed),seed_(seed){
     npcs=std::clamp(npcs,0,1999);people_.reserve(npcs+1);
     for(int i=0;i<=npcs;++i){
         Actor a;a.id=i+1;a.job=Job(i%3);
-        a.pos=birthplace(terrain_,people_,i,seed);auto s=stats(a.job,a.level);a.hp=s.hp;a.energy=s.energy;
+        a.pos=birthplace(terrain_,people_,i,seed);auto s=stats(a);a.hp=s.hp;a.energy=s.energy;
         a.next_plan=uint64_t(i%37);people_.push_back(std::move(a));
     }
+    for(size_t i=1;i<people_.size();i++){auto& a=people_[i];gear_.create_owner(items::npc(a.id),int(a.job));sync_equipment(a);}
     start_services();
 }
 void World::select(Job j){
@@ -40,7 +41,7 @@ bool World::technique(Actor&a){
 }
 double World::speed(const Actor&a)const{
     constexpr double bonus[]={1.75,1.42,1.60};
-    return stats(a.job,a.level).speed*(time_<a.swift_until?bonus[int(a.job)]:1.);
+    return stats(a).speed*(time_<a.swift_until?bonus[int(a.job)]:1.);
 }
 void World::move(Actor&a,Vec d){
     const double length=distance(d,{});if(length>1)d=d*(1/length);
@@ -61,8 +62,8 @@ int World::near_site(Vec p,double radius)const{
 }
 void World::grant_xp(Actor&a,int xp){
     auto result=combat::add_experience(a.level,a.xp,xp);if(!result.valid)return;
-    const auto before=stats(a.job,a.level);a.level=result.level;a.xp=result.xp;
-    const auto after=stats(a.job,a.level);
+    const auto before=stats(a);a.level=result.level;a.xp=result.xp;
+    const auto after=stats(a);
     a.hp=std::min(after.hp,a.hp+after.hp-before.hp);
     a.energy=std::min(after.energy,a.energy+after.energy-before.energy);
 }
@@ -71,7 +72,7 @@ void World::interact(Actor&a,int i){
     const auto&s=sites()[i];
     if(distance(a.pos,local(s.x,s.y))>1.7)return;
     a.next_action=time_+20;
-    auto st=stats(a.job,a.level);
+    auto st=stats(a);
     if(s.kind==SiteKind::town||s.kind==SiteKind::inn){
         if(a.goods){a.gold+=a.goods*int(price());a.goods=0;a.intent=Intent::sell;++a.actions;}
         else if(a.energy<st.energy||a.hp<st.hp){a.energy=std::min(st.energy,a.energy+18);a.hp=std::min(st.hp,a.hp+12);a.intent=Intent::recover;++a.actions;}
@@ -84,7 +85,7 @@ void World::interact(Actor&a,int i){
     }
 }
 void World::think(Actor&a){
-    auto st=stats(a.job,a.level);
+    auto st=stats(a);
     const auto traits=combat::ai::personality(seed_,a.id);
     const int sell_at=combat::ai::sell_threshold(traits);
     const int energy_at=std::max(8,st.energy*combat::ai::recover_energy_percent(traits)/100);

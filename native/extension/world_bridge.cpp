@@ -6,6 +6,8 @@
 #include <algorithm>
 namespace godot {
 void WorldBridge::_bind_methods(){
+    ClassDB::bind_method(D_METHOD("inventory_state"),&WorldBridge::inventory_state);
+    ClassDB::bind_method(D_METHOD("inventory_action","action","payload"),&WorldBridge::inventory_action);
     ClassDB::bind_method(D_METHOD("resident_traits","id"),&WorldBridge::resident_traits);
     ClassDB::bind_method(D_METHOD("character_slots"),&WorldBridge::character_slots);
     ClassDB::bind_method(D_METHOD("create_slot","slot","name","job"),&WorldBridge::create_slot);
@@ -67,7 +69,7 @@ PackedFloat32Array WorldBridge::actors()const {
     constexpr int stride=18;const auto& a=world_.people();
     PackedFloat32Array out;out.resize(a.size()*stride);float *p=out.ptrw();
     for(const auto&x:a){
-        const auto st=mmo::stats(x.job,x.level);
+        const auto st=mmo::stats(x);
         const float row[stride]={float(x.id),float(int(x.job)),float(x.pos.x),float(x.pos.y),float(x.direction),
             float(mmo::distance(x.velocity,{})),float(x.level),float(x.hp),float(st.hp),float(x.energy),float(st.energy),
             float(x.xp),float(mmo::combat::xp_to_next(x.level)),float(x.gold),float(x.goods),float(int(x.intent)),float(x.actions),float(x.target)};

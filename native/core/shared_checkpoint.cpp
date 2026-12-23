@@ -71,6 +71,7 @@ bool schedule(const Actor&a){
 }
 bool read_actor(Reader&r,const Terrain&t,const Actor&identity,Actor& a,size_t&points,size_t&checks,
                 const std::vector<StaffStation>& stations){
+    a.equipment=identity.equipment;
     int job=0,intent=0;size_t count=0;
     if(!r.word("NPC")||!r.number(a.id)||a.id!=identity.id||!r.number(job)||job<0||job>int(Job::mage)||
        !r.vec(a.pos)||!physical(t,a.pos)||!r.vec(a.velocity)||distance(a.velocity,{})>20.0||
@@ -90,7 +91,7 @@ bool read_actor(Reader&r,const Terrain&t,const Actor&identity,Actor& a,size_t&po
         return false;
     if(a.level==100)a.xp=0; // normalize accepted legacy capped profiles
     a.job=Job(job);a.intent=Intent(intent);
-    auto limits=stats(a.job,a.level);
+    auto limits=stats(a);
     if(a.hp<0||a.hp>limits.hp||a.energy<0||a.energy>limits.energy)return false;
     if(a.visiting_room){
         const auto& rooms=t.interiors();

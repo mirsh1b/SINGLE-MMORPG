@@ -54,7 +54,7 @@ bool valid_slot(const Slot&s){
         s.xp<0||(s.level==100?s.xp>=6000:s.xp>=combat::xp_to_next(s.level))||s.gold<0||s.goods<0||s.goods>12||
         (s.pos&&!position_ok(*s.pos)))return false;
     auto cap=stats(s.job,s.level);
-    return s.hp>=0&&s.hp<=cap.hp&&s.energy>=0&&s.energy<=cap.energy;
+    return s.gear_hp>=0&&s.gear_hp<=1500&&s.gear_mp>=0&&s.gear_mp<=1500&&s.hp>=0&&s.hp<=cap.hp+s.gear_hp&&s.energy>=0&&s.energy<=cap.energy+s.gear_mp;
 }
 bool valid(const Roster&r){
     std::set<std::string> names;
@@ -83,6 +83,7 @@ const Slot* Roster::current()const{
 bool Roster::capture(const Actor&a){
     if(a.id!=1||!current())return false;
     Slot next=*current();
+    next.gear_hp=a.equipment.hp;next.gear_mp=a.equipment.mp;
     next.job=a.job;next.level=a.level;next.xp=a.xp;next.gold=a.gold;next.hp=a.hp;
     next.energy=a.energy;next.goods=a.goods;next.pos=a.pos;
     if(!valid_slot(next))return false;

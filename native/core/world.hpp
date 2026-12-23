@@ -1,5 +1,6 @@
 #pragma once
 #include "terrain.hpp"
+#include "../items/ledger.hpp"
 #include "staff_schedule.hpp"
 #include "../services/ledger.hpp"
 #include "../creatures/authoring.hpp"
@@ -11,6 +12,7 @@ enum class Intent:int { idle, travel, gather, sell, recover, train };
 struct Stats {int hp,energy,damage;double speed,reach;};
 Stats stats(Job j,int level);
 struct Actor {
+    items::Bonuses equipment{};
     uint32_t id{}; Job job{}; Vec pos{},velocity{}; int direction=0;
     int level=1,xp=0,hp=0,energy=0,gold=10,goods=0,actions=0;
     Intent intent=Intent::idle;
@@ -21,6 +23,7 @@ struct Actor {
     int target=-1; size_t cursor=0;
     std::vector<Vec> way;
 };
+Stats stats(const Actor&);
 struct Command {Vec direction{};bool interact=false;};
 class World {
 public:
@@ -52,12 +55,21 @@ public:
     std::string personal_wallet()const;
     bool load_personal_wallet(std::string_view);
     Actor& player(){return people_[0];}
+    int slot_id()const{return slot_+1;}
+    bool use_profile(int slot,Job job);
+    items::OwnerId owner(const Actor&a)const{return a.id==1?items::profile(slot_):items::npc(a.id);}
+    const items::Ledger& gear()const{return gear_;}
+    items::Ledger& gear(){return gear_;}
+    bool restore_items(std::string_view blob);
+    void sync_equipment(Actor&);
+    items::Result item_request(Actor&,const items::Request&,bool in_combat=false);
     double price()const{return 3;}
 private:
     Terrain terrain_;
     creatures::Population wildlife_;
     std::vector<Actor> people_;
     services::Ledger ledger_;
+    items::Ledger gear_;int slot_=0;
     void start_services();
     services::Result service(Actor&,uint32_t,services::Action,int,uint64_t);
     Command command_;

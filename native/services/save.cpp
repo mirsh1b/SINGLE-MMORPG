@@ -30,7 +30,7 @@ public:
 struct Wallet {size_t index;int gold,hp,energy;};
 constexpr size_t max_actors=2000,max_stations=4096,max_bytes=2*1024*1024;
 bool valid_actor(const Actor&a,int gold,int hp,int energy){
-    auto s=stats(a.job,a.level);
+    auto s=stats(a);
     return a.id&&gold>=0&&hp>=0&&hp<=s.hp&&energy>=0&&energy<=s.energy;
 }
 }

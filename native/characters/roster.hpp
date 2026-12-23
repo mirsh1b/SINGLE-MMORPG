@@ -12,6 +12,7 @@ struct Slot {
     std::string name;
     Job job=Job::warrior;
     int level=1,xp=0,gold=10,hp=120,energy=60,goods=0;
+    int gear_hp=0,gear_mp=0;
     std::optional<Vec> pos;
 };
 bool valid_name(std::string_view);

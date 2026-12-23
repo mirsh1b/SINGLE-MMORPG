@@ -45,7 +45,7 @@ int main(){
     }
     assert(fresh.select(2));
     assert(fresh.restore(player,w.terrain())&&player.level==2&&player.xp==19&&player.energy==21&&player.hp==64);
-    bad_blob(fresh,replace(save,"SINGLE_ROSTER 1","SINGLE_ROSTER 5"));
+    bad_blob(fresh,replace(save,"SINGLE_ROSTER 2","SINGLE_ROSTER 5"));
     bad_blob(fresh,replace(save,"ACTIVE 2","ACTIVE 5"));
     bad_blob(fresh,replace(save,"SLOT 4","SLOT 3"));
     bad_blob(fresh,replace(save,"\"Ёжик\"","\"ArIn\""));

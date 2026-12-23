@@ -1,0 +1,33 @@
+{
+  "cell": [
+    32,
+    32
+  ],
+  "columns": 6,
+  "icons": [
+    "iron_sword",
+    "shield",
+    "helmet",
+    "body",
+    "legs",
+    "boots",
+    "amulet",
+    "bow",
+    "staff",
+    "health_potion",
+    "mana_potion",
+    "herb",
+    "ore",
+    "wood",
+    "gem",
+    "scroll",
+    "coin_pouch",
+    "leather",
+    "cloth",
+    "ring",
+    "rare_sword",
+    "rare_shield",
+    "master_staff",
+    "book"
+  ]
+}

@@ -21,6 +21,8 @@ class WorldBridge : public RefCounted {
 protected:
     static void _bind_methods();
 public:
+    Dictionary inventory_state()const;
+    int inventory_action(String action,Dictionary data);
     Dictionary resident_traits(int id)const;
     Array character_slots()const;
     bool create_slot(int slot,String name,int job);

@@ -2,6 +2,7 @@ extends Node2D
 const RoomNames=preload("res://scripts/room_names.gd")
 const WorldView = preload("res://scripts/world_view.gd")
 const GameHud = preload("res://scripts/hud.gd")
+var inventory:=preload("res://scripts/inventory/inventory_panel.gd").new()
 var services:=preload("res://scripts/service_panel.gd").new()
 var expedition:=preload("res://scripts/expedition_flow.gd").new()
 var save_folder_override:=""
@@ -42,6 +43,7 @@ func _ready() -> void:
 	hud.path_chosen.connect(_map_travel)
 	hud.action_chosen.connect(_action)
 	hud.lod_chosen.connect(_toggle_lod)
+	hud.ui.add_child(inventory);inventory.hide();inventory.closed.connect(inventory.hide);inventory.action_requested.connect(_inventory_action)
 	hud.ui.add_child(services)
 	services.command.connect(_service_command)
 	expedition.setup(self,save_folder_override)
@@ -69,7 +71,18 @@ func _action(which:int) -> void:
 		else:hud.line("Приём пока недоступен.")
 	if which==1:_use_context()
 
+func _inventory_action(action:String,payload:Dictionary)->void:
+	var code:=sim.inventory_action(action,payload)
+	inventory.apply_snapshot(sim.inventory_state())
+	if code==0:expedition.save_now()
+	else:inventory.show_error({2:"Предмет уже изменился.",6:"Нет свободного места.",7:"Не подходит этому классу.",9:"Нельзя менять снаряжение в бою."}.get(code,"Сейчас действие недоступно."))
+
 func _unhandled_input(event:InputEvent) -> void:
+	if active and not services.visible and not hud.wants_map() and not hud.chat.expanded and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_I:
+		if inventory.visible:inventory.hide()
+		else:inventory.setup(sim.inventory_state());inventory.show()
+		get_viewport().set_input_as_handled();return
+	if inventory.visible:return
 	if not active or services.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -97,7 +110,7 @@ func _process(delta:float) -> void:
 	expedition.advance(delta)
 	if active:
 		var d:=Vector2.ZERO
-		if not hud.wants_map() and not hud.chat.expanded and not services.visible:
+		if not hud.wants_map() and not hud.chat.expanded and not services.visible and not inventory.visible:
 			d.x=float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 			d.y=float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 		sim.advance(delta,d.normalized() if d.length()>1 else d,interact)
