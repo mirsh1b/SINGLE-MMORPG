@@ -67,10 +67,20 @@ int main(){
     assert(l.valid());
     const auto checkpoint=encode(l);Ledger loaded;
     assert(decode(checkpoint,loaded)&&encode(loaded)==checkpoint);
+    // Migrate I001 v1 rows (no escrow field).
+    std::string legacy=replace(checkpoint,"SINGLE_ITEMS 3","SINGLE_ITEMS 1");
+    size_t i=legacy.find('\n',legacy.find("ITEMS ",legacy.find("OWNERS ")))+1;
+    while(legacy.compare(i,3,"END")!=0){
+        size_t end=legacy.find('\n',i);assert(end!=std::string::npos);
+        size_t field=legacy.rfind(' ',end);assert(field>=i);
+        legacy.erase(field,end-field);i=field+1;
+    }
+    assert(decode(legacy,loaded)&&encode(loaded)==checkpoint);
+    assert(decode(replace(checkpoint,"SINGLE_ITEMS 3","SINGLE_ITEMS 2"),loaded)&&encode(loaded)==checkpoint);
     assert(loaded.item(item_c)->owner==b&&loaded.inventory(c)->bag[0]==0);
     auto receipt=l.inventory(a)->last;
     assert(loaded.request(a,0,25,receipt).replay);
-    bad_blob(loaded,replace(checkpoint,"SINGLE_ITEMS 1","SINGLE_ITEMS 7"));
+    bad_blob(loaded,replace(checkpoint,"SINGLE_ITEMS 3","SINGLE_ITEMS 7"));
     bad_blob(loaded,checkpoint+"TRAILER");
     bad_blob(loaded,checkpoint.substr(0,checkpoint.size()-4));
     bad_blob(loaded,replace(checkpoint,"NEXT ","NEXT -"));

@@ -90,3 +90,5 @@ I003: compatibility bridge moves existing numeric food/goods into canonical owne
 M030: connected the legacy pantry bridge to the live inn, inventory and player profiles. Actual v1 saved hero in slot 4 retained the same 6 gold and two identifiable food portions after migration and re-entry; real purchases change merchant stock, wallet and item quantity atomically. Full bag does not debit funds. Five-slot/fresh process and login isolation rechecked.
 
 M031 | Independent battle AI and arena queue. 1000 seeded AI fights repeated exactly: 892 victories, 104 escaped, 4 mobs leashed; no duplicate deaths/timeouts. Arena Elo/returns/checkpoint tested independently. UI/full World encounter gate remains outstanding.
+
+M032 | Item authority: escrowed fixed-price offers, partial purchases, conserved wallets, no double claim. Sixty real, revision-checked item-bank places per profile/NPC. Core only; bank/market UI and physical operations follow. All five item/compat/loot/market/bank suites passed.

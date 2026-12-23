@@ -15,8 +15,8 @@ enum class Family:uint8_t { sword=1,bow,staff,shield,head,body,legs,boots,amulet
 enum class EquipSlot:int { main_hand,off_hand,head,body,legs,boots,accessory,none=-1 };
 enum class Quality:uint8_t { common,fine,rare,master };
 enum class AffixKind:uint8_t { none,damage,armor,hp,mp,crit_bp,speed_bp };
-enum class Location:uint8_t { bag,equipped };
-constexpr size_t bag_size=30,equip_size=7;
+enum class Location:uint8_t { bag,equipped,escrow,bank };
+constexpr size_t bag_size=30,equip_size=7,bank_size=60;
 struct Bonuses {
     int damage=0,armor=0,hp=0,mp=0,crit_bp=0,speed_bp=0;
     Bonuses& operator+=(const Bonuses&);
@@ -41,6 +41,7 @@ struct Item {
     OwnerId owner=0;
     Location location=Location::bag;
     int slot=-1;
+    uint64_t escrow_listing=0;
 };
 const std::vector<Definition>& catalog();
 const Definition* definition(DefinitionId);

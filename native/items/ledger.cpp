@@ -7,6 +7,7 @@ namespace {
 constexpr ItemId max_id=uint64_t(std::numeric_limits<int64_t>::max())-1;
 bool in_bag(int index){return index>=0&&index<int(bag_size);}
 bool in_equip(int index){return index>=0&&index<int(equip_size);}
+bool in_bank(int index){return index>=0&&index<int(bank_size);}
 int free_slot(const Inventory&i,int skip=-1){
     for(size_t k=0;k<bag_size;++k)if(int(k)!=skip&&!i.bag[k])return int(k);
     return -1;
@@ -24,8 +25,8 @@ const Item* Ledger::item(ItemId id)const{
 }
 void Ledger::place(ItemId id,OwnerId owner,Location loc,int slot){
     auto&i=owners_.at(owner);auto&v=items_.at(id);
-    v.owner=owner;v.location=loc;v.slot=slot;
-    if(loc==Location::bag)i.bag[size_t(slot)]=id;else i.equipped[size_t(slot)]=id;
+    v.owner=owner;v.location=loc;v.slot=slot;v.escrow_listing=0;
+    if(loc==Location::bag)i.bag[size_t(slot)]=id;else if(loc==Location::bank)i.bank[size_t(slot)]=id;else i.equipped[size_t(slot)]=id;
 }
 ItemId Ledger::issue(OwnerId owner,DefinitionId def,Quality q,int qty,bool starter,
                      std::array<Affix,2> affixes,Location loc,int slot){
@@ -34,6 +35,7 @@ ItemId Ledger::issue(OwnerId owner,DefinitionId def,Quality q,int qty,bool start
     auto&inv=it->second;
     if(loc==Location::bag){if(!in_bag(slot)||inv.bag[size_t(slot)])return 0;}
     else if(loc==Location::equipped){if(!in_equip(slot)||inv.equipped[size_t(slot)])return 0;}
+    else if(loc==Location::bank){if(!in_bank(slot)||inv.bank[size_t(slot)])return 0;}
     else return 0;
     Item v{next_id_,def,q,qty,starter,affixes,owner,loc,slot};
     if(!valid_item(v))return 0;
@@ -132,21 +134,21 @@ bool Ledger::transfer(OwnerId from,OwnerId to,ItemId id,int qty){
     }
     ++f->second.revision;++t->second.revision;return true;
 }
-Result Ledger::request(OwnerId owner,int job,int level,const Request&r,bool battle,bool use_allowed){
+Result Ledger::request(OwnerId owner,int job,int level,const Request&r,bool battle,bool use_allowed,bool bank_allowed){
     auto it=owners_.find(owner);
     if(it==owners_.end()||job!=it->second.job||level<1)return {Code::invalid_owner};
     auto&inv=it->second;
     if(r.serial&&r.serial==inv.last.serial)
         return same(r,inv.last)?Result{inv.last_code,true,inv.revision,inv.last_consumed}:Result{Code::stale,false,inv.revision};
-    if(!r.serial||r.serial!=next_serial(owner)||r.expected_revision!=inv.revision||int(r.action)>int(Action::use))
+    if(!r.serial||r.serial!=next_serial(owner)||r.expected_revision!=inv.revision||int(r.action)>int(Action::bank_withdraw))
         return {Code::stale,false,inv.revision};
     if(inv.revision==UINT64_MAX)return {Code::overflow,false,inv.revision};
-    auto out=apply(owner,inv,job,level,r,battle,use_allowed);
+    auto out=apply(owner,inv,job,level,r,battle,use_allowed,bank_allowed);
     if(out)++inv.revision;
     inv.last=r;inv.last_code=out.code;inv.last_consumed=out.consumed;out.revision=inv.revision;
     return out;
 }
-Result Ledger::apply(OwnerId owner,Inventory&inv,int job,int level,const Request&r,bool battle,bool use_allowed){
+Result Ledger::apply(OwnerId owner,Inventory&inv,int job,int level,const Request&r,bool battle,bool use_allowed,bool bank_allowed){
     auto it=items_.find(r.item);
     if(it==items_.end()||it->second.owner!=owner)return {Code::invalid_item};
     auto&v=it->second;auto*d=definition(v.definition);
@@ -154,6 +156,8 @@ Result Ledger::apply(OwnerId owner,Inventory&inv,int job,int level,const Request
     if(v.location==Location::bag){if(!in_bag(r.from)||v.slot!=r.from||inv.bag[size_t(r.from)]!=v.id)return {Code::invalid_slot};}
     else if(v.location==Location::equipped){
         if(!in_equip(r.from)||v.slot!=r.from||inv.equipped[size_t(r.from)]!=v.id)return {Code::invalid_slot};
+    }else if(v.location==Location::bank){
+        if(!in_bank(r.from)||v.slot!=r.from||inv.bank[size_t(r.from)]!=v.id)return {Code::invalid_slot};
     }else return {Code::invalid_slot};
     switch(r.action){
         case Action::move:{
@@ -208,6 +212,9 @@ Result Ledger::apply(OwnerId owner,Inventory&inv,int job,int level,const Request
             if(second>=0){inv.equipped[size_t(EquipSlot::off_hand)]=0;place(off,owner,Location::bag,second);}
             place(v.id,owner,Location::bag,r.to);return {Code::ok};
         }
+        case Action::bank_deposit:case Action::bank_withdraw:
+            if(battle)return {Code::in_combat};
+            return bank_move(owner,inv,r,bank_allowed);
         case Action::use:{
             if(v.location!=Location::bag||!food_family(d->family)||r.qty!=1||!use_allowed)return {Code::unavailable};
             if(!class_ok(*d,job,level))return {Code::incompatible};
@@ -232,11 +239,20 @@ bool Ledger::valid()const{
             auto*d=definition(v->definition);
             if(!d||d->slot!=EquipSlot(i)||(d->required_class>=0&&d->required_class!=inv.job))return false;
         }
+        for(size_t i=0;i<bank_size;++i)if(auto id=inv.bank[i]){
+            auto*v=item(id);if(!v||v->owner!=owner||v->location!=Location::bank||v->slot!=int(i)||!seen.insert(id).second)return false;
+        }
         const auto main=inv.equipped[size_t(EquipSlot::main_hand)];
         if(inv.equipped[size_t(EquipSlot::off_hand)]&&(!main||definition(items_.at(main).definition)->two_handed))return false;
     }
+    std::map<OwnerId,int> escrow_counts;
+    for(const auto&[listing,id]:escrow_){
+        auto*v=item(id);
+        if(!listing||!v||!inventory(v->owner)||v->location!=Location::escrow||v->slot!=-1||
+           v->starter||v->escrow_listing!=listing||!seen.insert(id).second||++escrow_counts[v->owner]>20)return false;
+    }
     if(seen.size()!=items_.size())return false;
-    for(const auto&[id,v]:items_)if(!id||id>=next_id_||id!=v.id||!valid_item(v))return false;
+    for(const auto&[id,v]:items_)if(!id||id>=next_id_||id!=v.id||!valid_item(v)||(v.location!=Location::escrow&&v.escrow_listing))return false;
     return true;
 }
 }

@@ -14,8 +14,8 @@ Dictionary numbers(Bonuses b){
     if(b.speed_bp)d["speed_bp"]=b.speed_bp;return d;
 }
 String icon(Family f){
-    const char* names[]={"","iron_sword","bow","staff","shield","helmet","body","legs","boots","amulet","herb","health_potion","mana_potion","ore","wood","leather","cloth","herb","gem"};
-    return names[int(f)];
+    const char* names[]={"","iron_sword","bow","staff","shield","helmet","body","legs","boots","amulet","herb","health_potion","mana_potion","ore","wood","leather","cloth","herb","gem","ore"};
+    const auto i=unsigned(f);return i<sizeof(names)/sizeof(*names)?names[i]:"ore";
 }
 Variant entry(const Ledger& l,ItemId id){
     auto*i=l.item(id);if(!i)return Variant();auto*d=definition(i->definition);if(!d)return Variant();
