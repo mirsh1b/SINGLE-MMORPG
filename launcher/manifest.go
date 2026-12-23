@@ -75,6 +75,11 @@ func safePath(p string) bool {
 	if p == "" || len(p) > 240 || strings.ContainsAny(p, "\\:\x00\r\n") || p != path.Clean(p) || strings.HasPrefix(p, "/") {
 		return false
 	}
+	for _, ch := range p {
+		if ch < 32 || ch == 127 {
+			return false
+		}
+	}
 	for _, seg := range strings.Split(p, "/") {
 		if seg == "." || seg == ".." || strings.HasSuffix(seg, ".") || strings.HasSuffix(seg, " ") || strings.TrimSpace(seg) != seg || strings.ContainsAny(seg, "*?\"<>|") {
 			return false
