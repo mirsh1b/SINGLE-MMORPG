@@ -156,7 +156,7 @@ func _rebuild_cells()->void:
 	for i in A.GEAR.size():
 		var key:String=A.GEAR[i]
 		var item:=_entry(equip.get(key,null))
-		_slot(body,positions[i],"equipment",-1,key,item,short[i])
+		_slot(body,positions[i],"equipment",-1,key,item,"")
 		S.label(body,Rect2(positions[i]+Vector2(-7,61),Vector2(75,14)),short[i],10,S.SOFT,HORIZONTAL_ALIGNMENT_CENTER)
 	var stats:Dictionary=model.get("characterStats",{})
 	var summary:=""

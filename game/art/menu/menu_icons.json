@@ -1,0 +1,14 @@
+{
+  "cell": [
+    32,
+    32
+  ],
+  "keys": [
+    "character",
+    "inventory",
+    "guild",
+    "leaderboard",
+    "map",
+    "arena"
+  ]
+}
