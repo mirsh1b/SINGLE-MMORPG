@@ -7,6 +7,7 @@ const stages={check:'Проверяем релизы',download:'Загрузка
 function render(s) {
  state=s; text('status',s.status);text('detail',s.detail);
  const connected=s.connected, known=!!s.checked;
+ text('release-game',s.gameLatest?'v'+s.gameLatest:known&&connected?'Нет версии для установки':'Нет данных');
  q('netdot').className='dot '+(known?(connected?'ok':'bad'):'');
  text('nettext',known?(connected?'GitHub доступен':'Офлайн · локальный запуск'):'Проверяем соединение');
  q('status-icon').className='status-icon '+(s.canPlay?'':connected?'warn':known?'bad':'warn');
