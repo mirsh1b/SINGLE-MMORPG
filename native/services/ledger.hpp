@@ -58,6 +58,9 @@ public:
     const std::map<uint32_t,Station>& stations() const { return stations_; }
     Account account(uint32_t actor) const;
     uint64_t next_serial(uint32_t actor) const;
+    // Per-character local profile: excludes world stock, NPCs, gold/HP/MP and seats.
+    std::string export_profile(uint32_t actor_id) const;
+    bool import_profile(Actor&,std::string_view blob);
     Result execute(Actor& customer,Actor* staff,const Request&,uint64_t tick);
     bool advance_rest(Actor&,uint64_t tick);
     void stop_rest(Actor&);

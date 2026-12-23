@@ -64,3 +64,5 @@ S001: authoritative C++ services ledger for real Actor wallets and finite vendor
 M021: world / region / politics views share the same atlas and authoritative zone lookup. Six native progression ranges, 464 disputed cells with neutral ownership; 18 design-only regional labels distinguished from working services. Native point-to-point travel preserved.
 
 M022: all seven Lipovets civic interiors now occupy distinct physical plots: 7/7 entered and exited on foot, 224 distinct reachable places, detailed original open floor and furnishings per building. Chunked visuals, entrance plaques and one-shot room title preserved. A real city-street fallback connects obstructed coarse sector centres without snapping/teleporting. Bank/arena/fortress actual native-engine frames. Physical rooms are not seven finished service systems.
+
+C001/Q001: five deterministic character slots and private bank/food/command receipt per profile; inactive characters are never NPCs. UTF-8 names, level/class stats, transactional malformed/unknown schema handling; programmatic create/select/reopen and independent actor wallets verified. Front menu wired in a subsequent patch.
