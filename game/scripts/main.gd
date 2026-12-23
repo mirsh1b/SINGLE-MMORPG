@@ -43,7 +43,7 @@ func _map_travel(tile:Vector2) -> void:
 		hud._toggle_map()
 
 func _action(which:int) -> void:
-	if not active or hud.wants_map():return
+	if not active or hud.wants_map() or hud.chat.expanded:return
 	if which==0:
 		if sim.technique():
 			hud.line("Герой: "+["Рывок","Лёгкий шаг","Тайная поступь"][int(sim.actors()[1])])
@@ -54,19 +54,22 @@ func _unhandled_input(event:InputEvent) -> void:
 	if not active:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if hud.chat.expanded:return
+		if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not hud.wants_map():
+			hud.chat.open();get_viewport().set_input_as_handled();return
 		if event.keycode == KEY_M:
 			hud._toggle_map()
 			get_viewport().set_input_as_handled()
 		if event.keycode==KEY_Q:_action(0)
 		if event.keycode == KEY_E and not hud.wants_map():
 			interact=true
-	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not hud.wants_map():
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not hud.wants_map() and not hud.chat.expanded:
 		sim.travel(get_global_mouse_position()/32)
 
 func _process(delta:float) -> void:
 	if active:
 		var d:=Vector2.ZERO
-		if not hud.wants_map():
+		if not hud.wants_map() and not hud.chat.expanded:
 			d.x=float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 			d.y=float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 		sim.advance(delta,d.normalized() if d.length()>1 else d,interact)

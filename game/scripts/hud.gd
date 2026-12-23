@@ -2,6 +2,7 @@ extends CanvasLayer
 signal class_chosen(job:int)
 signal path_chosen(tile:Vector2)
 signal action_chosen(index:int)
+const LocalChat=preload("res://scripts/local_chat.gd")
 const Tactical=preload("res://scripts/tactical_map.gd")
 const Vital=preload("res://scripts/vital_meter.gd")
 const ActionSlot=preload("res://scripts/action_slot.gd")
@@ -29,14 +30,10 @@ var xp:Control
 var status: Label
 var portrait: TextureRect
 var ready_to_play := false
-var feed:Label
-var logs:Array[String]=[]
+var chat:=LocalChat.new()
 var old_actions:={}
 var skill_button:Control
-func line(text:String) -> void:
-	logs.append(text)
-	if logs.size()>2:logs.pop_front()
-	if feed:feed.text="\n".join(logs)
+func line(text:String) -> void:chat.line(text)
 func skill_time(n:int):
 	if skill_button and skill_button.cooldown!=n:
 		skill_button.cooldown=n
@@ -125,10 +122,7 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray,fine:P
 	map_small=Tactical.new();map_small.position=Vector2(4,4);map_small.size=Vector2(162,100)
 	right.add_child(map_small);map_small.setup(fine)
 	_button(right,Rect2(5,108,160,20),"M   Карта",_toggle_map)
-	var chat:=_panel(Rect2(10,640,310,69),Color("#17262ae6"));ui.add_child(chat)
-	_label(chat,Vector2(11,5),"МИР",11,GOLD)
-	feed=_label(chat,Vector2(11,20),"",13,TITLE)
-	line("Система: добро пожаловать в Липовец.")
+	ui.add_child(chat);chat.sites=landmarks
 	var bottom:=_panel(Rect2(556,644,168,65),Color("#17262ae6"));ui.add_child(bottom)
 	for k in 3:
 		var b:=ActionSlot.new();b.position=Vector2(9+k*52,7);b.size=Vector2(45,52)
@@ -214,12 +208,13 @@ func update_state(data:PackedFloat32Array,b:int,ticks:int,near:String) -> void:
 		var id:=int(data[n])
 		var num:=int(data[n+16])
 		if num>int(old_actions.get(id,0)):
-			line("%s: %s"%[["","Герой","Лисса","Рун","Кай","Мира","Тарен","Брен","Ная","Альрик"][id],INTENTS[int(data[n+15])]])
+			line("%s: %s"%[LocalChat.display_name(id),INTENTS[int(data[n+15])]])
 		old_actions[id]=num
 	region_name.text=["ЗЕЛЁНЫЙ ДОЛ","БЕЛЫЙ ХРЕБЕТ","РУБЕЖ","ПЕСКИ","ПЕПЕЛЬНЫЕ ЗЕМЛИ","МОРЕ"][b]
 	if not near.is_empty():region_name.text+="   /   "+near.to_upper()
 	var p:=Vector2(data[2],data[3])
 	map_small.update_actors(data)
+	chat.actors=data;chat.region=region_name.text
 	map_large.online_count=data.size()/18
 	map_large.current_region=b
 	map_large.player=p
