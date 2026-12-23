@@ -1,6 +1,8 @@
 #include "world_bridge.hpp"
 #include "../combat/classes.hpp"
 #include <algorithm>
+#include "../combat/ai.hpp"
+#include <map>
 namespace godot {
 namespace {
 using namespace mmo::combat;
@@ -23,7 +25,10 @@ int WorldBridge::loot_claim(int id,int life){
 Dictionary WorldBridge::combat_state()const{
     Dictionary d;if(!started_)return d;
     auto own=world_.player_ref();auto now=world_.tick_count();auto v=world_.fight_view(own);auto&a=world_.people()[0];auto st=mmo::stats(a);
-    for(const auto&unit:world_.fight_units()){
+    const auto units=world_.fight_units();std::map<mmo::combat::Ref,const FighterRead*> nearby;
+    const auto space=world_.combat_space(a);
+    for(const auto&unit:units){
+        if(unit.space==space&&mmo::distance(a.pos,unit.pos)<=48.)nearby.emplace(unit.ref,&unit);
         if(unit.ref==own){auto me=describe(unit);me["name"]=player_name();d["player"]=me;}
         if(unit.ref==v.selected)d["target"]=describe(unit);
     }
@@ -40,6 +45,25 @@ Dictionary WorldBridge::combat_state()const{
     for(const auto&e:world_.fight_events())if(e.source==own||e.target==own){
         Dictionary ev;ev["id"]=int64_t(e.id);ev["kind"]=int(e.kind);ev["amount"]=e.amount;ev["reason"]=int(e.reason);ev["ability"]=int64_t(e.ability);ev["outgoing"]=e.source==own;events.append(ev);
     }
+    Array visuals;
+    for(const auto&e:world_.fight_events()){
+        if(e.kind<EventKind::cast_start||e.kind>EventKind::death)continue;
+        auto src=nearby.find(e.source),dst=nearby.find(e.target);
+        if(src==nearby.end()||dst==nearby.end())continue;
+        auto* from=src->second;auto* to=dst->second;Dictionary fx;
+        fx["id"]=int64_t(e.id);fx["tick"]=int64_t(e.tick);fx["serial"]=int64_t(e.serial);
+        fx["kind"]=int(e.kind);fx["ability"]=int64_t(e.ability);fx["effect"]=int(e.effect);fx["amount"]=e.amount;
+        fx["source_id"]=int64_t(e.source.id);fx["source_kind"]=int(e.source.kind);fx["source_life"]=int64_t(e.source.life);
+        fx["target_id"]=int64_t(e.target.id);fx["target_kind"]=int(e.target.kind);fx["target_life"]=int64_t(e.target.life);
+        fx["source_pos"]=Vector2(from->pos.x,from->pos.y);fx["target_pos"]=Vector2(to->pos.x,to->pos.y);
+        fx["source_job"]=from->job;fx["space"]=int64_t(space);
+        const auto* def=class_ability(e.ability);if(!def)def=ai::monster_ability(e.ability);
+        int ticks=def?def->cast_ticks:0;if(!ticks&&e.kind==EventKind::cast_start){
+            const auto v2=world_.fight_view(e.source);if(v2.cast.active&&v2.cast.serial==e.serial)ticks=left(v2.cast.finish_tick,e.tick);
+        }
+        fx["cast_ticks"]=ticks;visuals.append(fx);
+    }
+    d["visuals"]=visuals;
     for(const auto&[key,drop]:world_.loot().drops()){
         if(drop.claimed||!drop.spec||drop.death.killer!=world_.owner(a)||drop.death.space!=world_.combat_space(a)||drop.expires<=now)continue;
         mmo::Vec pos{drop.death.x_centi*.01,drop.death.y_centi*.01};if(mmo::distance(a.pos,pos)>32)continue;

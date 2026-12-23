@@ -1,6 +1,7 @@
 extends RefCounted
 const Overlay=preload("res://scripts/combat/combat_overlay.gd")
 const Names=preload("res://scripts/resident_names.gd")
+var fx:=preload("res://scripts/combat/combat_fx.gd").new()
 var hud:=Overlay.new()
 var world
 var data:Dictionary={}
@@ -8,7 +9,7 @@ var receipt:=0
 var notice:=""
 var until:=0
 func setup(scene)->void:
-	world=scene;world.hud.ui.add_child(hud);hud.hide()
+	world=scene;world.add_child(fx);world.hud.ui.add_child(hud);hud.hide()
 	hud.auto_requested.connect(func():world.sim.combat_auto())
 	hud.skill_requested.connect(func(id:int):world.sim.combat_cast(id))
 func sync_block()->bool:
@@ -18,6 +19,7 @@ func sync_block()->bool:
 func refresh()->void:
 	if sync_block():return
 	data=world.sim.combat_state()
+	fx.present(data.get("visuals",[]),world.sim.ticks(),int(data.get("player",{}).get("space",0)))
 	var target:Dictionary=data.get("target",{})
 	if target.get("kind")==2:target.name=Names.label(int(target.id))
 	var tick:int=world.sim.ticks()

@@ -21,6 +21,7 @@ func open()->void:
 	refresh();panel.show();panel.present(state)
 func refresh()->void:
 	state=world.sim.arena_state()
+	world.hud.map_small.instance_data=state
 	if state.has("match"):state.match.opponentName=Names.label(int(state.match.opponentId))
 	var previous:=space;space=int(state.get("space",0))
 	stage.visible=space!=0

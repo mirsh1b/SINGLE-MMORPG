@@ -25,6 +25,7 @@ func _create(slot:int,title:String,job:int)->void:
 func _enter(slot:int)->void:
 	if store.blocked:gate.show_error(store.last_error);return
 	if not world.sim.enter_slot(slot):gate.show_error("Не удалось открыть персонажа. Сохранение не менялось.");return
+	world.combat.fx.clear();world.combat.receipt=0
 	world.active=true;world.hud.ready_to_play=true;world.hud.selection.hide();gate.hide()
 	var rows:Array=world.sim.character_slots()
 	var tex=world.hud.portrait.texture as AtlasTexture;tex.region=Rect2(0,int(rows[slot].job)*48,40,48)
@@ -33,6 +34,7 @@ func _enter(slot:int)->void:
 	save_now()
 func return_to_gate()->void:
 	if not world.active or not world.sim.leave_slot():return
+	world.combat.fx.clear()
 	world.active=false;world.services.hide();world.hud.map_layer.hide();world.hud.ready_to_play=false
 	save_now();world.hud.selection.hide();gate.show()
 	gate.setup(world.sim.character_slots(),world.sim.actors().size()/18-1)
