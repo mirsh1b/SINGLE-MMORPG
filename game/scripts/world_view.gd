@@ -3,6 +3,7 @@ const Ground = preload("res://scripts/ground_chunk.gd")
 const Avatar = preload("res://scripts/avatar.gd")
 const PROP := preload("res://art/props.svg")
 const TREES := preload("res://art/vegetation.svg")
+const DETAILS := preload("res://art/market_details.png")
 const DISTRICTS := preload("res://art/districts.svg")
 const CHUNK_WORLD := 512.0
 var ground_root := Node2D.new()
@@ -10,12 +11,14 @@ var depth_root := Node2D.new()
 var chunks := {}
 var buildings := {}
 var avatars := {}
+var surfaces:=PackedByteArray()
 var tiles := PackedByteArray()
 var regions := PackedByteArray()
 var previous_center := Vector2i(-100,-100)
 var goal := Vector2(-1,-1)
 
-func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array) -> void:
+func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array,ground_data:PackedByteArray) -> void:
+	surfaces=ground_data
 	for item in architecture:
 		var anchor:=Vector2(float(item.x)+item.w*.5,int(item.y)+int(item.h))*32
 		var ck:=Vector2i(floori(anchor.x/512),floori(anchor.y/512))
@@ -50,13 +53,17 @@ func update_chunks(center: Vector2) -> void:
 
 func _make_chunk(key: Vector2i) -> void:
 	var land = Ground.new()
-	land.init_chunk(key,tiles,regions)
+	land.init_chunk(key,surfaces,regions)
 	ground_root.add_child(land)
 	var nodes: Array[Node] = [land]
 	for pair in buildings.get(key,[]):
 		var style:int=pair[1]
-		var piece:=_sprite(DISTRICTS,Rect2i((style%4)*96,(style>>2)*112,96,112),Vector2(48,104),pair[0],2.0)
-		nodes.append(piece)
+		if style<8:
+			nodes.append(_sprite(DISTRICTS,Rect2i((style%4)*96,(style>>2)*112,96,112),Vector2(48,104),pair[0],2.0))
+		else:
+			var id:=style-8
+			var foot_x:int=[43,40,40,42,25,25,34,38,40][id]
+			nodes.append(_sprite(DETAILS,Rect2i((id%3)*80,(id/3)*88,80,88),Vector2(foot_x,83),pair[0],1.0))
 	for y in range(key.y*16,key.y*16+16):
 		for x in range(key.x*16,key.x*16+16):
 			var t:int=tiles[y*2304+x]

@@ -28,6 +28,7 @@ public:
     bool macro_walk(int x,int y)const;
     Tile fine(int x,int y)const;
     const std::vector<Building>& buildings()const{return buildings_;}
+    std::vector<uint8_t> surfaces()const;
     const std::vector<uint8_t>& fine_bytes()const{return fine_;}
     bool passage(int ax,int ay,int bx,int by)const;
     bool clear(Vec p, double radius=.26)const;
@@ -37,6 +38,7 @@ public:
 private:
     std::vector<uint8_t> grid_,fine_;
     std::vector<Building> buildings_;
+    std::vector<std::pair<int,uint8_t>> under_;
     std::vector<std::pair<Vec,Vec>> roads_;
     void detail();
     void district(const Site&);

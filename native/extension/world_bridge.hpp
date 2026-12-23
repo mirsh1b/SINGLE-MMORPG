@@ -25,6 +25,7 @@ public:
     PackedByteArray regions()const;
     PackedByteArray fine_terrain()const;
     Array buildings()const;
+    PackedByteArray surfaces()const;
     PackedVector2Array preview_route(Vector2 goal)const;
     PackedFloat32Array actors()const;
     Array landmarks()const;

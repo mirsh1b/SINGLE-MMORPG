@@ -6,6 +6,10 @@ namespace mmo {
 Tile Terrain::fine(int x,int y)const{
     return x>=0&&y>=0&&x<FW&&y<FH?Tile(fine_[y*FW+x]):Tile::water;
 }
+std::vector<uint8_t> Terrain::surfaces()const{
+    auto ground=fine_;for(auto [index,value]:under_)ground[index]=value;
+    return ground;
+}
 void Terrain::fine_put(int x,int y,Tile t){
     if(x>=0&&y>=0&&x<FW&&y<FH)fine_[y*FW+x]=uint8_t(t);
 }
@@ -53,6 +57,7 @@ void Terrain::detail(){
     for(const auto&s:sites())if(s.kind!=SiteKind::town){
         Vec p=local(s.x,s.y);
         for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++)
+            if(fine(int(p.x)+i,int(p.y)+j)!=Tile::water && fine(int(p.x)+i,int(p.y)+j)!=Tile::bridge)
             fine_put(int(p.x)+i,int(p.y)+j,(i==0&&j==0)?
                 (s.kind==SiteKind::cavern?Tile::cave:s.kind==SiteKind::inn?Tile::inn:Tile::resource):Tile::dirt);
     }
@@ -77,7 +82,9 @@ void Terrain::district(const Site&s){
         int x=(s.x+sector_x)*SCALE+5,y=(s.y+sector_y)*SCALE+5;
         int a=w[style],b=h[style];
         for(int j=0;j<b;j++)for(int i=0;i<a;i++)if(fine(x+i,y+j)==Tile::water||fine(x+i,y+j)==Tile::bridge)return;
-        for(int j=0;j<b;j++)for(int i=0;i<a;i++)fine_put(x+i,y+j,Tile::house);
+        for(int j=0;j<b;j++)for(int i=0;i<a;i++){
+            int idx=(y+j)*FW+x+i;under_.push_back({idx,fine_[idx]});fine_put(x+i,y+j,Tile::house);
+        }
         buildings_.push_back({x,y,a,b,style});
     };
     place(-1,-1,s.region==Region::frontier||s.region==Region::volcanic?1:0);
@@ -89,5 +96,22 @@ void Terrain::district(const Site&s){
         if(r%5==0)continue;
         place(i,j,2+r%4);
     }
+    // Hand-composed accents, from the M4 atlas footprint manifest. Styles 8–16.
+    auto prop=[&](int dx,int dy,int style,int width=1){
+        int x=cx+dx,y=cy+dy;
+        for(int i=0;i<width;i++)if(!walkable(x+i,y)||fine(x+i,y)==Tile::bridge)return;
+        for(int i=0;i<width;i++){
+            int idx=y*FW+x+i;under_.push_back({idx,fine_[idx]});fine_put(x+i,y,Tile::house);
+        }
+        buildings_.push_back({x,y,width,1,style+8});
+    };
+    prop(-7,-3,4);prop(-2,-3,0); // castle wing
+    prop(8,-5,8,2);prop(6,-1,0); // guild forecourt
+    prop(-12,3,2,2);prop(-10,1,1);prop(-12,5,6,2); // grocer
+    prop(-6,4,3,2);prop(-8,5,7); // fountain garden
+    prop(3,3,1);prop(6,4,2,2);prop(10,4,6,2); // sunny market
+    prop(-15,-4,0);prop(15,-3,5);prop(14,4,1);
+    prop(-22,5,3,2);prop(-21,-3,7);prop(23,5,0);
+
 }
 }

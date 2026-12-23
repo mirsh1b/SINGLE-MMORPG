@@ -14,6 +14,7 @@ void WorldBridge::_bind_methods(){
     ClassDB::bind_method(D_METHOD("actors"),&WorldBridge::actors);
     ClassDB::bind_method(D_METHOD("landmarks"),&WorldBridge::landmarks);
     ClassDB::bind_method(D_METHOD("fine_terrain"),&WorldBridge::fine_terrain);
+    ClassDB::bind_method(D_METHOD("surfaces"),&WorldBridge::surfaces);
     ClassDB::bind_method(D_METHOD("buildings"),&WorldBridge::buildings);
     ClassDB::bind_method(D_METHOD("preview_route","goal"),&WorldBridge::preview_route);
     ClassDB::bind_method(D_METHOD("ticks"),&WorldBridge::ticks);
@@ -68,6 +69,10 @@ Array WorldBridge::landmarks()const {
 PackedByteArray WorldBridge::fine_terrain()const{
     const auto& data=world_.terrain().fine_bytes();PackedByteArray b;b.resize(int(data.size()));
     std::copy(data.begin(),data.end(),b.ptrw());return b;
+}
+PackedByteArray WorldBridge::surfaces()const{
+    auto data=world_.terrain().surfaces();PackedByteArray a;a.resize(data.size());
+    std::copy(data.begin(),data.end(),a.ptrw());return a;
 }
 Array WorldBridge::buildings()const{
     Array a;for(auto u:world_.terrain().buildings()){

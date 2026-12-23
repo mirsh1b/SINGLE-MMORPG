@@ -1,16 +1,9 @@
 #include "terrain.hpp"
+#include "atlas_topology.hpp"
 #include <algorithm>
 #include <cmath>
 
 namespace mmo {
-namespace {
-constexpr int river(int y){return 144+(y%72<36 ? (y%36)/4 : (35-y%36)/4)-4;}
-bool coast(int x,int y){
-    const double a=(x-143.5)/141.0,b=(y-96.0)/94.0;
-    return a*a+b*b>1.0+.028*std::sin(y*.19)+.018*std::cos(x*.23);
-}
-bool crossing(int y){return std::abs(y-63)<=2||std::abs(y-96)<=2||std::abs(y-136)<=2;}
-}
 uint32_t mix(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 double distance(Vec a,Vec b){return std::hypot(a.x-b.x,a.y-b.y);}
 const std::vector<Site>& sites(){
@@ -33,12 +26,7 @@ const std::vector<Site>& sites(){
     };return s;
 }
 Region Terrain::region(int x,int y)const{
-    if(coast(x,y))return Region::sea;
-    if(y<55 && x<185)return Region::frost;
-    if(x>192 && y<75)return Region::volcanic;
-    if(x>166 && y>118)return Region::desert;
-    if(x>river(y))return Region::frontier;
-    return Region::green;
+    return atlas::biome(x,y);
 }
 Terrain::Terrain():grid_(W*H){
     for(int y=0;y<H;++y)for(int x=0;x<W;++x){
@@ -56,14 +44,17 @@ Terrain::Terrain():grid_(W*H){
         case Region::volcanic:t=Tile::ash;if(h%1000<78)t=Tile::boulder;break;
         case Region::sea:t=Tile::water;break;
         }
-        if(std::abs(x-river(y))<=4&&!coast(x,y))t=crossing(y)?Tile::bridge:Tile::water;
+        const auto water=atlas::surface(x,y);
+        if(water==atlas::Surface::river||water==atlas::Surface::sea)t=Tile::water;
+        else if(water==atlas::Surface::bridge)t=Tile::bridge;
         put(x,y,t);
     }
     // A continuous road lattice; bridges are explicit physical tiles, never a teleport.
     const std::vector<std::pair<Vec,Vec>> links={
         {{50,91},{105,96}},{{105,96},{135,96}},{{135,96},{181,96}},{{181,96},{194,79}},
         {{105,96},{87,111}},{{105,96},{119,63}},{{119,63},{133,34}},{{119,63},{106,45}},
-        {{119,63},{171,63}},{{171,63},{219,47}},{{219,47},{235,57}},
+        {{119,63},{171,63}},{{171,63},{194,70}},{{194,70},{217,72}},
+        {{217,72},{221,70}},{{221,70},{225,62}},{{225,62},{219,47}},{{219,47},{235,57}},
         {{181,96},{171,136}},{{171,136},{218,139}},{{218,139},{236,116}},{{218,139},{189,150}},
         {{105,96},{126,157}},{{126,157},{129,136}},{{129,136},{171,136}},{{171,136},{153,136}}
     };
@@ -90,7 +81,12 @@ Tile Terrain::tile(int x,int y)const{
     return x>=0&&y>=0&&x<W&&y<H?Tile(grid_[y*W+x]):Tile::water;
 }
 void Terrain::put(int x,int y,Tile t){
-    if(x>=0&&y>=0&&x<W&&y<H)grid_[y*W+x]=uint8_t(t);
+    if(x<0||y<0||x>=W||y>=H)return;
+    const auto water=atlas::surface(x,y);
+    // No town facade, inn or road can accidentally fill open water.
+    if(water==atlas::Surface::sea||water==atlas::Surface::river)t=Tile::water;
+    if(water==atlas::Surface::bridge)t=Tile::bridge;
+    grid_[y*W+x]=uint8_t(t);
 }
 bool Terrain::macro_walk(int x,int y)const{
     const auto t=tile(x,y);return t!=Tile::water&&t!=Tile::pine&&t!=Tile::boulder&&t!=Tile::house&&t!=Tile::walls;

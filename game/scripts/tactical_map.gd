@@ -1,0 +1,40 @@
+extends Control
+# A local 96×60 sample of the actual collision map, not a second world atlas.
+const W:=96
+const H:=60
+const COLORS:=[Color("#76a04c"),Color("#47814e"),Color("#ae895b"),Color("#d4b674"),Color("#b2c5ca"),Color("#8b7474"),Color("#3988a9"),Color("#a87e51"),Color("#c2a073"),Color("#245f4b"),Color("#6b7166"),Color("#406a88"),Color("#77817d"),Color("#99845d"),Color("#a77d57"),Color("#71646d"),Color("#c2b9a2"),Color("#aca994")]
+var data:PackedByteArray
+var anchor:=Vector2i(-200,-200)
+var img:ImageTexture
+var pins:=PackedVector2Array()
+func setup(tiles:PackedByteArray) -> void:
+	data=tiles;texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;mouse_filter=Control.MOUSE_FILTER_IGNORE
+func update_actors(row:PackedFloat32Array):
+	var pos:=Vector2(row[2],row[3])
+	var center:=Vector2i(pos.floor())
+	if center!=anchor:
+		anchor=center
+		var m:=Image.create_empty(W,H,false,Image.FORMAT_RGB8)
+		for y in H:
+			for x in W:
+				var p:=center+Vector2i(x-W/2,y-H/2)
+				var tile:=6
+				if p.x>=0 and p.x<2304 and p.y>=0 and p.y<1536:tile=data[p.y*2304+p.x]
+				m.set_pixel(x,y,COLORS[tile])
+		if img:img.update(m)
+		else:img=ImageTexture.create_from_image(m)
+	pins.clear()
+	for i in range(0,row.size(),18):
+		pins.append(Vector2(row[i+2],row[i+3])-Vector2(center))
+	queue_redraw()
+func _draw():
+	if not img:return
+	draw_texture_rect(img,Rect2(Vector2.ZERO,size),false)
+	var scale_px:=size/Vector2(W,H)
+	var camera_box:=Rect2(size/2-Vector2(21.5,12)*scale_px,Vector2(43,24)*scale_px)
+	draw_rect(camera_box,Color("#f5e6ae99"),false,1)
+	for i in range(pins.size()-1,-1,-1):
+		var p:=size/2+pins[i]*scale_px
+		if not Rect2(Vector2.ZERO,size).has_point(p):continue
+		draw_circle(p,3.8 if i==0 else 2,Color("#223839"))
+		draw_circle(p,2.4 if i==0 else 1.3,Color("#ffdd72") if i==0 else Color("#bcf0ec"))

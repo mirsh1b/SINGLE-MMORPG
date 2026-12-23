@@ -18,7 +18,7 @@ func _ready() -> void:
 	biomes=sim.regions()
 	places=sim.landmarks()
 	add_child(view)
-	view.setup(sim.fine_terrain(),biomes,sim.buildings())
+	view.setup(sim.fine_terrain(),biomes,sim.buildings(),sim.surfaces())
 	add_child(camera)
 	var actors:=sim.actors()
 	camera.position=Vector2(actors[2],actors[3])*32
@@ -27,7 +27,7 @@ func _ready() -> void:
 	view.update_chunks(camera.position)
 	view.update_actors(sim.actors())
 	add_child(hud)
-	hud.setup(terrain,places,biomes)
+	hud.setup(terrain,places,biomes,view.tiles)
 	hud.class_chosen.connect(_choose)
 	hud.path_chosen.connect(_map_travel)
 	hud.action_chosen.connect(_action)

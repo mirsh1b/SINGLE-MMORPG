@@ -2,6 +2,8 @@ extends CanvasLayer
 signal class_chosen(job:int)
 signal path_chosen(tile:Vector2)
 signal action_chosen(index:int)
+const Tactical=preload("res://scripts/tactical_map.gd")
+const Vital=preload("res://scripts/vital_meter.gd")
 const ActionSlot=preload("res://scripts/action_slot.gd")
 const MapPanel = preload("res://scripts/map_panel.gd")
 const HERO_ART := preload("res://art/guild_heroes.png")
@@ -19,9 +21,9 @@ var stats: Label
 var resources: Label
 var region_name: Label
 var notice: Label
-var hp: ProgressBar
-var energy: ProgressBar
-var xp: ProgressBar
+var hp:Control
+var energy:Control
+var xp:Control
 var status: Label
 var portrait: TextureRect
 var ready_to_play := false
@@ -61,19 +63,10 @@ func _label(parent:Control,at:Vector2,txt:String,font_size:int=14,color:Color=TI
 	parent.add_child(l)
 	return l
 
-func _bar(parent:Control,at:Vector2,sz:Vector2,color:Color) -> ProgressBar:
-	var b := ProgressBar.new()
-	b.position=at
-	b.size=sz
-	b.show_percentage=false
+func _bar(parent:Control,at:Vector2,sz:Vector2,color:Color) -> Control:
+	var b:=Vital.new();b.position=at;b.size=sz;b.ink=color
 	b.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	for name in ["background","fill"]:
-		var s := StyleBoxFlat.new()
-		s.bg_color=color if name=="fill" else Color("#304440")
-		s.set_corner_radius_all(3)
-		b.add_theme_stylebox_override(name,s)
-	parent.add_child(b)
-	return b
+	parent.add_child(b);return b
 
 func _portrait(job:int,sz:Vector2) -> TextureRect:
 	var t := TextureRect.new()
@@ -106,7 +99,7 @@ func _button(parent:Control,rect:Rect2,txt:String,cb:Callable) -> Button:
 	parent.add_child(b)
 	return b
 
-func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray) -> void:
+func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray,fine:PackedByteArray) -> void:
 	add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -125,8 +118,8 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray) -> vo
 	region_name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;region_name.size.x=306
 	var right:=_panel(Rect2(1100,10,170,135),Color("#15252bf0"))
 	ui.add_child(right)
-	map_small=MapPanel.new();map_small.position=Vector2(4,4);map_small.size=Vector2(162,100)
-	right.add_child(map_small);map_small.setup(tiles,landmarks,false,biomes);map_small.world_scale=8
+	map_small=Tactical.new();map_small.position=Vector2(4,4);map_small.size=Vector2(162,100)
+	right.add_child(map_small);map_small.setup(fine)
 	_button(right,Rect2(5,108,160,20),"M   Карта",_toggle_map)
 	var chat:=_panel(Rect2(10,640,310,69),Color("#17262ae6"));ui.add_child(chat)
 	_label(chat,Vector2(11,5),"МИР",11,GOLD)
@@ -220,8 +213,7 @@ func update_state(data:PackedFloat32Array,b:int,ticks:int,near:String) -> void:
 	region_name.text=["ЗЕЛЁНЫЙ ДОЛ","БЕЛЫЙ ХРЕБЕТ","РУБЕЖ","ПЕСКИ","ПЕПЕЛЬНЫЕ ЗЕМЛИ","МОРЕ"][b]
 	if not near.is_empty():region_name.text+="   /   "+near.to_upper()
 	var p:=Vector2(data[2],data[3])
-	map_small.player=p
-	map_small.queue_redraw()
+	map_small.update_actors(data)
 	map_large.online_count=data.size()/18
 	map_large.current_region=b
 	map_large.player=p

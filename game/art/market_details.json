@@ -1,0 +1,151 @@
+{
+  "texture": "res://art/market_details.png",
+  "scale": 1,
+  "anchor_convention": "south_edge_center",
+  "sprites": {
+    "lamp": {
+      "region": [
+        0,
+        0,
+        80,
+        88
+      ],
+      "anchor": [
+        43,
+        83
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "barrels": {
+      "region": [
+        80,
+        0,
+        80,
+        88
+      ],
+      "anchor": [
+        40,
+        83
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "produce": {
+      "region": [
+        160,
+        0,
+        80,
+        88
+      ],
+      "anchor": [
+        40,
+        83
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    },
+    "bench": {
+      "region": [
+        0,
+        88,
+        80,
+        88
+      ],
+      "anchor": [
+        42,
+        83
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    },
+    "banner_blue": {
+      "region": [
+        80,
+        88,
+        80,
+        88
+      ],
+      "anchor": [
+        25,
+        83
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "banner_red": {
+      "region": [
+        160,
+        88,
+        80,
+        88
+      ],
+      "anchor": [
+        25,
+        83
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "handcart": {
+      "region": [
+        0,
+        176,
+        80,
+        88
+      ],
+      "anchor": [
+        34,
+        83
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    },
+    "blossom": {
+      "region": [
+        80,
+        176,
+        80,
+        88
+      ],
+      "anchor": [
+        38,
+        83
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "noticeboard": {
+      "region": [
+        160,
+        176,
+        80,
+        88
+      ],
+      "anchor": [
+        40,
+        83
+      ],
+      "footprint": [
+        2,
+        1
+      ]
+    }
+  }
+}
