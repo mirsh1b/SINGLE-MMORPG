@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <vector>
 #include <utility>
+#include "interior.hpp"
 
 namespace mmo {
 constexpr int W=288, H=192, SCALE=8, FW=W*SCALE, FH=H*SCALE;
@@ -12,7 +13,7 @@ struct Vec {
     Vec operator*(double s)const{return {x*s,y*s};}
 };
 enum class Tile:uint8_t { grass, forest, dirt, sand, snow, ash, water, bridge, road,
-    pine, boulder, house, walls, resource, inn, cave, paving, plaza, wild_solid };
+    pine, boulder, house, walls, resource, inn, cave, paving, plaza, wild_solid, room_floor=19, furniture=20 };
 enum class Region:uint8_t { green, frost, frontier, desert, volcanic, sea };
 enum class SiteKind:uint8_t { town, grove, quarry, cavern, inn };
 struct Site {const char* name; int x,y; Region region; SiteKind kind;};
@@ -28,6 +29,7 @@ public:
     bool macro_walk(int x,int y)const;
     Tile fine(int x,int y)const;
     const std::vector<Building>& buildings()const{return buildings_;}
+    const std::vector<Interior>& interiors()const{return interiors_;}
     std::vector<uint8_t> surfaces()const;
     const std::vector<uint8_t>& fine_bytes()const{return fine_;}
     bool passage(int ax,int ay,int bx,int by)const;
@@ -40,13 +42,17 @@ private:
     void regional_dress();
     std::vector<uint8_t> grid_,fine_;
     std::vector<Building> buildings_;
+    std::vector<Interior> interiors_;
     std::vector<std::pair<int,uint8_t>> under_;
     std::vector<std::pair<Vec,Vec>> roads_;
     void detail();
     void district(const Site&);
+    bool tavern(int x,int y);
     void bridgehead();
     void fine_put(int,int,Tile);
     std::vector<Vec> approach(Vec from,Vec to)const;
+    std::vector<Vec> macro_path(Vec from,Vec to)const;
+    std::vector<Vec> room_path(Vec from,Vec to,const Interior& room)const;
     void put(int x,int y,Tile t);
     void road(Vec a,Vec b);
 };

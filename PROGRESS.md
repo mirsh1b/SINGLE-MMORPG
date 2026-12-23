@@ -57,3 +57,5 @@ M017: Z or the minimap View button toggles near character art and a tactical cam
 M018: enemy nameplates and tactical badges use the current monster minus player level (six readable tiers); 13 boundary cases, same live entity recomputed after level change, genuine wolf and basalt gameplay frames verified. No combat balance or targeting effects.
 
 M019: seamless woodland and northern snow surfaces; old solid conifers and boulders now use northern art where applicable. Native terrain/collision unchanged; renewed 2 engine captures by actual route through the wolf camp and Northern Ridge.
+
+M020: 24×18 Lipovets inn, 11 pieces with real collision, two-cell doorway, 30 distinct accessible seats, 30 simultaneous routed visitors reached seats. Normal world had 6 real autonomous visits into/out. Always-open occupied room visible from street, entrance sign, one title on entry, region restored on exit; graphical test PASS. Original separate exterior art retained but never covers the interior. No unfinished economic services claimed.

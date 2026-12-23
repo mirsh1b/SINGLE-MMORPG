@@ -1,4 +1,5 @@
 extends Node2D
+const RoomNames=preload("res://scripts/room_names.gd")
 const WorldView = preload("res://scripts/world_view.gd")
 const GameHud = preload("res://scripts/hud.gd")
 var sim: WorldBridge
@@ -8,6 +9,8 @@ var camera := Camera2D.new()
 var terrain := PackedByteArray()
 var biomes := PackedByteArray()
 var places: Array
+var rooms:Array
+var room_id:=0
 var active := false
 var interact := false
 var zoom_factor:=1.0
@@ -18,8 +21,9 @@ func _ready() -> void:
 	terrain=sim.terrain()
 	biomes=sim.regions()
 	places=sim.landmarks()
+	rooms=sim.interiors()
 	add_child(view)
-	view.setup(sim.fine_terrain(),biomes,sim.buildings(),sim.surfaces())
+	view.setup(sim.fine_terrain(),biomes,sim.buildings(),sim.surfaces(),rooms)
 	add_child(camera)
 	var actors:=sim.actors()
 	camera.position=Vector2(actors[2],actors[3])*32
@@ -111,3 +115,15 @@ func _refresh() -> void:
 	hud.update_state(data,biomes[y*288+x],last_tick,near)
 	if x>=142 and x<=149 and y>=95 and y<=97 and view.tiles[floori(p.y)*2304+floori(p.x)]==7:
 		hud.region_name.text="ВОЛЧИЙ МОСТ";hud.chat.region="Волчий мост"
+	var active_room:=0
+	var kind:=-1
+	for room:Dictionary in rooms:
+		if Rect2(room.x,room.y,room.w,room.h).has_point(p):
+			active_room=int(room.id);kind=int(room.type);break
+	if active_room!=room_id:
+		room_id=active_room
+		if room_id:hud.banner.enter(kind)
+		else:hud.banner.leave()
+	if kind>=0:
+		hud.region_name.text=RoomNames.title(kind).to_upper()
+		hud.chat.region=RoomNames.title(kind)

@@ -19,6 +19,7 @@ void WorldBridge::_bind_methods(){
     ClassDB::bind_method(D_METHOD("surfaces"),&WorldBridge::surfaces);
     ClassDB::bind_method(D_METHOD("zone_at","position"),&WorldBridge::zone_at);
     ClassDB::bind_method(D_METHOD("buildings"),&WorldBridge::buildings);
+    ClassDB::bind_method(D_METHOD("interiors"),&WorldBridge::interiors);
     ClassDB::bind_method(D_METHOD("preview_route","goal"),&WorldBridge::preview_route);
     ClassDB::bind_method(D_METHOD("ticks"),&WorldBridge::ticks);
 }
@@ -87,6 +88,26 @@ Array WorldBridge::buildings()const{
     Array a;for(auto u:world_.terrain().buildings()){
         Dictionary d; d["x"]=u.x;d["y"]=u.y;d["w"]=u.w;d["h"]=u.h;d["style"]=u.style;a.append(d);
     }return a;
+}
+Array WorldBridge::interiors()const{
+    Array result;
+    for(const auto& room:world_.terrain().interiors()){
+        Dictionary d;
+        d["id"]=room.id;d["type"]=int(room.type);
+        d["x"]=room.x;d["y"]=room.y;d["w"]=room.w;d["h"]=room.h;
+        d["door"]=Vector2(room.door_x+.5,room.door_y+.5);
+        d["stop"]=Vector2(room.stop_x+.5,room.stop_y+.5);
+        Array props;
+        for(const auto& p:room.furnishing){
+            Dictionary item;item["x"]=p.x;item["y"]=p.y;item["w"]=p.w;item["h"]=p.h;
+            item["kind"]=int(p.kind);props.append(item);
+        }
+        d["furnishing"]=props;
+        PackedVector2Array seats;
+        for(auto [x,y]:room.seats)seats.append(Vector2(x+.5,y+.5));
+        d["seats"]=seats;result.append(d);
+    }
+    return result;
 }
 PackedVector2Array WorldBridge::preview_route(Vector2 goal)const{
     PackedVector2Array v;const auto from=world_.people()[0].pos;

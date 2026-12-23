@@ -1,0 +1,19 @@
+{
+  "width": 384,
+  "height": 336,
+  "pivot": [
+    192,
+    324
+  ],
+  "scale": 2,
+  "footprint": [
+    24,
+    18
+  ],
+  "source_south_door_x": [
+    176,
+    207
+  ],
+  "collision_owner": "M3 exterior/interior native building",
+  "visibility": "whole exterior hidden inside; interior rendered separately"
+}

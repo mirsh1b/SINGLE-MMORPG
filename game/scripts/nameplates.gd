@@ -10,7 +10,7 @@ func _draw():
 	var font:=ThemeDB.fallback_font
 	for id in people:
 		var actor=people[id]
-		if not is_instance_valid(actor) or actor.row.is_empty():continue
+		if not is_instance_valid(actor) or actor.row.is_empty() or not actor.is_visible_in_tree():continue
 		var point:Vector2=actor.position
 		var txt:="%s  %d"%[actor.nameplate,int(actor.row[6])]
 		var w:=maxf(51,font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+10)

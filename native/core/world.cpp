@@ -94,6 +94,7 @@ void World::interact(Actor&a,int i){
 }
 void World::think(Actor&a){
     auto st=stats(a.job,a.level);
+    if(visit_room(a))return;
     if(a.target>=0 && a.cursor<a.way.size()){
         if(a.energy>st.energy*.70 && distance(a.pos,a.way.back())>60)technique(a);
         follow(a);a.intent=Intent::travel;return;}

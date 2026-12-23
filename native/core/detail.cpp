@@ -16,7 +16,7 @@ void Terrain::fine_put(int x,int y,Tile t){
     if(x>=0&&y>=0&&x<FW&&y<FH)fine_[y*FW+x]=uint8_t(t);
 }
 bool Terrain::walkable(int x,int y)const{
-    const auto t=fine(x,y);return t!=Tile::water&&t!=Tile::pine&&t!=Tile::boulder&&t!=Tile::house&&t!=Tile::walls&&t!=Tile::wild_solid;
+    const auto t=fine(x,y);return t!=Tile::water&&t!=Tile::pine&&t!=Tile::boulder&&t!=Tile::house&&t!=Tile::walls&&t!=Tile::wild_solid&&t!=Tile::furniture;
 }
 void Terrain::detail(){
     fine_.resize(FW*FH);
@@ -86,14 +86,19 @@ void Terrain::district(const Site&s){
     auto place=[&](int sector_x,int sector_y,int style){
         int x=(s.x+sector_x)*SCALE+5,y=(s.y+sector_y)*SCALE+5;
         int a=w[style],b=h[style];
-        for(int j=0;j<b;j++)for(int i=0;i<a;i++)if(fine(x+i,y+j)==Tile::water||fine(x+i,y+j)==Tile::bridge)return;
+        for(int j=0;j<b;j++)for(int i=0;i<a;i++)if(fine(x+i,y+j)==Tile::water||fine(x+i,y+j)==Tile::bridge||
+            fine(x+i,y+j)==Tile::room_floor||fine(x+i,y+j)==Tile::furniture||
+            fine(x+i,y+j)==Tile::walls)return;
         for(int j=0;j<b;j++)for(int i=0;i<a;i++){
             int idx=(y+j)*FW+x+i;under_.push_back({idx,fine_[idx]});fine_put(x+i,y+j,Tile::house);
         }
         buildings_.push_back({x,y,a,b,style});
     };
     place(-1,-1,s.region==Region::frontier||s.region==Region::volcanic?1:0);
-    place(1,-1,2);place(-2,-1,3);place(1,0,7);place(-1,0,6);
+    place(1,-1,2);
+    // The existing Lipovets inn plot, not an additional city function.
+    if(s.x!=105||s.y!=96||!tavern(s.x*SCALE-24,s.y*SCALE-21))place(-2,-1,3);
+    place(1,0,7);place(-1,0,6);
     place(-2,0,4);place(0,0,5);place(-1,2,3);
     for(int j=-3;j<=2;j++)for(int i=-4;i<=3;i++){
         if(std::abs(i)<=2&&std::abs(j)<=2)continue;
@@ -104,7 +109,8 @@ void Terrain::district(const Site&s){
     // Hand-composed accents, from the M4 atlas footprint manifest. Styles 8–16.
     auto prop=[&](int dx,int dy,int style,int width=1){
         int x=cx+dx,y=cy+dy;
-        for(int i=0;i<width;i++)if(!walkable(x+i,y)||fine(x+i,y)==Tile::bridge)return;
+        for(int i=0;i<width;i++)if(!walkable(x+i,y)||fine(x+i,y)==Tile::bridge||fine(x+i,y)==Tile::room_floor)return;
+        for(const auto& room:interiors_)if(y>room.door_y && y<=room.door_y+6 && x<=room.door_x+3 && x+width>room.door_x-3)return;
         for(int i=0;i<width;i++){
             int idx=y*FW+x+i;under_.push_back({idx,fine_[idx]});fine_put(x+i,y,Tile::house);
         }

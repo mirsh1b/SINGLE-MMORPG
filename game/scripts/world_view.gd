@@ -1,6 +1,7 @@
 extends Node2D
 const CreatureView=preload("res://scripts/creature_view.gd")
 var foes:Dictionary={}
+const InteriorView=preload("res://scripts/interior_view.gd")
 const Rail=preload("res://scripts/bridge_edge.gd")
 const Captions=preload("res://scripts/nameplates.gd")
 const Ground = preload("res://scripts/ground_chunk.gd")
@@ -16,6 +17,8 @@ var captions:=Captions.new()
 var chunks := {}
 var buildings := {}
 var region_atlases:Dictionary={}
+var rooms_by_chunk:Dictionary={}
+var room_visuals:Dictionary={}
 var avatars := {}
 var surfaces:=PackedByteArray()
 var tiles := PackedByteArray()
@@ -24,7 +27,11 @@ var previous_center := Vector2i(-100,-100)
 var tactical:=false
 var goal := Vector2(-1,-1)
 
-func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array,ground_data:PackedByteArray) -> void:
+func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array,ground_data:PackedByteArray,rooms:Array=[]) -> void:
+	for room in rooms:
+		var ck:=Vector2i((int(room.x)+int(room.w)/2)/16,(int(room.y)+int(room.h))/16)
+		if not rooms_by_chunk.has(ck):rooms_by_chunk[ck]=[]
+		rooms_by_chunk[ck].append(room)
 	surfaces=ground_data
 	for side in ["west","east"]:
 		var path:="res://art/regions/%s_props.png"%side
@@ -37,6 +44,7 @@ func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array,ground_dat
 	tiles = data
 	regions = b
 	add_child(ground_root)
+	ground_root.z_index=-2
 	add_child(depth_root)
 	add_child(captions)
 	captions.people=avatars
@@ -70,6 +78,13 @@ func _make_chunk(key: Vector2i) -> void:
 	land.init_chunk(key,surfaces,regions)
 	ground_root.add_child(land)
 	var nodes: Array[Node] = [land]
+	for room in rooms_by_chunk.get(key,[]):
+		var cutaway:=InteriorView.new()
+		cutaway.setup(room)
+		depth_root.add_child(cutaway)
+		cutaway.show_player(player_pos())
+		room_visuals[room.id]=cutaway
+		nodes.append(cutaway)
 	for pair in buildings.get(key,[]):
 		var style:int=pair[1]
 		if style<8:
@@ -124,6 +139,12 @@ func _sprite(atlas:Texture2D,source:Rect2i,foot:Vector2,at:Vector2,magnify:float
 
 func update_actors(data: PackedFloat32Array) -> void:
 	var player_loc := Vector2(data[2],data[3])*32
+	for id in room_visuals.keys():
+		var cutaway=room_visuals[id]
+		if not is_instance_valid(cutaway) or cutaway.is_queued_for_deletion():
+			room_visuals.erase(id)
+		else:
+			cutaway.show_player(player_loc)
 	for i in range(0,data.size(),18):
 		var id := int(data[i])
 		var pos := Vector2(data[i+2],data[i+3])*32

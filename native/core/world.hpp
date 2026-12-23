@@ -12,7 +12,9 @@ struct Actor {
     uint32_t id{}; Job job{}; Vec pos{},velocity{}; int direction=0;
     int level=1,xp=0,hp=0,energy=0,gold=10,goods=0,actions=0;
     Intent intent=Intent::idle;
-    uint64_t next_plan{},next_action{},swift_until{},ready_at{};
+    uint64_t next_plan{},next_action{},swift_until{},ready_at{},next_room_visit{},leave_room_at{};
+    bool visiting_room=false;
+    int room_seat=-1;
     int target=-1; size_t cursor=0;
     std::vector<Vec> way;
 };
@@ -41,6 +43,7 @@ private:
     uint32_t seed_;
     uint64_t time_=0;
     void think(Actor&);
+    bool visit_room(Actor&);
     void move(Actor&,Vec);
     void follow(Actor&);
     void interact(Actor&,int);

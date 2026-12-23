@@ -11,7 +11,13 @@ void append(std::vector<Vec>& result,Vec p){
     if(!result.empty()&&distance(result.back(),p)<1.e-6)return;
     if(result.size()>=2){
         Vec a=result[result.size()-2],b=result.back(),u=b-a,v=p-b;
-        if(std::abs(u.x*v.y-u.y*v.x)<1.e-6&&u.x*v.x+u.y*v.y>0){result.back()=p;return;}
+        if(std::abs(u.x*v.y-u.y*v.x)<1.e-6){
+            // A sector gateway may be beyond the selected doorway. A
+            // collinear retrace can be removed without inventing walkable
+            // space, since the replacement segment was already traversed.
+            if(distance(a,p)<1.e-6)result.pop_back();else result.back()=p;
+            return;
+        }
     }
     result.push_back(p);
 }
@@ -50,7 +56,26 @@ std::vector<Vec> Terrain::approach(Vec from,Vec to)const{
 }
 std::vector<Vec> Terrain::path(Vec from,Vec to)const{
     if(!clear(from)||!clear(to))return {};
-    if(distance(from,to)<SCALE)if(auto near=approach(from,to);!near.empty())return near;
+    const Interior* a=nullptr;const Interior* b=nullptr;
+    for(const auto& room:interiors_){
+        if(room.contains(from.x,from.y))a=&room;
+        if(room.contains(to.x,to.y))b=&room;
+    }
+    if(a&&a==b)return room_path(from,to,*a);
+    Vec start=from,end=to;
+    std::vector<Vec> before,after,combined;
+    if(a){start={a->door_x+.5,a->door_y+1.5};before=room_path(from,start,*a);if(before.empty())return {};}
+    if(b){end={b->door_x+.5,b->door_y+1.5};after=room_path(end,to,*b);if(after.empty())return {};}
+    auto middle=macro_path(start,end);if(middle.empty())return {};
+    for(auto p:before)append(combined,p);
+    for(auto p:middle)append(combined,p);
+    for(auto p:after)append(combined,p);
+    return combined;
+}
+std::vector<Vec> Terrain::macro_path(Vec from,Vec to)const{
+    if(!clear(from)||!clear(to))return {};
+    if(std::abs(from.x-to.x)<SCALE*2&&std::abs(from.y-to.y)<SCALE*2&&distance(from,to)<SCALE*3)
+        if(auto near=approach(from,to);!near.empty())return near;
     int sx=int(from.x)/SCALE,sy=int(from.y)/SCALE,tx=int(to.x)/SCALE,ty=int(to.y)/SCALE;
     auto head=approach(from,local(sx,sy)),tail=approach(local(tx,ty),to);
     if(head.empty()||tail.empty())return {};

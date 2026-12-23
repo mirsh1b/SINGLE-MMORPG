@@ -14,6 +14,7 @@ const MUTE := Color("#b2c7bd")
 const GOLD := Color("#e5be79")
 const JOBS := ["ВОИН","ЛУЧНИК","МАГ"]
 const INTENTS := ["Ожидание","В пути","Сбор","Торговля","Отдых","Исследование"]
+var banner:=preload("res://scripts/room_banner.gd").new()
 var ui := Control.new()
 var selection: Control
 var map_layer: Control
@@ -116,6 +117,7 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray,fine:P
 	status=_label(left,Vector2(8,63),"",10,GOLD)
 	var high:=_panel(Rect2(482,10,316,32),Color("#16262bdc"))
 	ui.add_child(high)
+	ui.add_child(banner);banner.position=Vector2(483,51)
 	region_name=_label(high,Vector2(5,4),"",16,GOLD)
 	region_name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;region_name.size.x=306
 	var right:=_panel(Rect2(1100,10,170,135),Color("#15252bf0"))
