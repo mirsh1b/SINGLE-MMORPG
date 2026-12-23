@@ -32,9 +32,17 @@ int main(){
         if(water==atlas::Surface::dry)continue;
         auto want=water==atlas::Surface::bridge?Tile::bridge:Tile::water;
         assert(t.tile(x,y)==want);
-        for(int j=0;j<SCALE;j++)for(int i=0;i<SCALE;i++)
-            assert(t.fine(x*SCALE+i,y*SCALE+j)==want);
+        for(int j=0;j<SCALE;j++)for(int i=0;i<SCALE;i++){
+            int fx=x*SCALE+i,fy=y*SCALE+j;
+            bool central=water==atlas::Surface::bridge&&x>=142&&x<=149&&y>=95&&y<=97;
+            bool expect_walk=water==atlas::Surface::bridge&&(!central||(fy>=764&&fy<780));
+            assert(t.fine(fx,fy)==(expect_walk?Tile::bridge:Tile::water));
+            assert(t.walkable(fx,fy)==expect_walk);
+        }
     }
+    int wolf_deck=0;
+    for(int y=95*SCALE;y<98*SCALE;y++)for(int x=142*SCALE;x<150*SCALE;x++)wolf_deck+=t.fine(x,y)==Tile::bridge;
+    assert(wolf_deck==384); // 24 by 16, room for a nominal 30v30 muster
     assert(!island_connected(false)&&island_connected(true));
     assert(t.region(219,47)==Region::volcanic&&t.region(235,57)==Region::volcanic);
     assert(t.region(190,54)!=Region::volcanic); // not a rectangular biome

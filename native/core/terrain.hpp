@@ -42,6 +42,7 @@ private:
     std::vector<std::pair<Vec,Vec>> roads_;
     void detail();
     void district(const Site&);
+    void bridgehead();
     void fine_put(int,int,Tile);
     std::vector<Vec> approach(Vec from,Vec to)const;
     void put(int x,int y,Tile t);

@@ -1,9 +1,10 @@
 extends Node2D
+const Rail=preload("res://scripts/bridge_edge.gd")
 const Captions=preload("res://scripts/nameplates.gd")
 const Ground = preload("res://scripts/ground_chunk.gd")
 const Avatar = preload("res://scripts/avatar.gd")
 const PROP := preload("res://art/props.svg")
-const TREES := preload("res://art/vegetation.svg")
+const TREES := preload("res://art/canopy.png")
 const DETAILS := preload("res://art/market_details.png")
 const DISTRICTS := preload("res://art/town_landmarks.png")
 const CHUNK_WORLD := 512.0
@@ -71,6 +72,11 @@ func _make_chunk(key: Vector2i) -> void:
 	for y in range(key.y*16,key.y*16+16):
 		for x in range(key.x*16,key.x*16+16):
 			var t:int=tiles[y*2304+x]
+			if t==7:
+				for sign_y:int in [-1,1]:
+					var ny:=y+sign_y
+					if ny>=0 and ny<1536 and tiles[ny*2304+x]==6:
+						var rail:=Rail.new();rail.setup(x,y,sign_y);depth_root.add_child(rail);nodes.append(rail)
 			var biome:int=regions[(y>>3)*288+(x>>3)]
 			var h:int=absi(hash(Vector2i(x,y)))%1009
 			var foot:=Vector2(x*32+16,y*32+32)

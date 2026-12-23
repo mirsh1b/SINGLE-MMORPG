@@ -19,6 +19,14 @@ inline Surface surface(int x,int y){
     default:return Surface::dry;
     }
 }
+inline Surface fine_surface(int x,int y){
+    auto s=surface(x/SCALE,y/SCALE);
+    // Wolf Bridge is a 24 x 16 tile open muster deck. The outer lips of its
+    // three marked sectors lie over the river, not on walkable timber.
+    if(s==Surface::bridge&&x/SCALE>=142&&x/SCALE<=149&&y/SCALE>=95&&y/SCALE<=97)
+        if(y<96*SCALE-4||y>=96*SCALE+12)return Surface::river;
+    return s;
+}
 inline Region biome(int x,int y){
     switch(symbol(x,y)){
     case '~':return Region::sea;

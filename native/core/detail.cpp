@@ -1,4 +1,5 @@
 #include "terrain.hpp"
+#include "atlas_topology.hpp"
 #include <algorithm>
 #include <cmath>
 #include <array>
@@ -25,7 +26,8 @@ void Terrain::detail(){
             int x=mx*SCALE+i,y=my*SCALE+j;
             unsigned h=mix(x*1771+y*2917+127);
             Tile t=Tile::grass;
-            if(coarse==Tile::water||coarse==Tile::bridge)t=coarse;
+            if(coarse==Tile::water)t=Tile::water;
+            else if(coarse==Tile::bridge)t=atlas::fine_surface(x,y)==atlas::Surface::bridge?Tile::bridge:Tile::water;
             else{
                 switch(biome){
                 case Region::green: t=coarse==Tile::forest||coarse==Tile::pine?Tile::forest:Tile::grass;break;
@@ -55,6 +57,7 @@ void Terrain::detail(){
         }
     }
     for(const auto&s:sites())if(s.kind==SiteKind::town)district(s);
+    bridgehead();
     for(const auto&s:sites())if(s.kind!=SiteKind::town){
         Vec p=local(s.x,s.y);
         for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++)

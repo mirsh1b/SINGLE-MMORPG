@@ -6,6 +6,7 @@ const COLORS:=[Color("#76a04c"),Color("#47814e"),Color("#ae895b"),Color("#d4b674
 var data:PackedByteArray
 var anchor:=Vector2i(-200,-200)
 var img:ImageTexture
+var visible_tiles:=Vector2(43,24)
 var pins:=PackedVector2Array()
 func setup(tiles:PackedByteArray) -> void:
 	data=tiles;texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -31,7 +32,7 @@ func _draw():
 	if not img:return
 	draw_texture_rect(img,Rect2(Vector2.ZERO,size),false)
 	var scale_px:=size/Vector2(W,H)
-	var camera_box:=Rect2(size/2-Vector2(21.5,12)*scale_px,Vector2(43,24)*scale_px)
+	var camera_box:=Rect2(size/2-visible_tiles*.5*scale_px,visible_tiles*scale_px)
 	draw_rect(camera_box,Color("#f5e6ae99"),false,1)
 	for i in range(pins.size()-1,-1,-1):
 		var p:=size/2+pins[i]*scale_px

@@ -4,6 +4,7 @@ const TILE := 32
 const CHUNK := 16
 const WIDTH := 2304
 const HEIGHT := 1536
+const RIVER:=preload("res://art/river_deck.png")
 const ART := preload("res://art/terrain.svg")
 const GROUND := preload("res://art/district_ground.svg")
 const COURT := preload("res://art/courtyard.png")
@@ -44,7 +45,10 @@ func _draw() -> void:
 			if t>=9 and t<=15 and b==0: material=5
 			var v:=variant(x,y)
 			var r:=Rect2(lx*TILE,ly*TILE,TILE,TILE)
-			if t in [16,17] or material==5:
+			if t==6 or t==7:
+				var slot:=0 if t==7 else 1
+				draw_texture_rect_region(RIVER,r,Rect2(slot*128+(x%8)*16,(y%8)*16,16,16))
+			elif t in [16,17] or material==5:
 				var slot:=0 if t==16 else 1 if t==17 else 2
 				draw_texture_rect_region(COURT,r,Rect2(slot*128+(x%8)*16,(y%8)*16,16,16))
 			elif material>=0:
