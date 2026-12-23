@@ -10,7 +10,7 @@ Dictionary WorldBridge::service_status()const{
     int day=(8*60+int(world_.tick_count()/60%1440))%1440;
     auto hour=String::num_int64(day/60).pad_zeros(2)+":"+String::num_int64(day%60).pad_zeros(2);
     d["hours"]=hour+" · "+(id==1001?"08:00–23:00":id==1003?"09:00–18:00":"24:00");
-    d["gold"]=p.gold;d["food"]=a.food;d["bank"]=a.bank;d["stock"]=s->stock;d["price"]=s->price;d["resting"]=a.rest_station!=0;
+    d["gold"]=p.gold;d["food"]=world_.bag_food(p);d["bank"]=a.bank;d["stock"]=s->stock;d["price"]=s->price;d["resting"]=a.rest_station!=0;
     d["serial"]=int64_t(r.next_serial(1));return d;
 }
 int WorldBridge::service_action(int station,int action,int amount,int64_t serial){

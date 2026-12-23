@@ -89,6 +89,33 @@ ItemId Ledger::grant(OwnerId owner,DefinitionId def,Quality q,int qty,std::array
     if(id)++inv.revision;
     return id;
 }
+bool Ledger::can_grant_many(OwnerId owner,DefinitionId def,Quality q,int total,std::array<Affix,2> affixes)const{
+    const auto*inv=inventory(owner);
+    Item candidate{0,def,q,1,false,affixes,owner,Location::bag,-1};
+    if(!inv||!total||total<0||inv->revision==UINT64_MAX||!valid_item(candidate))return false;
+    auto*d=definition(def);
+    int available=0,free=0;
+    for(auto id:inv->bag){
+        if(!id){++free;continue;}
+        auto*v=item(id);if(v&&stack_compatible(candidate,*v))available+=d->max_stack-v->qty;
+    }
+    const int64_t deficit=std::max<int64_t>(0,int64_t(total)-available);
+    const int64_t stacks=(deficit+d->max_stack-1)/d->max_stack;
+    return stacks<=free&&uint64_t(stacks)<=max_id+1-next_id_;
+}
+bool Ledger::grant_many(OwnerId owner,DefinitionId def,Quality q,int total,std::array<Affix,2> affixes){
+    if(!can_grant_many(owner,def,q,total,affixes))return false;
+    auto&inv=owners_.at(owner);auto*d=definition(def);
+    Item candidate{0,def,q,1,false,affixes,owner,Location::bag,-1};
+    // Preflight determines exact room/IDs. The single simulation thread cannot
+    // change the bag between preflight and commit.
+    for(auto id:inv.bag)if(id&&total){
+        auto&v=items_.at(id);if(!stack_compatible(candidate,v))continue;
+        int n=std::min(total,d->max_stack-v.qty);v.qty+=n;total-=n;
+    }
+    while(total){int n=std::min(total,d->max_stack);if(!issue(owner,def,q,n,false,affixes,Location::bag,free_slot(inv)))return false;total-=n;}
+    ++inv.revision;return true;
+}
 bool Ledger::transfer(OwnerId from,OwnerId to,ItemId id,int qty){
     auto f=owners_.find(from),t=owners_.find(to);auto it=items_.find(id);
     if(from==to||f==owners_.end()||t==owners_.end()||it==items_.end()||

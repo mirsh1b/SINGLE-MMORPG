@@ -20,9 +20,11 @@ bool WorldBridge::create_slot(int slot,String name,int job){
 bool WorldBridge::enter_slot(int slot){
     if(started_||slot<0||slot>=5||!roster_.slots[slot].occupied)return false;
     auto next=roster_;if(!next.select(slot))return false;
-    auto a=world_.player();a.equipment=world_.gear().equipment_stats(mmo::items::profile(slot));a.pos=start_pos_;a.visiting_room=false;a.room_seat=-1;a.leave_room_at=0;a.next_room_visit=0;
-    if(!next.restore(a,world_.terrain())||!world_.load_personal_wallet(pockets_[slot])||!world_.use_profile(slot,a.job))return false;
-    world_.player()=a;roster_=std::move(next);started_=true;accumulated_=0;pending_action_=false;return true;
+    auto staged=world_;auto a=staged.player();a.equipment=staged.gear().equipment_stats(mmo::items::profile(slot));a.pos=start_pos_;
+    a.visiting_room=false;a.room_seat=-1;a.leave_room_at=0;a.next_room_visit=0;
+    if(!next.restore(a,staged.terrain())||!staged.load_personal_wallet(pockets_[slot])||!staged.use_profile(slot,a.job))return false;
+    staged.player()=a;if(!staged.migrate_bag(staged.player())||!next.capture(staged.player()))return false;
+    pockets_[slot]=staged.personal_wallet();world_=std::move(staged);roster_=std::move(next);started_=true;accumulated_=0;pending_action_=false;return true;
 }
 bool WorldBridge::leave_slot(){
     if(!started_||!roster_.capture(world_.player()))return false;
@@ -38,7 +40,7 @@ Dictionary WorldBridge::snapshot(){
         if(!roster_.capture(world_.player()))return {};
         pockets_[roster_.active]=world_.personal_wallet();
     }
-    Dictionary d;d["version"]=3;d["items"]=str(mmo::items::encode(world_.gear()));d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
+    Dictionary d;d["version"]=4;d["items"]=str(mmo::items::encode(world_.gear()));d["traits_version"]=1;d["roster"]=str(mmo::characters::encode(roster_));
     d["world"]=str(world_.shared_checkpoint());
     if(!started_&&roster_.current()){
         // A newly created mage may have different caps from the unopened world's default warrior.
@@ -49,7 +51,7 @@ Dictionary WorldBridge::snapshot(){
     Array wallets;for(const auto& w:pockets_)wallets.append(str(w));d["wallets"]=wallets;return d;
 }
 bool WorldBridge::restore_snapshot(Dictionary d){
-    if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.&&double(d["version"])!=3.))return false;
+    if(started_||!d.has("version")||(d["version"].get_type()!=Variant::INT&&d["version"].get_type()!=Variant::FLOAT)||(double(d["version"])!=1.&&double(d["version"])!=2.&&double(d["version"])!=3.&&double(d["version"])!=4.))return false;
     if(d.has("traits_version")&&((d["traits_version"].get_type()!=Variant::INT&&d["traits_version"].get_type()!=Variant::FLOAT)||double(d["traits_version"])!=1.))return false;
     for(const char* k:{"roster","world","services"})if(!d.has(k)||d[k].get_type()!=Variant::STRING)return false;
     if(!d.has("wallets")||d["wallets"].get_type()!=Variant::ARRAY)return false;
@@ -77,6 +79,7 @@ bool WorldBridge::restore_snapshot(Dictionary d){
         if(!next.load_personal_wallet(personal[i]))return false;
     }
     if(!next.restore_services(bytes(d["services"])))return false;
+    if(double(d["version"])<=3.&&!next.migrate_residents())return false;
     world_=std::move(next);roster_=std::move(roster);pockets_=std::move(personal);start_pos_=baseline;
     return true;
 }

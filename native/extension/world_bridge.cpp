@@ -38,7 +38,7 @@ void WorldBridge::_bind_methods(){
 }
 bool WorldBridge::choose_class(int job){
     if(started_||job<0||job>2)return false;
-    world_.select(mmo::Job(job));started_=true;return true;
+    world_.select(mmo::Job(job));if(!world_.use_profile(0,mmo::Job(job)))return false;started_=true;return true;
 }
 void WorldBridge::advance(double delta,Vector2 steer,bool action){
     if(!started_)return;

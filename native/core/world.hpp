@@ -62,6 +62,10 @@ public:
     items::Ledger& gear(){return gear_;}
     bool restore_items(std::string_view blob);
     void sync_equipment(Actor&);
+    bool migrate_bag(Actor&);
+    bool migrate_residents();
+    int bag_food(const Actor&)const;
+    services::Result eat_bag(Actor&,const services::Request&);
     items::Result item_request(Actor&,const items::Request&,bool in_combat=false);
     double price()const{return 3;}
 private:

@@ -1,5 +1,6 @@
 #include "world.hpp"
 #include "../services/save.hpp"
+#include "../items/compat.hpp"
 #include <algorithm>
 namespace mmo {
 void World::start_services(){
@@ -27,6 +28,10 @@ services::Result World::service(Actor&a,uint32_t station,services::Action action
         ledger_.set_open(station,station_open(station));
         for(auto& employee:people_)if(employee.id==s->staff_id){staff=&employee;break;}
     }
+    services::Request request{station,action,amount,serial};
+    if(action==services::Action::buy_food&&gear_.inventory(owner(a)))
+        return items::buy_food(gear_,ledger_,a,staff,owner(a),request,time_);
+    if(action==services::Action::consume_food&&gear_.inventory(owner(a)))return eat_bag(a,request);
     auto r=ledger_.execute(a,staff,{station,action,amount,serial},time_);
     if(r&&!r.replay&&action==services::Action::begin_rest){a.way.clear();a.cursor=0;a.velocity={};}
     return r;

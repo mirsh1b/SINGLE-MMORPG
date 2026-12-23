@@ -7,9 +7,9 @@ Bonuses& Bonuses::operator+=(const Bonuses& b){
 namespace {
 constexpr int levels[]={1,10,25,40,60,80};
 const char* names[]={"","Меч","Лук","Посох","Щит","Шлем","Нагрудник","Поножи","Сапоги","Амулет",
-    "Еда","Лечебный тоник","Тоник маны","Руда","Древесина","Кожа","Волокно","Травы","Катализатор"};
+    "Еда","Лечебный тоник","Тоник маны","Руда","Древесина","Кожа","Волокно","Травы","Катализатор","Старое сырьё"};
 constexpr const char* keys[]={"","sword","bow","staff","shield","head","body","legs","boots","amulet",
-    "food","hp_tonic","mp_tonic","ore","wood","hide","fiber","herb","catalyst"};
+    "food","hp_tonic","mp_tonic","ore","wood","hide","fiber","herb","catalyst","legacy_material"};
 bool armor(Family f){return int(f)>=int(Family::head)&&int(f)<=int(Family::boots);}
 bool weapon_family(Family f){return int(f)>=int(Family::sword)&&int(f)<=int(Family::staff);}
 int cap(AffixKind k,int grade){
@@ -34,10 +34,10 @@ bool allowed_affix(Family f,AffixKind k){
 }
 DefinitionId def_id(Family f,int grade,int variant){
     int family=int(f);
-    if(family<1||family>18||grade<1||grade>6||variant<0||variant>(armor(f)?2:0))return 0;
+    if(family<1||family>19||grade<1||grade>6||(f==Family::legacy_material&&grade!=1)||variant<0||variant>(armor(f)?2:0))return 0;
     return DefinitionId(family*100+grade*10+variant);
 }
-const char* family_key(Family f){int i=int(f);return i>=1&&i<=18?keys[i]:"unknown";}
+const char* family_key(Family f){int i=int(f);return i>=1&&i<=19?keys[i]:"unknown";}
 const char* slot_key(EquipSlot s){
     constexpr const char* slots[]={"main_hand","off_hand","head","body","legs","boots","accessory"};
     int i=int(s);return i>=0&&i<7?slots[i]:"";
@@ -45,7 +45,7 @@ const char* slot_key(EquipSlot s){
 const std::vector<Definition>& catalog(){
     static const std::vector<Definition> all=[](){
         std::vector<Definition> v;
-        for(int i=1;i<=18;++i)for(int g=1;g<=6;++g){
+        for(int i=1;i<=19;++i)for(int g=1;g<=(i==19?1:6);++g){
             const auto f=Family(i);
             for(int variant=0;variant<=(armor(f)?2:0);++variant){
                 Definition d;d.id=def_id(f,g,variant);d.family=f;d.grade=g;d.required_level=levels[g-1];

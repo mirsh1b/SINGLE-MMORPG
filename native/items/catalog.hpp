@@ -11,7 +11,7 @@ constexpr OwnerId profile_base=uint64_t(1)<<32;
 constexpr OwnerId profile(int slot){return slot>=0&&slot<5?profile_base+uint64_t(slot)+1:0;}
 constexpr OwnerId npc(uint32_t actor){return actor>=2&&actor<=2000?actor:0;}
 constexpr bool valid_owner(OwnerId o){return (npc(uint32_t(o))==o&&o!=0)||(o>profile_base&&o<=profile_base+5);}
-enum class Family:uint8_t { sword=1,bow,staff,shield,head,body,legs,boots,amulet,food,hp_tonic,mp_tonic,ore,wood,hide,fiber,herb,catalyst };
+enum class Family:uint8_t { sword=1,bow,staff,shield,head,body,legs,boots,amulet,food,hp_tonic,mp_tonic,ore,wood,hide,fiber,herb,catalyst,legacy_material };
 enum class EquipSlot:int { main_hand,off_hand,head,body,legs,boots,accessory,none=-1 };
 enum class Quality:uint8_t { common,fine,rare,master };
 enum class AffixKind:uint8_t { none,damage,armor,hp,mp,crit_bp,speed_bp };

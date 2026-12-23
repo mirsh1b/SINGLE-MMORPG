@@ -61,13 +61,17 @@ public:
     // Per-character local profile: excludes world stock, NPCs, gold/HP/MP and seats.
     std::string export_profile(uint32_t actor_id) const;
     bool import_profile(Actor&,std::string_view blob);
-    Result execute(Actor& customer,Actor* staff,const Request&,uint64_t tick);
+    Result execute(Actor& customer,Actor* staff,const Request&,uint64_t tick,bool purchase_space=true);
+    // Authority-only bridge for migrating old food into real item ownership.
+    // Execute the same serial/receipt/health validation against a real bag quantity.
+    Result consume_bag(Actor&,const Request&,uint64_t tick,int available);
+    int extract_food(uint32_t actor);
     bool advance_rest(Actor&,uint64_t tick);
     void stop_rest(Actor&);
 private:
     std::map<uint32_t,Station> stations_;
     std::map<uint32_t,Account> accounts_;
-    Code apply(Actor&,Actor*,Account&,const Request&,uint64_t);
+    Code apply(Actor&,Actor*,Account&,const Request&,uint64_t,bool);
     void release(Account&);
     friend std::string encode(const Ledger&,const std::vector<Actor>&,uint64_t);
     friend bool decode(std::string_view,Ledger&,std::vector<Actor>&,uint64_t);

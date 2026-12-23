@@ -36,6 +36,8 @@ public:
     Result request(OwnerId,int job,int level,const Request&,bool in_combat=false,bool use_allowed=false);
     // Authority only; not a UI action. Unique item issued into free bag.
     bool can_grant(OwnerId,DefinitionId,Quality,int qty,std::array<Affix,2> affixes={})const;
+    bool can_grant_many(OwnerId,DefinitionId,Quality,int total,std::array<Affix,2> affixes={})const;
+    bool grant_many(OwnerId,DefinitionId,Quality,int total,std::array<Affix,2> affixes={});
     ItemId grant(OwnerId,DefinitionId,Quality,int qty,std::array<Affix,2> affixes={});
     // Authority transfer; no UI use until transaction payment is wired.
     bool transfer(OwnerId from,OwnerId to,ItemId,int qty);

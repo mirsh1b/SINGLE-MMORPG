@@ -59,7 +59,7 @@ uint64_t Ledger::next_serial(uint32_t id)const{
     auto n=account(id).last.serial;
     return n==UINT64_MAX?0:n+1;
 }
-Result Ledger::execute(Actor&a,Actor*staff,const Request&r,uint64_t tick){
+Result Ledger::execute(Actor&a,Actor*staff,const Request&r,uint64_t tick,bool purchase_space){
     if(!a.id||a.gold<0)return {Code::invalid_actor};
     if(!r.serial||!valid_action(r.action))return {Code::stale};
     auto it=accounts_.find(a.id);
@@ -68,11 +68,11 @@ Result Ledger::execute(Actor&a,Actor*staff,const Request&r,uint64_t tick){
     }
     if(r.serial!=next_serial(a.id))return {Code::stale};
     auto&v=accounts_[a.id];
-    const auto code=apply(a,staff,v,r,tick);
+    const auto code=apply(a,staff,v,r,tick,purchase_space);
     v.last=r;v.last_code=code;
     return {code};
 }
-Code Ledger::apply(Actor&a,Actor*staff,Account&v,const Request&r,uint64_t tick){
+Code Ledger::apply(Actor&a,Actor*staff,Account&v,const Request&r,uint64_t tick,bool purchase_space){
     if(r.amount<=0)return Code::invalid_amount;
     if(a.hp<=0||a.energy<0)return Code::invalid_actor;
     if(r.action==Action::consume_food){
@@ -104,6 +104,7 @@ Code Ledger::apply(Actor&a,Actor*staff,Account&v,const Request&r,uint64_t tick){
             const int cost=r.amount*s.price;
             if(cost>a.gold)return Code::insufficient_gold;
             if(staff->gold>limit-cost||v.food>limit-r.amount)return Code::overflow;
+            if(!purchase_space)return Code::full;
             a.gold-=cost;staff->gold+=cost;s.stock-=r.amount;v.food+=r.amount;
             return Code::ok;
         }
@@ -136,6 +137,14 @@ Code Ledger::apply(Actor&a,Actor*staff,Account&v,const Request&r,uint64_t tick){
         }
         default:return Code::unavailable;
     }
+}
+Result Ledger::consume_bag(Actor& a,const Request&r,uint64_t tick,int available){
+    if(available<0||r.action!=Action::consume_food||accounts_[a.id].food)return {Code::unavailable};
+    accounts_[a.id].food=available;auto out=execute(a,nullptr,r,tick);accounts_[a.id].food=0;return out;
+}
+int Ledger::extract_food(uint32_t id){
+    auto it=accounts_.find(id);if(it==accounts_.end())return 0;
+    int amount=it->second.food;it->second.food=0;return amount;
 }
 void Ledger::release(Account&v){
     if(v.rest_station){

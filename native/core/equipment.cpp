@@ -1,6 +1,24 @@
 #include "world.hpp"
 #include <algorithm>
+#include "../items/compat.hpp"
 namespace mmo {
+bool World::migrate_bag(Actor& a){return items::migrate_legacy(gear_,ledger_,a,owner(a));}
+bool World::migrate_residents(){for(size_t i=1;i<people_.size();i++)if(!migrate_bag(people_[i]))return false;return true;}
+int World::bag_food(const Actor&a)const{return items::count_family(gear_,owner(a),items::Family::food);}
+services::Result World::eat_bag(Actor&a,const services::Request&r){
+    auto owner_id=owner(a);const auto*inv=gear_.inventory(owner_id);
+    if(!inv)return {services::Code::unavailable};
+    Actor staged=a;auto service_copy=ledger_;auto result=service_copy.consume_bag(staged,r,time_,bag_food(a));
+    if(result.replay)return result;
+    if(!result){ledger_=std::move(service_copy);return result;}
+    for(size_t i=0;i<inv->bag.size();i++){
+        const auto*item=gear_.item(inv->bag[i]);if(!item||items::definition(item->definition)->family!=items::Family::food)continue;
+        items::Request use{items::Action::use,item->id,int(i),-1,1,gear_.next_serial(owner_id),inv->revision};
+        if(!gear_.request(owner_id,int(a.job),a.level,use,false,true))return {services::Code::unavailable};
+        a.hp=staged.hp;a.energy=staged.energy;ledger_=std::move(service_copy);return result;
+    }
+    return {services::Code::insufficient_stock};
+}
 Stats stats(const Actor& a){
     auto s=stats(a.job,a.level);s.hp+=a.equipment.hp;s.energy+=a.equipment.mp;
     s.damage+=a.equipment.damage;s.speed*=1.+double(a.equipment.speed_bp)/10000.;return s;
