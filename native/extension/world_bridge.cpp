@@ -7,6 +7,8 @@ void WorldBridge::_bind_methods(){
     ClassDB::bind_method(D_METHOD("choose_class","job"),&WorldBridge::choose_class);
     ClassDB::bind_method(D_METHOD("advance","seconds","direction","interact"),&WorldBridge::advance);
     ClassDB::bind_method(D_METHOD("travel","goal"),&WorldBridge::travel);
+    ClassDB::bind_method(D_METHOD("technique"),&WorldBridge::technique);
+    ClassDB::bind_method(D_METHOD("cooldown"),&WorldBridge::cooldown);
     ClassDB::bind_method(D_METHOD("terrain"),&WorldBridge::terrain);
     ClassDB::bind_method(D_METHOD("regions"),&WorldBridge::regions);
     ClassDB::bind_method(D_METHOD("actors"),&WorldBridge::actors);
@@ -30,6 +32,11 @@ void WorldBridge::advance(double delta,Vector2 steer,bool action){
     }
 }
 bool WorldBridge::travel(Vector2 goal){return started_&&world_.go_to({goal.x,goal.y});}
+bool WorldBridge::technique(){return started_&&world_.player_technique();}
+int WorldBridge::cooldown()const{
+    const auto t=world_.tick_count(),ready=world_.people()[0].ready_at;
+    return ready<=t?0:int((ready-t+9)/10);
+}
 PackedByteArray WorldBridge::terrain()const {
     PackedByteArray b;b.resize(mmo::W*mmo::H);
     const auto& data=world_.terrain().bytes();

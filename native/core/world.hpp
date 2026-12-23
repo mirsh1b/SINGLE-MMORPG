@@ -11,7 +11,7 @@ struct Actor {
     uint32_t id{}; Job job{}; Vec pos{},velocity{}; int direction=0;
     int level=1,xp=0,hp=0,energy=0,gold=10,goods=0,actions=0;
     Intent intent=Intent::idle;
-    uint64_t next_plan{},next_action{};
+    uint64_t next_plan{},next_action{},swift_until{},ready_at{};
     int target=-1; size_t cursor=0;
     std::vector<Vec> way;
 };
@@ -24,6 +24,9 @@ public:
     void command(Command c){command_=c;if(distance(c.direction,{})>0){people_[0].way.clear();people_[0].cursor=0;}}
     bool go_to(Vec);
     void tick();
+    bool technique(Actor&);
+    bool player_technique(){return technique(people_[0]);}
+    double speed(const Actor&)const;
     uint64_t tick_count()const{return time_;}
     const Terrain& terrain()const{return terrain_;}
     const std::vector<Actor>& people()const{return people_;}

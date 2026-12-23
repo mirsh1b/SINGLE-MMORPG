@@ -1,0 +1,30 @@
+{
+  "image": "guild_heroes.png",
+  "cell": [
+    40,
+    48
+  ],
+  "feet": [
+    20,
+    45
+  ],
+  "rows": [
+    "warrior",
+    "ranger",
+    "mage"
+  ],
+  "directions": [
+    "south",
+    "east",
+    "north",
+    "west"
+  ],
+  "phases": [
+    "idle",
+    "step_left",
+    "step_right"
+  ],
+  "columns": "3 * direction_index + phase_index",
+  "filter": "nearest",
+  "alpha": "cutout"
+}

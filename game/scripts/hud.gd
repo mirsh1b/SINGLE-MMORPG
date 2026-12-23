@@ -1,8 +1,10 @@
 extends CanvasLayer
 signal class_chosen(job:int)
 signal path_chosen(tile:Vector2)
+signal action_chosen(index:int)
+const ActionSlot=preload("res://scripts/action_slot.gd")
 const MapPanel = preload("res://scripts/map_panel.gd")
-const HERO_ART := preload("res://art/characters.svg")
+const HERO_ART := preload("res://art/guild_heroes.png")
 const TITLE := Color("#f0dfb8")
 const MUTE := Color("#b2c7bd")
 const GOLD := Color("#e5be79")
@@ -23,6 +25,18 @@ var xp: ProgressBar
 var status: Label
 var portrait: TextureRect
 var ready_to_play := false
+var feed:Label
+var logs:Array[String]=[]
+var old_actions:={}
+var skill_button:Control
+func line(text:String) -> void:
+	logs.append(text)
+	if logs.size()>2:logs.pop_front()
+	if feed:feed.text="\n".join(logs)
+func skill_time(n:int):
+	if skill_button and skill_button.cooldown!=n:
+		skill_button.cooldown=n
+		skill_button.queue_redraw()
 
 func _panel(rect:Rect2,bg:Color=Color("#172725e9")) -> Panel:
 	var p := Panel.new()
@@ -65,7 +79,7 @@ func _portrait(job:int,sz:Vector2) -> TextureRect:
 	var t := TextureRect.new()
 	var a := AtlasTexture.new()
 	a.atlas=HERO_ART
-	a.region=Rect2(0,job*32,24,32)
+	a.region=Rect2(0,job*48,40,48)
 	t.texture=a
 	t.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -96,38 +110,40 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray) -> vo
 	add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var left:=_panel(Rect2(18,18,318,158))
+	var left:=_panel(Rect2(10,10,242,84),Color("#15252bf0"))
 	ui.add_child(left)
-	portrait=_portrait(0,Vector2(62,78))
-	portrait.position=Vector2(9,8)
-	left.add_child(portrait)
-	stats=_label(left,Vector2(77,10),"ГЕРОЙ · УР. 1",18)
-	_label(left,Vector2(78,39),"HP",12,MUTE)
-	hp=_bar(left,Vector2(112,42),Vector2(185,8),Color("#d56d5e"))
-	_label(left,Vector2(78,60),"ЭН",12,MUTE)
-	energy=_bar(left,Vector2(112,63),Vector2(185,8),Color("#59b9c9"))
-	_label(left,Vector2(78,81),"XP",12,MUTE)
-	xp=_bar(left,Vector2(112,84),Vector2(185,7),Color("#cba761"))
-	resources=_label(left,Vector2(14,107),"Золото 10   •   Ресурсы 0",16,GOLD)
-	status=_label(left,Vector2(14,132),"Мир автономен",12,MUTE)
-	var top:=_panel(Rect2(486,18,308,54))
-	ui.add_child(top)
-	region_name=_label(top,Vector2(18,6),"ЗЕЛЁНЫЙ ДОЛ",22,GOLD)
-	_label(top,Vector2(18,32),"КОНТИНЕНТ  /  БЕСШОВНЫЙ МИР",11,MUTE)
-	var right:=_panel(Rect2(1032,18,230,210))
+	portrait=_portrait(0,Vector2(49,62));portrait.position=Vector2(5,8);left.add_child(portrait)
+	stats=_label(left,Vector2(58,5),"ГЕРОЙ · УР. 1",15)
+	hp=_bar(left,Vector2(60,33),Vector2(165,7),Color("#df6959"))
+	energy=_bar(left,Vector2(60,46),Vector2(165,6),Color("#65bfd3"))
+	xp=_bar(left,Vector2(60,56),Vector2(165,3),Color("#d3ad60"))
+	resources=_label(left,Vector2(59,63),"",11,MUTE)
+	status=_label(left,Vector2(8,63),"",10,GOLD)
+	var high:=_panel(Rect2(482,10,316,32),Color("#16262bdc"))
+	ui.add_child(high)
+	region_name=_label(high,Vector2(5,4),"",16,GOLD)
+	region_name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;region_name.size.x=306
+	var right:=_panel(Rect2(1100,10,170,135),Color("#15252bf0"))
 	ui.add_child(right)
-	_label(right,Vector2(14,10),"КАРТА МИРА",15,GOLD)
-	map_small=MapPanel.new()
-	map_small.position=Vector2(12,33)
-	map_small.size=Vector2(206,139)
-	right.add_child(map_small)
-	map_small.setup(tiles,landmarks,false,biomes)
-	map_small.world_scale=8
-	_button(right,Rect2(12,177,206,25),"M   Открыть карту",_toggle_map)
-	var bottom:=_panel(Rect2(290,646,700,58))
-	ui.add_child(bottom)
-	_label(bottom,Vector2(17,7),"WASD  Движение       ЛКМ  Маршрут       E  Взаимодействие       M  Карта",15)
-	notice=_label(bottom,Vector2(17,32),"Посетите поселение или место сбора. NPC действуют самостоятельно.",12,MUTE)
+	map_small=MapPanel.new();map_small.position=Vector2(4,4);map_small.size=Vector2(162,100)
+	right.add_child(map_small);map_small.setup(tiles,landmarks,false,biomes);map_small.world_scale=8
+	_button(right,Rect2(5,108,160,20),"M   Карта",_toggle_map)
+	var chat:=_panel(Rect2(10,640,310,69),Color("#17262ae6"));ui.add_child(chat)
+	_label(chat,Vector2(11,5),"МИР",11,GOLD)
+	feed=_label(chat,Vector2(11,20),"",13,TITLE)
+	line("Система: добро пожаловать в Липовец.")
+	var bottom:=_panel(Rect2(556,644,168,65),Color("#17262ae6"));ui.add_child(bottom)
+	for k in 3:
+		var b:=ActionSlot.new();b.position=Vector2(9+k*52,7);b.size=Vector2(45,52)
+		b.setup(k,["Q","E","M"][k],["Приём класса: ускоряет бег за энергию","Взаимодействовать рядом с местом","Открыть карту"][k])
+		b.activated.connect(func():
+			if k==2:_toggle_map()
+			else:action_chosen.emit(k))
+		bottom.add_child(b)
+		if k==0:skill_button=b
+	notice=_label(ui,Vector2(794,680),"",12,Color("#f5eac8"))
+	notice.add_theme_constant_override("outline_size",3)
+	notice.add_theme_color_override("font_outline_color",Color("#172b29"))
 	# Map panel is separate from movement, with an explicit close button and real path requests.
 	map_layer=Control.new()
 	map_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -175,7 +191,7 @@ func _choose(j:int) -> void:
 	ready_to_play=true
 	selection.hide()
 	var a:=portrait.texture as AtlasTexture
-	a.region=Rect2(0,j*32,24,32)
+	a.region=Rect2(0,j*48,40,48)
 	class_chosen.emit(j)
 
 func _toggle_map() -> void:
@@ -194,8 +210,15 @@ func update_state(data:PackedFloat32Array,b:int,ticks:int,near:String) -> void:
 	energy.max_value=data[10];energy.value=data[9]
 	xp.max_value=data[12];xp.value=data[11]
 	resources.text="Золото %d    •    Ресурсы %d"%[int(data[13]),int(data[14])]
-	status.text="%d жителей   •   %s   •   %d:%02d"%[(data.size()/18)-1,INTENTS[int(data[15])],8+(ticks/3600),int(ticks/60)%60]
+	status.text="Ур. %d"%int(data[6])
+	for n in range(18,data.size(),18):
+		var id:=int(data[n])
+		var num:=int(data[n+16])
+		if num>int(old_actions.get(id,0)):
+			line("%s: %s"%[["","Герой","Лисса","Рун","Кай","Мира","Тарен","Брен","Ная","Альрик"][id],INTENTS[int(data[n+15])]])
+		old_actions[id]=num
 	region_name.text=["ЗЕЛЁНЫЙ ДОЛ","БЕЛЫЙ ХРЕБЕТ","РУБЕЖ","ПЕСКИ","ПЕПЕЛЬНЫЕ ЗЕМЛИ","МОРЕ"][b]
+	if not near.is_empty():region_name.text+="   /   "+near.to_upper()
 	var p:=Vector2(data[2],data[3])
 	map_small.player=p
 	map_small.queue_redraw()
@@ -203,4 +226,4 @@ func update_state(data:PackedFloat32Array,b:int,ticks:int,near:String) -> void:
 	map_large.current_region=b
 	map_large.player=p
 	if map_layer.visible: map_large.queue_redraw()
-	notice.text="E   %s  — взаимодействовать"%near if not near.is_empty() else "ЛКМ по земле: маршрут. Жители продолжают жизнь за пределами экрана."
+	notice.text="E   %s  — взаимодействовать"%near if not near.is_empty() else ""

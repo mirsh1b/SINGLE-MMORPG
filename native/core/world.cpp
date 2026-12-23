@@ -17,7 +17,7 @@ World::World(int npcs,uint32_t seed):seed_(seed){
         Actor a;a.id=i+1;a.job=Job(i%3);
         // The small slice starts near the bridge; benchmark agents span the continent.
         const auto& home=sites()[mix(seed+i)%sites().size()];
-        constexpr Vec starts[]={{2,2},{-8,3},{8,4},{-3,-1},{6,-3},{-11,-2},{5,7},{-5,6},{10,1}};
+        constexpr Vec starts[]={{-2,3},{-8,3},{8,4},{-3,-1},{6,-3},{-11,-2},{5,7},{-5,6},{10,1}};
         Vec p=i<=8?local(105,96)+starts[i]:local(home.x,home.y);
         if(!terrain_.clear(p))p=local(105,96);
         a.pos=p;auto s=stats(a.job,a.level);a.hp=s.hp;a.energy=s.energy;
@@ -33,10 +33,19 @@ bool World::go_to(Vec p){
     auto path=terrain_.path(a.pos,p);if(path.empty())return false;
     a.way=std::move(path);a.cursor=0;command_.direction={};return true;
 }
+bool World::technique(Actor&a){
+    // Everyone operates under this identical stamina/cooldown contract.
+    constexpr int duration[]={20,32,25};constexpr int cost[]={8,7,10};
+    int j=int(a.job);if(time_<a.ready_at||a.energy<cost[j])return false;
+    a.energy-=cost[j];a.swift_until=time_+duration[j];a.ready_at=time_+150;return true;
+}
+double World::speed(const Actor&a)const{
+    constexpr double bonus[]={1.75,1.42,1.60};
+    return stats(a.job,a.level).speed*(time_<a.swift_until?bonus[int(a.job)]:1.);
+}
 void World::move(Actor&a,Vec d){
     const double length=distance(d,{});if(length>1)d=d*(1/length);
-    auto s=stats(a.job,a.level);
-    Vec prev=a.pos;a.pos=terrain_.move(a.pos,d*(s.speed*step_seconds));
+    Vec prev=a.pos;a.pos=terrain_.move(a.pos,d*(speed(a)*step_seconds));
     a.velocity=(a.pos-prev)*(1/step_seconds);
     if(distance(a.velocity,{})>.01)a.direction=std::abs(a.velocity.x)>std::abs(a.velocity.y)?(a.velocity.x>0?1:3):(a.velocity.y>0?0:2);
 }
@@ -44,7 +53,7 @@ void World::follow(Actor&a){
     if(a.cursor>=a.way.size()){a.velocity={};return;}
     Vec delta=a.way[a.cursor]-a.pos;double len=distance(delta,{});
     if(len<.12){++a.cursor;if(a.cursor>=a.way.size()){a.velocity={};return;}delta=a.way[a.cursor]-a.pos;len=distance(delta,{});}
-    move(a,delta*(1/std::max(len,stats(a.job,a.level).speed*step_seconds)));
+    move(a,delta*(1/std::max(len,speed(a)*step_seconds)));
 }
 int World::near_site(Vec p,double radius)const{
     int best=-1;double d=radius;
@@ -74,7 +83,9 @@ void World::interact(Actor&a,int i){
 }
 void World::think(Actor&a){
     auto st=stats(a.job,a.level);
-    if(a.target>=0 && a.cursor<a.way.size()){follow(a);a.intent=Intent::travel;return;}
+    if(a.target>=0 && a.cursor<a.way.size()){
+        if(a.energy>st.energy*.70 && distance(a.pos,a.way.back())>60)technique(a);
+        follow(a);a.intent=Intent::travel;return;}
     a.velocity={};
     if(a.target>=0){
         interact(a,a.target);

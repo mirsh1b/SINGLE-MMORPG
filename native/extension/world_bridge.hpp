@@ -19,6 +19,8 @@ public:
     bool choose_class(int job);
     void advance(double delta,Vector2 steer,bool action);
     bool travel(Vector2 goal);
+    bool technique();
+    int cooldown()const;
     PackedByteArray terrain()const;
     PackedByteArray regions()const;
     PackedByteArray fine_terrain()const;

@@ -30,6 +30,12 @@ int main(){
         assert(x.actions>0);advanced+=x.level>1;
     }
     assert(advanced>0);
+    for(int j=0;j<3;j++){World skill(0);skill.select(Job(j));auto old=skill.people()[0].energy;
+        assert(skill.player_technique()&&!skill.player_technique()&&skill.people()[0].energy<old);
+        assert(skill.speed(skill.people()[0])>stats(Job(j),1).speed);
+        for(int k=0;k<151;k++)skill.tick();
+        assert(skill.speed(skill.people()[0])==stats(Job(j),1).speed&&skill.player_technique());
+    }
     World path(0);assert(path.go_to(local(181,96)));
     for(int i=0;i<2200;++i)path.tick();
     assert(distance(path.people()[0].pos,local(181,96))<.2);

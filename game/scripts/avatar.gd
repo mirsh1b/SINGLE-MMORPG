@@ -1,5 +1,5 @@
 extends Node2D
-const ART := preload("res://art/characters.svg")
+const ART := preload("res://art/guild_heroes.png")
 const NAMES := ["Герой","Лисса","Рун","Кай","Мира","Тарен","Брен","Ная","Альрик"]
 const ROLES := ["Воин","Лучник","Маг"]
 var id := 0
@@ -35,13 +35,13 @@ func _draw() -> void:
 	if row.is_empty():
 		return
 	var f := 0 if row[5] <= 0.02 else [1,0,2,0][int(walk_clock)%4] as int
-	var region := Rect2((int(row[4])*3+f)*24,job*32,24,32)
+	var region := Rect2((int(row[4])*3+f)*40,job*48,40,48)
 	if id == 1:
-		draw_circle(Vector2(0,-2),16.0,Color("#e9cd7d"),false,2.0)
+		draw_circle(Vector2(0,-2),16.0,Color("#ffe17e"),false,2.5)
 	draw_set_transform(Vector2.ZERO,0,Vector2(1.0,0.42))
 	draw_circle(Vector2(0,0),12.0,Color(0.055,0.10,0.10,0.46))
 	draw_set_transform(Vector2.ZERO)
-	draw_texture_rect_region(ART,Rect2(-21,-53,42,56),region)
+	draw_texture_rect_region(ART,Rect2(-22,-49.5,44,52.8),region)
 	var font := ThemeDB.fallback_font
 	var txt := "%s  %d" % [nameplate,int(row[6])]
 	var w := maxf(52,font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+10)

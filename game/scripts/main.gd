@@ -30,6 +30,7 @@ func _ready() -> void:
 	hud.setup(terrain,places,biomes)
 	hud.class_chosen.connect(_choose)
 	hud.path_chosen.connect(_map_travel)
+	hud.action_chosen.connect(_action)
 	hud.map_large.destination_selected.connect(func(p): hud.map_large.set_route(sim.preview_route(p)))
 	_refresh()
 
@@ -41,6 +42,14 @@ func _map_travel(tile:Vector2) -> void:
 	if sim.travel(tile):
 		hud._toggle_map()
 
+func _action(which:int) -> void:
+	if not active or hud.wants_map():return
+	if which==0:
+		if sim.technique():
+			hud.line("Герой: "+["Рывок","Лёгкий шаг","Тайная поступь"][int(sim.actors()[1])])
+		else:hud.line("Приём пока недоступен.")
+	if which==1:interact=true
+
 func _unhandled_input(event:InputEvent) -> void:
 	if not active:
 		return
@@ -48,6 +57,7 @@ func _unhandled_input(event:InputEvent) -> void:
 		if event.keycode == KEY_M:
 			hud._toggle_map()
 			get_viewport().set_input_as_handled()
+		if event.keycode==KEY_Q:_action(0)
 		if event.keycode == KEY_E and not hud.wants_map():
 			interact=true
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not hud.wants_map():
@@ -76,4 +86,5 @@ func _refresh() -> void:
 	var near:=""
 	for site in places:
 		if p.distance_to(site.position)<1.7: near=site.name;break
+	hud.skill_time(sim.cooldown())
 	hud.update_state(data,biomes[y*288+x],last_tick,near)
