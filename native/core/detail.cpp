@@ -16,7 +16,7 @@ void Terrain::fine_put(int x,int y,Tile t){
     if(x>=0&&y>=0&&x<FW&&y<FH)fine_[y*FW+x]=uint8_t(t);
 }
 bool Terrain::walkable(int x,int y)const{
-    const auto t=fine(x,y);return t!=Tile::water&&t!=Tile::pine&&t!=Tile::boulder&&t!=Tile::house&&t!=Tile::walls;
+    const auto t=fine(x,y);return t!=Tile::water&&t!=Tile::pine&&t!=Tile::boulder&&t!=Tile::house&&t!=Tile::walls&&t!=Tile::wild_solid;
 }
 void Terrain::detail(){
     fine_.resize(FW*FH);
@@ -40,7 +40,7 @@ void Terrain::detail(){
                 // Cross-shaped clear trunk corridors link real sector gateways. Canopies overhang.
                 if(i!=4&&j!=4&&t!=Tile::water){
                     const bool copse=coarse==Tile::forest||coarse==Tile::pine;
-                    if(coarse!=Tile::road&&h%1000<(copse?150u:biome==Region::green?52u:16u))t=Tile::pine;
+                    if(coarse!=Tile::road&&h%1000<(copse?150u:biome==Region::green?52u:16u))t=(biome==Region::desert||biome==Region::volcanic)?Tile::boulder:Tile::pine;
                     else if(h%1000>991)t=Tile::boulder;
                 }
             }
@@ -65,6 +65,7 @@ void Terrain::detail(){
             fine_put(int(p.x)+i,int(p.y)+j,(i==0&&j==0)?
                 (s.kind==SiteKind::cavern?Tile::cave:s.kind==SiteKind::inn?Tile::inn:Tile::resource):Tile::dirt);
     }
+    regional_dress();
 }
 void Terrain::district(const Site&s){
     Vec c=local(s.x,s.y);int cx=int(c.x),cy=int(c.y);

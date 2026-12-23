@@ -4,6 +4,7 @@
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -25,6 +26,7 @@ public:
     PackedByteArray regions()const;
     PackedByteArray fine_terrain()const;
     Array buildings()const;
+    Dictionary zone_at(Vector2 position)const;
     PackedByteArray surfaces()const;
     PackedVector2Array preview_route(Vector2 goal)const;
     PackedFloat32Array actors()const;

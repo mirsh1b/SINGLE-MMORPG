@@ -2,7 +2,7 @@ extends Control
 # A local 96×60 sample of the actual collision map, not a second world atlas.
 const W:=96
 const H:=60
-const COLORS:=[Color("#76a04c"),Color("#47814e"),Color("#ae895b"),Color("#d4b674"),Color("#b2c5ca"),Color("#8b7474"),Color("#3988a9"),Color("#a87e51"),Color("#c2a073"),Color("#245f4b"),Color("#6b7166"),Color("#406a88"),Color("#77817d"),Color("#99845d"),Color("#a77d57"),Color("#71646d"),Color("#c2b9a2"),Color("#aca994")]
+const COLORS:=[Color("#76a04c"),Color("#47814e"),Color("#ae895b"),Color("#d4b674"),Color("#b2c5ca"),Color("#8b7474"),Color("#3988a9"),Color("#a87e51"),Color("#c2a073"),Color("#245f4b"),Color("#6b7166"),Color("#406a88"),Color("#77817d"),Color("#99845d"),Color("#a77d57"),Color("#71646d"),Color("#c2b9a2"),Color("#aca994"),Color("#625f4e")]
 var data:PackedByteArray
 var anchor:=Vector2i(-200,-200)
 var img:ImageTexture

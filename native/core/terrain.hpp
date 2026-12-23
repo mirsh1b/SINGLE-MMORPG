@@ -12,7 +12,7 @@ struct Vec {
     Vec operator*(double s)const{return {x*s,y*s};}
 };
 enum class Tile:uint8_t { grass, forest, dirt, sand, snow, ash, water, bridge, road,
-    pine, boulder, house, walls, resource, inn, cave, paving, plaza };
+    pine, boulder, house, walls, resource, inn, cave, paving, plaza, wild_solid };
 enum class Region:uint8_t { green, frost, frontier, desert, volcanic, sea };
 enum class SiteKind:uint8_t { town, grove, quarry, cavern, inn };
 struct Site {const char* name; int x,y; Region region; SiteKind kind;};
@@ -36,6 +36,8 @@ public:
     std::vector<Vec> path(Vec from,Vec to)const;
     const std::vector<uint8_t>& bytes()const{return grid_;}
 private:
+    friend class RegionWriter;
+    void regional_dress();
     std::vector<uint8_t> grid_,fine_;
     std::vector<Building> buildings_;
     std::vector<std::pair<int,uint8_t>> under_;

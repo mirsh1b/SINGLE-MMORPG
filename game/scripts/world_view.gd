@@ -13,6 +13,7 @@ var depth_root := Node2D.new()
 var captions:=Captions.new()
 var chunks := {}
 var buildings := {}
+var region_atlases:Dictionary={}
 var avatars := {}
 var surfaces:=PackedByteArray()
 var tiles := PackedByteArray()
@@ -22,6 +23,9 @@ var goal := Vector2(-1,-1)
 
 func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array,ground_data:PackedByteArray) -> void:
 	surfaces=ground_data
+	for side in ["west","east"]:
+		var path:="res://art/regions/%s_props.png"%side
+		if ResourceLoader.exists(path):region_atlases[side]=load(path)
 	for item in architecture:
 		var anchor:=Vector2(float(item.x)+item.w*.5,int(item.y)+int(item.h))*32
 		var ck:=Vector2i(floori(anchor.x/512),floori(anchor.y/512))
@@ -65,6 +69,11 @@ func _make_chunk(key: Vector2i) -> void:
 		var style:int=pair[1]
 		if style<8:
 			nodes.append(_sprite(DISTRICTS,Rect2i((style%4)*96,(style>>2)*112,96,112),Vector2(48,104),pair[0],2.0))
+		elif style>=32:
+			var east:=style>=48
+			var id:=style-(48 if east else 32)
+			var atlas:Texture2D=region_atlases.get("east" if east else "west")
+			if atlas:nodes.append(_sprite(atlas,Rect2i((id%4)*64,(id/4)*64,64,64),Vector2(32,58),pair[0],2.0))
 		else:
 			var id:=style-8
 			var foot_x:int=[43,40,40,42,25,25,34,38,40][id]

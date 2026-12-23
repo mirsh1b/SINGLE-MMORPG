@@ -1,4 +1,5 @@
 #include "world_bridge.hpp"
+#include "../regions/progression.hpp"
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <algorithm>
@@ -15,6 +16,7 @@ void WorldBridge::_bind_methods(){
     ClassDB::bind_method(D_METHOD("landmarks"),&WorldBridge::landmarks);
     ClassDB::bind_method(D_METHOD("fine_terrain"),&WorldBridge::fine_terrain);
     ClassDB::bind_method(D_METHOD("surfaces"),&WorldBridge::surfaces);
+    ClassDB::bind_method(D_METHOD("zone_at","position"),&WorldBridge::zone_at);
     ClassDB::bind_method(D_METHOD("buildings"),&WorldBridge::buildings);
     ClassDB::bind_method(D_METHOD("preview_route","goal"),&WorldBridge::preview_route);
     ClassDB::bind_method(D_METHOD("ticks"),&WorldBridge::ticks);
@@ -73,6 +75,12 @@ PackedByteArray WorldBridge::fine_terrain()const{
 PackedByteArray WorldBridge::surfaces()const{
     auto data=world_.terrain().surfaces();PackedByteArray a;a.resize(data.size());
     std::copy(data.begin(),data.end(),a.ptrw());return a;
+}
+Dictionary WorldBridge::zone_at(Vector2 p)const{
+    const int x=int(p.x)/mmo::SCALE,y=int(p.y)/mmo::SCALE;
+    auto b=world_.terrain().region(x,y);auto entry=mmo::rule(mmo::growth_zone(b,x,y));
+    Dictionary d;d["name"]=String::utf8(entry.name);d["min_level"]=entry.low;d["max_level"]=entry.high;
+    d["disputed"]=mmo::disputed(b,x,y);return d;
 }
 Array WorldBridge::buildings()const{
     Array a;for(auto u:world_.terrain().buildings()){
