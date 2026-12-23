@@ -1,0 +1,82 @@
+{
+  "texture": "res://art/cartography.svg",
+  "region_origin": "top_left",
+  "center": [
+    20,
+    20
+  ],
+  "icons": {
+    "snow_peaks": [
+      0,
+      0,
+      40,
+      40
+    ],
+    "rock_peaks": [
+      40,
+      0,
+      40,
+      40
+    ],
+    "green_forest": [
+      80,
+      0,
+      40,
+      40
+    ],
+    "boreal_forest": [
+      120,
+      0,
+      40,
+      40
+    ],
+    "sand_mesa": [
+      160,
+      0,
+      40,
+      40
+    ],
+    "volcano": [
+      200,
+      0,
+      40,
+      40
+    ],
+    "city_blue": [
+      0,
+      40,
+      40,
+      40
+    ],
+    "city_red": [
+      40,
+      40,
+      40,
+      40
+    ],
+    "city_gold": [
+      80,
+      40,
+      40,
+      40
+    ],
+    "village": [
+      120,
+      40,
+      40,
+      40
+    ],
+    "cave": [
+      160,
+      40,
+      40,
+      40
+    ],
+    "crossing": [
+      200,
+      40,
+      40,
+      40
+    ]
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "texture": "res://art/vegetation.svg",
+  "scale": 2,
+  "anchor_convention": "south_edge_center",
+  "sprites": {
+    "pine_tall": {
+      "region": [
+        0,
+        0,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "pine_blue": {
+      "region": [
+        48,
+        0,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "pine_young": {
+      "region": [
+        96,
+        0,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "oak": {
+      "region": [
+        144,
+        0,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "birch": {
+      "region": [
+        192,
+        0,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "maple": {
+      "region": [
+        240,
+        0,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "blossom": {
+      "region": [
+        0,
+        64,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    "shrub": {
+      "region": [
+        48,
+        64,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        0,
+        0
+      ]
+    },
+    "flowering_shrub": {
+      "region": [
+        96,
+        64,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        0,
+        0
+      ]
+    },
+    "dry_shrub": {
+      "region": [
+        144,
+        64,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        0,
+        0
+      ]
+    },
+    "flower_patch": {
+      "region": [
+        192,
+        64,
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        56
+      ],
+      "footprint": [
+        0,
+        0
+      ]
+    }
+  }
+}

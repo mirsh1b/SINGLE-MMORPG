@@ -1,0 +1,135 @@
+{
+  "texture": "res://art/districts.svg",
+  "scale": 2,
+  "anchor_convention": "south_edge_center",
+  "sprites": {
+    "castle_blue": {
+      "region": [
+        0,
+        0,
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "footprint": [
+        6,
+        4
+      ]
+    },
+    "castle_rust": {
+      "region": [
+        96,
+        0,
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "footprint": [
+        6,
+        4
+      ]
+    },
+    "guild_hall": {
+      "region": [
+        192,
+        0,
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "footprint": [
+        4,
+        3
+      ]
+    },
+    "inn": {
+      "region": [
+        288,
+        0,
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "footprint": [
+        4,
+        3
+      ]
+    },
+    "market_red": {
+      "region": [
+        0,
+        112,
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "footprint": [
+        3,
+        2
+      ]
+    },
+    "market_blue": {
+      "region": [
+        96,
+        112,
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "footprint": [
+        3,
+        2
+      ]
+    },
+    "fountain": {
+      "region": [
+        192,
+        112,
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "footprint": [
+        2,
+        2
+      ]
+    },
+    "forge": {
+      "region": [
+        288,
+        112,
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        104
+      ],
+      "footprint": [
+        4,
+        3
+      ]
+    }
+  }
+}
