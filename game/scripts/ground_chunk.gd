@@ -1,5 +1,6 @@
 extends Node2D
 # Sixteen physical tiles per chunk. Only the view is streamed, not the simulation.
+const WEST_GROUND:=preload("res://art/regions/west_ground.png")
 const TILE := 32
 const CHUNK := 16
 const WIDTH := 2304
@@ -45,7 +46,10 @@ func _draw() -> void:
 			if t>=9 and t<=15 and b==0: material=5
 			var v:=variant(x,y)
 			var r:=Rect2(lx*TILE,ly*TILE,TILE,TILE)
-			if t==6 or t==7:
+			if (b==0 and (y>>3)<143 and t in [0,1,9,10]) or (b==1 and t in [4,9,10]):
+				var slot:=0 if b==0 else 1
+				draw_texture_rect_region(WEST_GROUND,r,Rect2(slot*512+(x%32)*16,(y%32)*16,16,16))
+			elif t==6 or t==7:
 				var slot:=0 if t==7 else 1
 				draw_texture_rect_region(RIVER,r,Rect2(slot*128+(x%8)*16,(y%8)*16,16,16))
 			elif t in [16,17] or material==5:

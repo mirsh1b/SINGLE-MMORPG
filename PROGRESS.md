@@ -55,3 +55,5 @@ L005 — обновлён интерфейс лаунчера: оригинал�
 M017: Z or the minimap View button toggles near character art and a tactical camera with three class emblems / real HP, separate creatures and level markers. M opens the atlas. Native tick/identity continuity verified with headless and real Godot graphics. No fabricated party or ownership.
 
 M018: enemy nameplates and tactical badges use the current monster minus player level (six readable tiers); 13 boundary cases, same live entity recomputed after level change, genuine wolf and basalt gameplay frames verified. No combat balance or targeting effects.
+
+M019: seamless woodland and northern snow surfaces; old solid conifers and boulders now use northern art where applicable. Native terrain/collision unchanged; renewed 2 engine captures by actual route through the wolf camp and Northern Ridge.

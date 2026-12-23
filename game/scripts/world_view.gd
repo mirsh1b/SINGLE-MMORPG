@@ -94,7 +94,10 @@ func _make_chunk(key: Vector2i) -> void:
 			var biome:int=regions[(y>>3)*288+(x>>3)]
 			var h:int=absi(hash(Vector2i(x,y)))%1009
 			var foot:=Vector2(x*32+16,y*32+32)
-			if t==9 or (t in [0,1] and h%25==0):
+			if t in [9,10] and biome==1 and region_atlases.has("west"):
+				var snow_slot:=2 if t==10 else h%2
+				nodes.append(_sprite(region_atlases["west"],Rect2i(snow_slot*64,0,64,64),Vector2(32,58),foot,1.15 if t==10 else 1.65))
+			elif t==9 or (t in [0,1] and h%25==0):
 				var style:int
 				if t!=9:style=7+h%4
 				elif biome==0:style=[0,1,2,3,3,4,4,5,6][h%9]
