@@ -6,6 +6,7 @@ signal destination_selected(tile:Vector2)
 signal close_requested
 const Cartography = preload("res://scripts/cartography.gd")
 const Atlas = preload("res://art/map_atlas.webp")
+const Passages = preload("res://scripts/map_passages.gd")
 const Chrome = preload("res://scripts/map_chrome.gd")
 const REGIONS := ["Зелёный дол","Белый хребет","Рубеж","Пески","Пепельные земли","Море"]
 const BLOCKED := [6,9,10,11,12]
@@ -34,9 +35,12 @@ var moved:=false
 var down_at:=Vector2.ZERO
 var icon_sheet:Texture2D
 var buttons:Dictionary={}
+var crossings:Array=[]
+var route_cells:=0.0
 
 func setup(tiles:PackedByteArray,places:Array,is_big:bool,regions:PackedByteArray=PackedByteArray()) -> void:
 	terrain=tiles; landmarks=places; big=is_big; biomes=regions
+	if big:crossings=Passages.find_bridges(tiles)
 	clip_contents=true
 	mouse_filter=Control.MOUSE_FILTER_STOP if big else Control.MOUSE_FILTER_IGNORE
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
@@ -82,6 +86,11 @@ func choose_view(detail:bool) -> void:
 	queue_redraw()
 func set_route(points:PackedVector2Array) -> void:
 	route=points
+	route_cells=0
+	var prior:=player
+	for point in points:
+		route_cells+=prior.distance_to(point)
+		prior=point
 	if selected.is_finite(): selected_ok=not points.is_empty()
 	queue_redraw()
 
@@ -100,6 +109,11 @@ func _draw() -> void:
 		_player_pin(world_to_screen(player),3.0)
 		return
 	if regional or zoom>1.3: _draw_sites()
+	if icon_sheet:
+		for bridge in crossings:
+			if bridge.sea or (regional and not bridge.central):
+				var at:=world_to_screen(Passages.position(bridge.cell,world_scale))
+				draw_texture_rect_region(icon_sheet,Rect2(at-Vector2(12,12),Vector2(24,24)),Rect2(200,40,40,40))
 	if route.size()>1: _draw_route()
 	if selected.is_finite():
 		var target:=world_to_screen(selected)
@@ -161,6 +175,13 @@ func _select(at:Vector2) -> void:
 			if engraved.has_point(at):dist=0.0
 		if dist<best:
 			best=dist;selected=site.position;selected_name=site.name
+	for deck in crossings:
+		var physical:=Passages.position(deck.cell,world_scale)
+		var dist:=at.distance_to(world_to_screen(physical))
+		# The engraved caption is 50 sheet pixels above the physical bridge.
+		if deck.central and Rect2(745,413,136,42).has_point(sheet):dist=0.0
+		if dist<best:
+			best=dist;selected=physical;selected_name=deck.name
 	var cell:=Vector2i((selected/world_scale).floor())
 	var index:=cell.y*288+cell.x
 	selected_ok=index>=0 and index<terrain.size() and int(terrain[index]) not in BLOCKED

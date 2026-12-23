@@ -19,6 +19,17 @@ World::World(int npcs,uint32_t seed):seed_(seed){
         const auto& home=sites()[mix(seed+i)%sites().size()];
         constexpr Vec starts[]={{-2,3},{-8,3},{8,4},{-3,-1},{6,-3},{-11,-2},{5,7},{-5,6},{10,1}};
         Vec p=i<=8?local(105,96)+starts[i]:local(home.x,home.y);
+        if(i<=8){
+            const auto wants=p;bool found=false;
+            for(int r=0;r<=7&&!found;r++)for(int dy=-r;dy<=r&&!found;dy++)
+                for(int dx=-r;dx<=r&&!found;dx++){
+                    if(std::max(std::abs(dx),std::abs(dy))!=r)continue;
+                    Vec candidate=wants+Vec{double(dx),double(dy)};
+                    if(!terrain_.clear(candidate))continue;
+                    bool spaced=true;for(const auto&o:people_)if(distance(candidate,o.pos)<1.9)spaced=false;
+                    if(spaced){p=candidate;found=true;}
+                }
+        }
         if(!terrain_.clear(p))p=local(105,96);
         a.pos=p;auto s=stats(a.job,a.level);a.hp=s.hp;a.energy=s.energy;
         a.next_plan=uint64_t(i%37);people_.push_back(std::move(a));

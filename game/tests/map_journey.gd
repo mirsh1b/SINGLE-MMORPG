@@ -62,6 +62,10 @@ func _run():
 	if not check(chosen and sc.active,"Actual class button starts world"):quit(1);return
 	var panel=sc.hud.map_large
 	var places:Array=sc.sim.landmarks()
+	await key(KEY_M);await frame()
+	await click(panel.sheet_point(Vector2(809,434)));await frame()
+	check(panel.selected_name=="Волчий мост" and panel.selected_ok and panel.route_cells>0,"Engraved bridge label resolves to native passable deck")
+	await key(KEY_ESCAPE)
 	var time_first:int=await walk(sc,places[0])
 	if time_first<0:quit(1);return
 	var crossing:int=await walk(sc,places[6])

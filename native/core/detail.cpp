@@ -1,6 +1,7 @@
 #include "terrain.hpp"
 #include <algorithm>
 #include <cmath>
+#include <array>
 
 namespace mmo {
 Tile Terrain::fine(int x,int y)const{
@@ -112,6 +113,12 @@ void Terrain::district(const Site&s){
     prop(3,3,1);prop(6,4,2,2);prop(10,4,6,2); // sunny market
     prop(-15,-4,0);prop(15,-3,5);prop(14,4,1);
     prop(-22,5,3,2);prop(-21,-3,7);prop(23,5,0);
+    // Small stands of trees frame the avenue; leave its ground physically clear.
+    for(auto offset:std::array<std::pair<int,int>,12>{{{-14,-8},{-15,-7},{-12,-9},
+        {-11,6},{-10,7},{-9,8},{7,8},{8,10},{10,9},{12,-8},{13,-10},{14,-7}}}){
+        int x=cx+offset.first,y=cy+offset.second;
+        if(fine(x,y)==Tile::grass && x%8!=4 && y%8!=4)fine_put(x,y,Tile::pine);
+    }
 
 }
 }

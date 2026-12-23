@@ -1,13 +1,15 @@
 extends Node2D
+const Captions=preload("res://scripts/nameplates.gd")
 const Ground = preload("res://scripts/ground_chunk.gd")
 const Avatar = preload("res://scripts/avatar.gd")
 const PROP := preload("res://art/props.svg")
 const TREES := preload("res://art/vegetation.svg")
 const DETAILS := preload("res://art/market_details.png")
-const DISTRICTS := preload("res://art/districts.svg")
+const DISTRICTS := preload("res://art/town_landmarks.png")
 const CHUNK_WORLD := 512.0
 var ground_root := Node2D.new()
 var depth_root := Node2D.new()
+var captions:=Captions.new()
 var chunks := {}
 var buildings := {}
 var avatars := {}
@@ -28,6 +30,8 @@ func setup(data:PackedByteArray,b:PackedByteArray, architecture:Array,ground_dat
 	regions = b
 	add_child(ground_root)
 	add_child(depth_root)
+	add_child(captions)
+	captions.people=avatars
 	depth_root.y_sort_enabled = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 

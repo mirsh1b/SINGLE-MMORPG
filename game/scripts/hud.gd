@@ -18,6 +18,8 @@ var map_layer: Control
 var map_small: Control
 var map_large: Control
 var stats: Label
+var hp_readout:Label
+var ep_readout:Label
 var resources: Label
 var region_name: Label
 var notice: Label
@@ -107,9 +109,11 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray,fine:P
 	ui.add_child(left)
 	portrait=_portrait(0,Vector2(49,62));portrait.position=Vector2(5,8);left.add_child(portrait)
 	stats=_label(left,Vector2(58,5),"ГЕРОЙ · УР. 1",15)
-	hp=_bar(left,Vector2(60,33),Vector2(165,7),Color("#df6959"))
-	energy=_bar(left,Vector2(60,46),Vector2(165,6),Color("#65bfd3"))
-	xp=_bar(left,Vector2(60,56),Vector2(165,3),Color("#d3ad60"))
+	hp=_bar(left,Vector2(60,32),Vector2(165,12),Color("#d25145"))
+	hp_readout=_label(left,Vector2(62,30),"",10,Color.WHITE)
+	energy=_bar(left,Vector2(60,47),Vector2(165,10),Color("#418da9"))
+	ep_readout=_label(left,Vector2(62,44),"",10,Color.WHITE)
+	xp=_bar(left,Vector2(60,60),Vector2(165,2),Color("#d3ad60"))
 	resources=_label(left,Vector2(59,63),"",11,MUTE)
 	status=_label(left,Vector2(8,63),"",10,GOLD)
 	var high:=_panel(Rect2(482,10,316,32),Color("#16262bdc"))
@@ -200,6 +204,8 @@ func update_state(data:PackedFloat32Array,b:int,ticks:int,near:String) -> void:
 	var j:=int(data[1])
 	stats.text="%s  ·  УР. %d"%[JOBS[j],int(data[6])]
 	hp.max_value=data[8];hp.value=data[7]
+	hp_readout.text="HP   %d/%d"%[int(data[7]),int(data[8])]
+	ep_readout.text="ЭН   %d/%d"%[int(data[9]),int(data[10])]
 	energy.max_value=data[10];energy.value=data[9]
 	xp.max_value=data[12];xp.value=data[11]
 	resources.text="Золото %d    •    Ресурсы %d"%[int(data[13]),int(data[14])]

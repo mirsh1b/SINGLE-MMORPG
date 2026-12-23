@@ -78,6 +78,8 @@ func paint(p:Control)->Dictionary:
 		_box(p,selection)
 		_text(p,Rect2(selection.position+Vector2(16,6)*k,Vector2(243,31)*k),p.selected_name,maxi(13,roundi(20*k)),CREAM,HORIZONTAL_ALIGNMENT_LEFT)
 		var subtitle:String="Пеший маршрут" if p.selected_ok else "Путь недоступен"
+		if p.selected_ok and p.route_cells>0.0:
+			subtitle="Пешком · %d кл."%roundi(p.route_cells)
 		_text(p,Rect2(selection.position+Vector2(16,37)*k,Vector2(241,29)*k),subtitle,maxi(10,roundi(16*k)),Color("#c6d6c6"),HORIZONTAL_ALIGNMENT_LEFT)
 		out.route=Rect2(selection.position+Vector2(249,16)*k,Vector2(132,46)*k)
 		_box(p,out.route,Color("#245349") if p.selected_ok else Color("#313537"),Color("#94b5a1") if p.selected_ok else RIM,1,7)
