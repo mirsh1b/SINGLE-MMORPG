@@ -27,3 +27,5 @@
 24. Три визуальных масштаба: ближние спрайты персонажей; тактические иконки классов с группой и здоровьем; глобальная политическая карта настоящих владений. Камера меняет представление, не симуляцию: не удалять жителей, не приостанавливать их цели и не начислять фиктивный прогресс. Где нет действующей партии или владельца, не рисовать вымышленные группы и гербы.
 
 Combat design: classic target selection (click or Tab), abilities on a compact action bar. Enforce range, cooldowns, cast time and HP/MP identically for the player and autonomous actors. Creature IDs persist independently of cameras. Combat and reward balancing are future scope; do not call movement or spawning a finished fight.
+
+25. В каждом полном городском комплекте ровно семь типов зданий; их текущую готовность и утверждённые функции различать по [docs/design.md](docs/design.md). Цитадель до политики остаётся только физической; очередь арены — 1×1 Elo и отдельное поле за картой; предметы банка требуют инвентаря, услуги маунтов — только после этапа 7. Новые этапы и порядок определяет владелец.
