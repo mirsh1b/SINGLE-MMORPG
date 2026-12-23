@@ -71,7 +71,7 @@ enum class SubmitCode:uint8_t { queued,replay,stale,queue_full,invalid };
 enum class RejectReason:uint8_t {
     none,invalid_target,dead,wrong_space,forbidden,out_of_range,no_los,
     no_resource,cooldown,busy,stunned,silenced,disarmed,bad_equipment,
-    unknown_ability,level,wrong_class,moving,stale,invalid_command
+    unknown_ability,level,wrong_class,moving,stale,invalid_command,interrupted
 };
 enum class EventKind:uint8_t { selected,auto_changed,cast_start,cast_cancel,hit,heal,status,threat,death,rejected };
 struct Event {

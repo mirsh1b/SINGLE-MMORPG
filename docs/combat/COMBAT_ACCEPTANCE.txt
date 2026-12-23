@@ -1,0 +1,135 @@
+SINGLE MMORPG — TARGET COMBAT: КРИТЕРИИ ПРИЁМКИ
+Статус: набор требований к будущим тестам, не результаты существующих тестов.
+Каждая проверка использует production World/CombatSystem, Terrain,
+актуальные данные и фиксированный tick. Local/headless и живой Godot
+проверяются отдельно. Фиксировать seed, code SHA, profile и failure reason.
+
+CORE / COMMANDS
+C01  Click/Tab: стабильная hostile сортировка distance+ref; выбор цели
+     не наносит урон, не видит через стену. Переключение target не
+     перенаправляет уже arm/cast.
+C02  Typed refs: NPC и Creature одинакового numeric ID не путаются;
+     replay serial возвращает receipt без расхода/действия; stale life,
+     dead source, чужой player ID, invalid ability, queue overflow
+     отвергаются с точной причиной и без side effects.
+C03  Один seed и исходные данные, две копии мира; разная камера/visibility/
+     FPS/порядок хранения. 10k ticks одинаковых команд: байт-в-байт
+     combat checksum, HP/MP/positions/casts/threat/receipts/XP/loot.
+C04  Игрок и NPC с одинаковой class/level/equip, против одинакового
+     target; те же команды на тех же ticks -> одинаковый результат
+     для урона/ресурса/cooldown/CC и range. Удалённый NPC выполняет
+     реальное действие, не созданный UI-only event.
+C05  Valid start расходует ресурс и запускает timers ровно один раз;
+     no mana, cooldown, GCD, wrong gear, silence/disarm/stun, wrong
+     target и blocked LOS -> reject без изменения ресурсов.
+C06  Auto attack: на точной границе range проходит; за границей нет.
+     Windup, impact/recovery интервалы точны. StopAuto/смерть прекращают
+     action. Перемещение в chase идёт реальным Terrain::move. При
+     выходе target из LOS/range до impact урон не наносится.
+C07  Каст: start T, finish T+n; до finish урона нет. Interrupt на
+     T+n отменяет ещё не завершённый interruptible cast; не
+     отменяет уже совершённое попадание. Move during non-mobile cast
+     отменяет; mobile cast проходит; сохранённое cost/CD по policy.
+C08  Stun, root, silence, disarm, slow: exact end_tick и теги
+     ограничений; refresh/stack max; снабжённые иммунитеты/DR
+     только согласно данным. Никакого удара/движения при запрете.
+C09  Два живых героя одновременно наносят смертельный удар в T4:
+     возможна взаимная смерть, порядок контейнера не меняет исход.
+     Heal/overkill clamp, effective contribution and death event.
+C10  LOS: открытая дверь/низкая трава/вода пропускают sight; стены/
+     закрытые углы нет. Дистанция в fine units, симметрия. AoE
+     использует реальные позиции, а не размер sprite/камеру.
+
+WORLD / AI / PvP
+W01  8 species/templates: passive/hostile detection выбирает только
+     реальных видимых в зоне; integer levels и attack defs; устойчивый
+     home/camp stable key. Без target/LOS — нет fake damage.
+W02  Threat: damage/heal/taunt дают предусмотренный score; tie stable,
+     invalid/dead target удаляется; top-K eviction не теряет contribution.
+     Leash выходит -> реальный обратный путь и reset по policy.
+W03  Реальный NPC farm off-screen: пришёл к мобу, выбрал цель, бой,
+     понёс урон/ресурс, использовал способности/предметы, получил
+     награду только по death event. Ни teleport, ни начисление XP
+     из schedule, ни декоративная имитация; тот же NPC ID visible
+     после возвращения камеры. При недоступной цели не фармит.
+W04  Трое NPC/игрок в настоящей party, танк удерживает threat,
+     дальний боец сменил позицию, поддержка лечит повреждение;
+     члены не появляются без roster. Flee при малом HP/MP реально
+     меняет план и требует путь/припасы. Включать после party API.
+W05  Safe town/start: PvP deny. GrowthZone::cursed разрешает только
+     реальные красные клетки и вне safe overlay. Пески в том же
+     эллипсе не cursed. На старте и impact одинаковое правило;
+     вход цели в town midcast отменяет hit. NPC/игрок идентичны.
+W06  Disputed war лишь при реальной active war membership; inactive/
+     neutral deny. Friendly fire по policy, дуэль/arena требуют
+     действительного подписанного событием состояния, не вывеску.
+     До approved policy feature flags off и запрет урона.
+W07  30v30 с 60 настоящими участниками: at least один согласованный
+     targeted battle, распределение угрозы, валидные cooldown/HP/
+     labels, прочие удалённые NPC живут теми же тиками.
+     Ни fake online count, ни graphics LOD effect на смерть/XP.
+
+DEATH / LOOT / SAVE
+D01  HP=0 -> ровно один DeathEvent по victim+life. Мёртвый не бежит,
+     не кастует, не автоатакует. Старое target ref после respawn
+     не бьёт новую incarnation, перенос только при due/clear spawn.
+     Den.respawn_seconds=0 не вызывает мгновенное возрождение.
+D02  Награда за реальное убийство строго 1: ProgressionAuthority и
+     LootAuthority idempotent death event, retry/reload без дубля.
+     Не получать combat XP через старый cavern shortcut. Party
+     contribution policy реальна и сохраняется; точные числа позже.
+D03  Consume/equip: один item_instance/serial расходуется единожды.
+     Snapshot revision и stats обновляются только по транзакции,
+     no double weapon damage; неверный gear reject. Нет дублирования
+     старого food ledger, при full bag лут остаётся с owner/expiry.
+D04  Death loss: PvE no item loss по предлагаемому default.
+     Cursed PvP loss gated до утверждённой item policy; не
+     применять к bank/equipped по предлагаемому baseline. Death
+     event не повторяет loss на reload, не mint предметы.
+D05  Roundtrip write+restore в середине auto windup, cast, CC/DoT,
+     cooldown, threat, dead/respawn и незавершённого loot receipt.
+     2000 resumed ticks = exact uninterrupted result,
+     no double impact/XP/loot. Player slot switch не сбрасывает
+     8 NPC + 57 creatures, не клонирует world. В бою switch deny
+     (по утверждению guard). Старый V1 без combat migrates only
+     as specified; unsupported UUID/ID/enum/size/timer/NaN/
+     duplicate/stale refs -> reject atomically, no mutation.
+D06  Simulated save with queued valid/invalid same serial: on restore
+     receipt keeps old commit, retry no duplicate. Time advances only
+     by World::tick. No wall clock rollback cooldown exploit.
+
+PERFORMANCE / LIVE ENTRY
+P01  2k playerlike entities + 57 creatures, full deterministic
+     movement/decisions/actions/cooldowns/threat; representative
+     mix idle/travel/party combat 30v30, off-screen PvE. Measure
+     p50/p95/p99 fixed tick, memory, spatial query count, allocations.
+     Target p95 whole <=4ms, combat <=2ms only on declared
+     hardware; report measured actual and failure if not met.
+P02  Worst separate stress: 1000 simultaneous duel pairs; queries
+     not N², bounded queues/threat/reward states, zero missed/duplicate
+     legal action results, deterministic event counts. Real p95/p99,
+     memory and path jobs; no claim gameplay FPS from headless.
+P03  Actual Godot gameplay: normal launch, click/tab existing target,
+     auto/ability button, range/LOS, target HP/MP and cast/cooldown
+     state correspond to native event IDs; anim/sound from event.
+     Test 60 visible characters at requested graphic profile,
+     p95 frame<=16.7ms target (hardware identified), no FPS claim
+     if capture/headless only. Off-screen NPC continues same timeline.
+
+ARENA / GATE B (утверждено)
+A01  1×1 queue: actor физически у стойки; два разных допустимых
+     участника, в т.ч. NPC; один serial, no duplicate; ближайшие Elo,
+     deterministic tie/expansion. Нельзя зарегистрировать dead/in-combat.
+A02  MatchId переносит двух ровно единожды в разные spawn positions
+     отдельной arena space. Реальный бой Battle, same target/range/
+     LOS/cooldowns/HP/MP; внешние атаки/таргет через space запрещены.
+     Мир и NPC вне arena продолжают все тики. После матча два real
+     return points, no clone, no second Elo, no world drop.
+A03  1000 reproducible AI/PvE+Arena fights under seed/commands;
+     no negative HP/MP, duplicate death/XP/loot, no illegal
+     ranged/no-cooldown hit, compare same seed battle traces.
+     Реальные match result/rating не заменять случайным числом.
+A04  5 ручных реальных боёв каждого из 3 классов; 8 NPC autonomously
+     полный цикл фарма; меню карты/атласа вкл/выкл при одинаковом
+     seed/commands -> одинаковая native state. Gate B не пройден,
+     пока UI/loot/AI/arena integration не проверены по соответствующему SHA.

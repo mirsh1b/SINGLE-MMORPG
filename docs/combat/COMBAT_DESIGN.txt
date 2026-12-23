@@ -1,0 +1,323 @@
+SINGLE MMORPG — ТЕХНИЧЕСКИЙ ПРОЕКТ TARGET COMBAT, РЕДАКЦИЯ 1
+Статус: проектирование, НЕ реализация или баланс. Основа M023,
+World::step_seconds = 0.1 (10 Гц). Общая MMO-симуляция, один
+управляемый герой и до 1999 автономных NPC. Все правила одинаковы для
+команд игрока и ИИ. Существующие 8 NPC и 57 монстров остаются малым
+проверяемым срезом. Включение 1999/боевой баланс — отдельные этапы.
+
+1. Авторитетная модель и идентичность
+- Новый native/combat/{types.hpp,system.hpp,system.cpp,actions.cpp,
+  effects.cpp,policy.cpp,threat.cpp,death.cpp,checkpoint.cpp}; AI —
+  native/ai/combat_intent.*. Логика в независимом C++; Godot только
+  команды, отображение и звуки. Каждый собственный файл <=500 строк.
+- EntityRef { EntityKind kind; uint32_t stable_id; uint32_t life; };
+  kind = player_character / npc_player / creature. Числовые ID
+  Creature и NPC могут совпадать, поэтому тег обязателен. life
+  (incarnation) меняется при возрождении, не при входе/выходе из кадра.
+  У игрока World Actor id=1 — лишь текущая оболочка; stable_id берётся
+  из постоянного ID выбранного roster slot. Предыдущий профиль не
+  получает события нового. Не клонировать NPC/монстров при смене слота.
+  Не переиспользовать Actor.target: это индекс экономического Site.
+- Dense combat store (SoA): entity refs/lookup, flags alive/rest, target,
+  auto_target, action state, finish/ready ticks, mana/energy adapter,
+  cooldown ranges, status/aggro spans. Позиция и навигация из World,
+  не вторая копия. Существующие Actor.hp/energy пока единственный
+  источник HP/MP (CombatantView adapter); добавить ресурсы Creature
+  один раз в combat store или Creature, но не два независимых значения.
+  Перенос ресурсов в общий SoA позже требует одновременно перевести
+  World/ledger/рост/сохранение/UI. Не синхронизировать две 'истины'.
+- CombatantView предоставляет ref, pos, stats_revision, HP, ресурс
+  класса, принадлежность, alive, movement, movement intent. Боевой
+  код не знает, кем управляет человек. Экипировка/рост и карта
+  разрешений — отдельные авторитетные сервисы, а не поля UI.
+- Creature 8 видов уже имеет id/kind/den/level/home/pos/goal/next/
+  moves/walking. Durable camp key — stable species key + macro/fine
+  home + member ordinal, а не меняющийся индекс den. Существующий
+  id=(y*2304+x)*16+i+1 допустим только с kind + life. Монстры не
+  считаются частью 1999 NPC-игроков.
+
+2. C++ контракт (предлагаемые типы; не обещание готовых методов)
+  CombatRequest {
+    EntityRef source, target;
+    uint64_t serial, issued_tick;
+    CommandKind kind;
+    AbilityId ability;
+  }
+  CommandKind: Select, ClearTarget, StartAuto, StopAuto, Cast,
+               CancelCast, UseItem, MoveIntent.
+  SubmitResult { accepted, receipt, RejectReason };
+  CombatSystem::submit(const CombatRequest&, const CombatAccess&);
+  CombatSystem::step(uint64_t world_tick, CombatAccess&);
+  CombatSystem::view(EntityRef observer, Bounds visible) -> CombatSnapshot;
+  CombatSystem::save(uint64_t tick) -> bytes;
+  CombatSystem::restore(bytes, CombatAccess&) -> bool (transactional).
+  CombatAccess: resolve EntityRef, position, stats/cache, move_request,
+    clear movement, query local spatial cells; terrain LOS; permission;
+    spend resources / consume item; dispatch immutable events.
+  StatsProvider::effective(EntityRef, EquipmentSnapshot revision).
+  ProgressionAuthority::apply(KillEvent) exactly once;
+  LootAuthority::resolve(KillEvent) exactly once; оба вне CombatSystem.
+  SkillBook/MonsterTemplates — данные M2/M3, не if(job==...) в scheduler.
+- PlayerBridge принимает только source текущего слота; никакие ID
+  из UI не дают права командовать чужим NPC. ИИ отправляет те же
+  запросы через submit. Сериал монотонен на source/life, повторный
+  запрос возвращает сохранённый receipt без второго действия. Reject
+  причины: InvalidTarget, StaleGeneration, Dead, ForbiddenPvP,
+  NoLineOfSight, OutOfRange, NotEnoughResource, Cooldown, Busy,
+  Stunned, Silenced, BadEquipment, QueueFull, InvalidCommand.
+  Ограниченная очередь предлагается 8 команд/сущность; лишние
+  отвергаются, не теряются молча. Все растущие буферы имеют лимит.
+
+3. Выбор цели и бой: ощущение классической MMORPG
+- Click выбирает видимую цель; Tab перебирает подходящих hostile
+  кандидатов в локальном радиусе, по distance^2, затем stable ref;
+  не выбирает через закрытую стену. Выбор не наносит урон. Панель
+  цели показывает реально полученные имя/ур / HP / текущий каст.
+  Мёртвая target life не перенаправляется на новый spawn автоматически.
+- StartAuto запускает цикл wind-up -> impact -> recovery. Один
+  удар имеет один event id, собственную дистанцию и время.
+  При выходе за радиус — честный chase/позиционирование через Terrain
+  (если разрешено и авто преследование активно), без телепорта/
+  'ударил из соседнего города'. Ручное движение отменяет chase;
+  auto остаётся выбранным, но не наносит удары вне range/LOS.
+  StopAuto/cancel/death отключает цикл. Выбор другой цели не
+  перенаправляет уже начатый каст; действие хранит свой target ref.
+- AbilityDef{stable_id, target_mode, level_req, weapon_req,
+  range_fixed, area_fixed, cost_type/amount, windup_ticks,
+  recovery_ticks, cooldown_ticks, global_cd, moving_cast,
+  effects[], interrupt_policy, flags}. Target mode self / single hostile /
+  ally / ground/area (будущее); формулы M2/M3 и параметры данных.
+  Энергия для физклассов и MP магов — их существующий общий ресурс,
+  тип отображения, а не два бесплатных пула. Никаких утвержденных
+  цифр урона/радиусов/кулдаунов до таблиц классов и баланса.
+- Resource/cooldown/GCD списываются в момент принятого начала
+  действия, не при выборе цели и не повторно при impact. Прерванный
+  начатый каст по умолчанию не возвращает ресурс/кулдаун; конкретное
+  разрешённое исключение в данных. Невалидный запрос ничего не
+  списывает. Авто-атака использует собственную скорость оружия,
+  GCD/standstill/moving mask данных; не обходит stun/disarm.
+- Range: единица fine cell=32 world px; позиции округляются только
+  для проверки боя (напр. fixed point 1/256 клетки), сравнение
+  квадратов 64-bit, без изменения движения. Проверка на старте и
+  при impact; допускаемый бонус размера цели определяется данными.
+  LOS — детерминированный supercover по fine-grid, в т.ч. углы; две
+  диагонально преграждающие стены не пропускают стрелу. Отдельная
+  Terrain::blocks_los, не автоматически !walkable: закрытая стена/
+  крупная преграда блокирует, дверь открыта, вода и низкая трава нет.
+  Ни UI, ни камера не переопределяют range/LOS. Все эффекты, включая
+  AoE, обязаны пройти permission/range/LOS policy.
+
+4. Порядок общего фиксированного тика (на всех расстояниях)
+T0. Принять реальные очереди, отсечь повтор serial/stale life. Вход
+    и порядок по (issued_tick, source.kind/id/life, serial).
+T1. Истечение timed CC/эффектов и разрешённое восстановление; due
+    respawns. AI принимает решения по действительной информации.
+    MoveIntent обрабатывается общим World; применяются root/stun/
+    slow, cast movement policy; обновляются пространственные buckets.
+T2. Принять новые действия: target/type, alive, PvP, range/LOS,
+    stats revision, mana, cooldown/recovery. Resource transaction
+    и wind-up/cast начинают один раз; зафиксировать finish tick.
+    Уже начатый cast связывает immutable ability/target/stats revision.
+T3. Собрать impact-кандидаты armed/auto/cast с finish_tick<=now,
+    повторно проверить alive, reference, range/LOS, permission/CC.
+    Из снимка до impact решить законные interrupt/CC эффекты
+    при фиксированном порядке: interrupt в этот тик отменяет
+    ещё не завершённый interruptible cast, в т.ч. due==now.
+    Несколько CC/interrupt одновременно разрешить stable event id,
+    не циклически отменять уже принятый interrupt.
+T4. Остальные законные попадания/хилы рассчитать на одном снимке.
+    Apply batch в стабильном порядке с заранее заданной семантикой
+    clamp (effective damage/heal считаются по реально снятому/
+    восстановленному HP). Одновременная атака двух живых до T4
+    может погубить обоих; сортировка никогда не даёт первому в
+    контейнере бессмертие. Урон/хил/статус создают immutable events.
+T5. HP<=0 -> смерть ровно один раз; остановить movement/cast/auto,
+    снять захваты, обновить threat/contribution, очередь событий
+    progression/loot. Вновь мёртвый не начинает действие на T6.
+T6. Зафиксировать результаты, таймеры, receipts, commit экономических
+    транзакций, отправить UI diff. До следующего тика нет gameplay
+    событий из render/frame. Сохранение разрешено только после T6.
+
+- Время uint64 tick; wait/cast/GCD/CD/respawn/DoT идут в единых
+  целых тиках. При пропуске render кадров выполняются те же тики
+  в правильном порядке. Не использовать wall clock, RNG и delta
+  из Godot для результата. Случайные crit/roll при наличии формулы —
+  keyed PRNG(seed, tick, action_seq, source, target, effect_id);
+  не общая случайная очередь, зависящая от порядка объектов.
+- CC хранит source/effect/end_tick; stun запрещает move/attack/cast,
+  root блокирует move, silence — соответствующие cast tags,
+  disarm — weapon attacks, slow задаёт фиксированный movement
+  multiplier. Политика refresh/replace/stack + max stack в EffectDef.
+  Diminishing returns/иммунитеты/прерывание каналов — данные,
+  не покадровая анимация. Knockback не вводить до проверенной
+  Terrain-коллизии; не двигать сквозь якобы физическую стену.
+  Таймеры истекают точно на end_tick перед действиями этого тика.
+
+5. Aggro, самостоятельная тактика, мир и PvP
+- Mob templates (M3): attack/style abilities, detection radius/LOS,
+  preferred range, threat mode, aggression, combat leash, respawn
+  cfg; roam radius текущих Den 4–7 fine не равен combat leash.
+  Первичный aggro по реальному обнаружению hostile сущности
+  в local buckets + LOS; damage / эффективный heal / taunt формируют
+  threat. Сортировать threat score -> stable ref. Heal threat только
+  у врагов реального боя/связанных участников. Потеря цели: поиск
+  следующей валидной, возврат через Terrain к home, сброс вовне
+  leash; mobs не телепортируются домой при выходе из viewport.
+  Запретить бессрочный chase по всей карте. Reset recovery
+  пролечивает моба только авторитетно по утверждённому правилу.
+- NPC-подход: при idle планировщик оценивает реальные цели/нужды
+  (HP/reserve, уровень угрозы, расстояние, эффективность/риск,
+  личность, party/guild commitments), ищет фарм из известных
+  локальных целей, идёт к нему обычным путём и вызывает submit.
+  Танк удерживает угрозу, DPS выбирают подходящую дистанцию/
+  фокус, поддержка лечит реальных раненых, прерывания приоритетны,
+  бегство/ресурсы — те же команды и расходники. Основание party
+  и задания общие; не давать party size/'фиктивный' рейд UI,
+  пока нет структуры участников. ИИ не видит невстреченные
+  скрытые цели глобально; память/разведка расширяют знание позже.
+  Планы пересматриваются по расписанию и событиям (потеря цели,
+  damage, cooldown ready), а не every frame.
+- Permission(source,target,tick,action): валидные life/team,
+  разрешение PvE/PvP, safety overlay, duel/arena event/guild war.
+  Учитывать реальные зоны на момент старта и impact.
+  Стартовые земли 1–10 и безопасные городские ядра: PvP запрещён
+  по умолчанию; война гильдий не превращает рынок/трактир
+  в боевую площадку без явно утвержденной политики.
+  Проклятые 80–100 — свободное PvP по утверждённому слою; только
+  реально GrowthZone::cursed (не прямоугольная маска, не Пески).
+  Спорная территория = отдельный disputed overlay, не уровень;
+  активная guild war/contest + реальное членство обеих сторон.
+  Арена/дуэль — отдельные согласованные события/правила, не
+  просто клик у здания регистрации. Остальным PvP отказ до правил.
+  При входе хотя бы одной стороны в safe во время каста, hit
+  отменяется на T3. Friendly fire=off до утверждения. NPC и игрок
+  проходят одно правило, без особой неприкосновенности героя.
+  Не включать PvP/drop/осады, пока policy data и тесты не готовы.
+
+6. Смерть, имущество, progression и respawn
+- Death state: HP точно 0, target обнуляется, incapacitated, больше
+  нет движения/атак/кастов. Событие KillEvent {world_id, victim_ref,
+  death_event_id, tick, source/contributors, zone, cause}; один
+  persisted idempotency key (victim stable_ref + life). Party/raid
+  правила наград определит владелец, не подменять contribution
+  последним попаданием. Урон/хил contributor ledger независим от
+  ограниченного списка threat (награда не теряется при eviction).
+- ProgressionAuthority выдаёт XP только один раз на KillEvent;
+  LootAuthority (M1) единолично создаёт/переносит лут. Не выдавать
+  одновременно из World::interact и death. Существующий формальный
+  gather/train XP — отдельный вид события, не засчитывать боевое
+  убийство поверх него и не оставлять shortcut на PvE mobs.
+- EquipmentSnapshot (M1) — неизменяемая revision по 7 слотам
+  main/off/head/body/legs/boots/accessory, weapon_kind/grade/quality,
+  flat damage/armor/max_hp/max_mp/affixes. StatsProvider пересчитывает
+  effective integer/basis points только по изменению revision/level/
+  buff; не прибавляет оружие дважды. Unarmed fallback определён
+  данными. Resource transaction для расходников {actor, item_instance,
+  qty, serial}; единый inventory, старый food ledger мигрируется
+  1 раз, без двух источников. Ревизия экипировки при касте
+  зафиксирована; изменение gear lock/interrupt по правилам.
+- При заполненной сумке лут остаётся у реального corpse/chest
+  с владельцем/expiry; не исчезает и не клонируется из off-screen.
+  PvE item loss — не включать. В cursed PvP владелец хочет потерю
+  лута; кандидат политики — только eligible carried bag items,
+  equipped/bank защищены; точные шанс/количество подтвердить
+  отдельно. Не вводить permanent death, реальные ставки или
+  неутверждённые штрафы. Death event с type+policy revision
+  должен быть записан перед наградами, завершение идемпотентно.
+- Respawn игрока/NPC — тот же stable identity, progression и
+  inventory, разрешенная точка/таймер (данные). Creature:
+  persistent den/member и новый life, только при due и clear home.
+  Текущее Den.respawn_seconds=0 означает респавн пока не реализован/
+  выключен, НЕ мгновенное воскресение. Старые requests к прежней
+  life отклоняются. Не возрождать через смену профиля/загрузку.
+  Смена character slot, если actor в бою/касте/мёртв до respawn,
+  запрещена (предлагаемый guard), пока не утверждено иное.
+
+7. Производительность и сохранения
+- Dense arrays и sparse stable-ref map; пространственная решетка
+  8/16 fine cells, query радиуса только смежных buckets. Не N×N,
+  не Node/physics body на удалённого NPC. Детерминированный heap/
+  timing wheel для due impact/cast/respawn. Per-tick active list
+  с фиксированным порядком ref; рядом 30v30 и вся остальная жизнь
+  обрабатываются одним ядром. Далекие не получают фальшивых событий.
+- Timers 10Hz для всех; стратегический replanning по staggered
+  next_decision (напр. 5–20 ticks, data) + события. Бюджет дорогих
+  путей, кеш маршрутов macro graph, реальный путь при позиционировании.
+  Нет остановки life-за-кадром даже если лимит path jobs.
+  Бounded threat slots: кандидат 16 ordinary /64 boss, стабильный
+  отбор; sparse contributor list отдельный, до всех 2000 участников.
+  Все caps фиксируются в telemetry, не скрывают выброшенные эффекты.
+- Цели, не обещание FPS: fixed 10Hz, на реальном target PC p95
+  всей симуляции <=4ms/tick при 2000 + monsters в representative
+  workload, native combat <=2ms p95, frame <=16.7ms p95 с 30v30
+  visible; отчёт p50/p95/p99, память/allocations, queries/attacks/
+  rejects. 1000 simultaneous pairs как отдельный стресс-тест;
+  GPU+FPS замерить только в реальном Godot, не headless.
+- Checkpoint combat versioned chunk связан с shared world tick+seed,
+  stable IDs и roster; не duplicating Actor.hp/energy or inventory.
+  Сохраняет life, targets, pending queue/receipts, next attacks/
+  cast/cooldowns, statuses, threat/contributions, combat lock,
+  dead/respawn timers, event IDs, незавершённые loot transactions.
+  Atomic validate all refs, bounds, enum, alive/HP, times, revisions,
+  queue lengths and terrain, потом commit. S001 ledger/inventory
+  отдельны, общий диск transaction после T6. Legacy checkpoint V1
+  без боевого состояния мигрируется к empty queue/targets/statuses
+  у живых с сохранением HP/MP/progression, никакого тихого восстановления
+  мёртвых или произвольного изменения идентичности. Unsupported/
+  malformed -> fail/keep original. Save/reload mid-swing/mid-cast/death
+  не повторяет impact, XP или loot. Не ждать real-time offline:
+  мир движется когда симуляция запущена; вне камеры живёт постоянно.
+- UI получает только state/event snapshots; animation hit markers
+  отображают уже совершившееся событие, не являются источником урона.
+  Будущий кооп — тот же авторитетный command stream, не две симуляции.
+
+8. Порядок разработки / ответственность
+A. U утверждает EntityRef, request/receipt, adapter, tick order и
+   feature flags. M5: system/policy/queue/status/clock + deterministic
+   acceptance; без массовой смены существующего save/actor layouts.
+B. M2: SkillBook warrior/ranger/mage + классовые анимации/UI fields,
+   проверка cost/cooldown/range; никаких дополнительных источников HP.
+   M3: 8 MobTemplate data, aggression/leash/spawn/respawn; не менять
+   den IDs. M1: inventory/equipment snapshot/consume/loot transaction.
+   U: integration, commands/snapshots/atomic checkpoint.
+C. Первая реальная вертикаль: PvE target одного лёгкого моба, NPC
+   той же процедурой фармит вне камеры, interrupt/status и смерть,
+   XP/loot как только общие сервисы готовы. Затем пати, угрозы,
+   массовый бой и PvP policy. Не объявлять весь бой, PvP/рейды
+   готовыми по макету HUD или по случайным числам.
+D. Gate: tests из COMBAT_ACCEPTANCE.txt; микропатчи U/main с
+   проверенным SHA, явные ограничения. Никаких графических
+   сборок/публикаций без запроса владельца.
+
+9. Арена 1×1 (утвержденный P0)
+- Зал регистрации является физическим городским зданием. Actor нужен
+  у реальной стойки; queue entry {stable ref, rating, mode=1v1,
+  enqueue_tick, serial, return_point, return_space=0}. NPC подаёт
+  тот же запрос и идёт туда собственным маршрутом. Повтор serial
+  идемпотентен; queue не клонирует сущность. Не регистрировать в
+  состоянии dead/active combat/ongoing cast/занятой ранговой сессии.
+- Matchmaker deterministic по tick и ref, ближайший Elo в окне
+  допустимого рейтинга; окно расширяется по реальному simulation
+  wait, не wall clock. Рейтинг и K/стартовый Elo — данные баланса.
+  MatchId persisted unique, queue members ровно две различные
+  действительные life одного режима, переход атомарный.
+- При match start прекратить roaming/auto/cast, сохранить обе
+  физические return points, переместить обоих к проверенным
+  развёрнутым spawn points в отдельной арене за world bounds.
+  SpaceId !=0, локальная Terrain arena geometry, маршрут/LOS и
+  таргетовая боёвка тем же Battle; world и другие NPC продолжаются.
+  Никакой обычной атаки/таргета из world на арену и обратно.
+  Перенос разрешён только этим явным событием, не подмена
+  обычной ходьбы. Участник не создаётся во второй копии мира.
+- Start countdown/same tick state и одинаковые ресурсы — правило
+  матча (конкретный формат восстановления согласовать). Победа
+  только по фактическому бою; ничья по утверждённому timeout,
+  не RNG Elo. Elo delta = функция старых рейтингов/мотивированного
+  результата, фиксированное округление; один persist MatchResult
+  на MatchId. Никаких боевых наград/рейтинга за отмену/дубликат.
+  Arena PvP не запускает cursed loot loss. Штрафы смерти вне арены
+  до отдельного согласования. Возврат обеих сущностей единожды
+  в valid return point или ближайшую проверенную safe cell стойки.
+  On disconnect/reload mid-match — checkpoint instance+queue+
+  participants+combat life/timers; нельзя перерегистрироваться/
+  получить второй рейтинг; смена слота при матче блокируется.
