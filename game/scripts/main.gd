@@ -20,6 +20,7 @@ var biomes := PackedByteArray()
 var places: Array
 var rooms:Array
 var room_id:=0
+var market_bounds:=Rect2()
 var active := false
 var interact := false
 var zoom_factor:=1.0
@@ -35,6 +36,9 @@ func _ready() -> void:
 	biomes=sim.regions()
 	places=sim.landmarks()
 	rooms=sim.interiors()
+	for room in rooms:
+		if room.type==1:
+			market_bounds=Rect2(room.x*32,room.y*32,room.w*32,room.h*32)
 	add_child(view)
 	view.setup(sim.fine_terrain(),biomes,sim.buildings(),sim.surfaces(),rooms)
 	add_child(camera)
@@ -148,11 +152,20 @@ func _process(delta:float) -> void:
 		interact=false
 		if sim.ticks() != last_tick:
 			_refresh()
-	camera.position=camera.position.lerp(view.player_pos(),1-exp(-5.0*delta))
+	# Widen the view on the approach. At default zoom, frame both the
+	# door and the back counter. Zooming in hands focus back to the hero.
+	var focus:=view.player_pos()
+	var framing:=0.0
+	if market_bounds.has_area() and not arena.space and not view.tactical:
+		var gap:=focus.distance_to(focus.clamp(market_bounds.position,market_bounds.end))
+		framing=(1.0-smoothstep(0.0,170.0,gap))*(1.0-smoothstep(1.0,1.25,zoom_factor))
+		focus=focus.lerp(market_bounds.get_center(),framing*.94)
+	camera.position=camera.position.lerp(focus,1-exp(-5.0*delta))
 	var here:=view.player_pos()/32.0
 	var near_bridge:=clampf(1.0-here.distance_to(Vector2(1164,772))/45.0,0.0,1.0)
 	view.set_tactical(zoom_factor<.82)
 	var view_scale:=clampf(lerpf(.93,.74,near_bridge)*zoom_factor,.56,1.46)
+	view_scale=lerpf(view_scale,.90*zoom_factor,framing)
 	camera.zoom=camera.zoom.lerp(Vector2.ONE*view_scale,1-exp(-4.0*delta))
 	hud.map_small.visible_tiles=get_viewport_rect().size/(32.0*camera.zoom)
 	view.update_chunks(camera.position)
@@ -192,7 +205,7 @@ func _refresh() -> void:
 	var service:=sim.service_status()
 	if not service.is_empty():
 		hud.notice.text="E   "+["Поговорить с трактирщицей","Поговорить с банкиром","Занять место"][int(service.kind)]
-	if sim.market_near():hud.notice.text="E   Торговая площадь"
+	if sim.market_near():hud.notice.text="E   Торговать"
 	var drop:=combat.nearest_drop()
 	if not drop.is_empty():hud.notice.text="E   Поднять: "+str(drop.name)
 	if services.visible:

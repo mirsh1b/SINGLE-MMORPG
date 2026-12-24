@@ -1,6 +1,7 @@
 extends Node2D
 ## Presentation of a native room. No collision or movement is implemented here.
 ## An open plan remains visible from the street; only actors and objects are depth-sorted.
+const COUNTERS:=preload("res://art/overhead/counters.png")
 const CUTAWAY=preload("res://art/inn_cutaway.svg")
 const FURNITURE=preload("res://art/inn_furniture.svg")
 const ThresholdSign=preload("res://scripts/room_sign.gd")
@@ -32,7 +33,14 @@ func setup(room:Dictionary)->void:
 	for item in room.furnishing:
 		var at:=Vector2((item.x-room.x+item.w*.5)*32,(item.y-room.y+item.h)*32)
 		var kind:int=item.kind
-		if tavern:
+		if slug=="market" and kind==0:
+			# Native bar origins, measured relative to this room's north-west corner.
+			var column:int=item.x-room.x
+			var row:int=item.y-room.y
+			var slot:=6 if column==10 else [4,10,15].find(row)*2+int(column>10)
+			var counter:=_sprite(COUNTERS,Rect2i(0,48*slot,128,48),Vector2(64,46),at,1.5)
+			furnishings.append(counter)
+		elif tavern:
 			furnishings.append(_sprite(FURNITURE,FOOTPRINT[kind],FEET[kind],at,2.0))
 		else:
 			furnishings.append(_sprite(prop_tex,Rect2i((kind%3)*112,(kind/3)*64,112,64),Vector2(56,58),at,2.0))
