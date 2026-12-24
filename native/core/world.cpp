@@ -1,5 +1,6 @@
 #include "world.hpp"
 #include "birthplace.hpp"
+#include "../characters/residents.hpp"
 #include "../combat/classes.hpp"
 #include "../combat/personality.hpp"
 #include <algorithm>
@@ -14,11 +15,15 @@ Stats stats(Job j,int level){
     case Job::mage:return {70+7*(level-1),120+8*(level-1),19+3*level,4.0,5.2};
     }return {};
 }
-World::World(int npcs,uint32_t seed):wildlife_(terrain_,seed),encounter_(seed),seed_(seed){
+World::World(int npcs,uint32_t seed,bool starter_layout):terrain_(starter_layout),wildlife_(terrain_,seed),encounter_(seed),seed_(seed){
     npcs=std::clamp(npcs,0,1999);people_.reserve(npcs+1);
     for(int i=0;i<=npcs;++i){
         Actor a;a.id=i+1;a.job=Job(i%3);
-        a.pos=birthplace(terrain_,people_,i,seed);auto s=stats(a);a.hp=s.hp;a.energy=s.energy;
+        if(starter_layout&&i>0){
+            auto*r=characters::resident(a.id);a.job=Job(r->job);
+            a.pos={r->birth_x+.5,r->birth_y+.5};
+        }else a.pos=birthplace(terrain_,people_,i,seed);
+        auto s=stats(a);a.hp=s.hp;a.energy=s.energy;
         a.next_plan=uint64_t(i%37);people_.push_back(std::move(a));
     }
     for(size_t i=1;i<people_.size();i++){auto& a=people_[i];gear_.create_owner(items::npc(a.id),int(a.job));sync_equipment(a);}
@@ -63,7 +68,7 @@ void World::follow(Actor&a){
 }
 int World::near_site(Vec p,double radius)const{
     int best=-1;double d=radius;
-    for(size_t i=0;i<sites().size();++i){auto&s=sites()[i];double r=distance(p,local(s.x,s.y));if(r<d){best=int(i);d=r;}}
+    for(size_t i=0;i<terrain_.landmarks().size();++i){auto&s=terrain_.landmarks()[i];double r=distance(p,local(s.x,s.y));if(r<d){best=int(i);d=r;}}
     return best;
 }
 void World::grant_xp(Actor&a,int xp){
@@ -74,8 +79,8 @@ void World::grant_xp(Actor&a,int xp){
     a.energy=std::min(after.energy,a.energy+after.energy-before.energy);
 }
 void World::interact(Actor&a,int i){
-    if(a.hp<=0||i<0||i>=int(sites().size())||time_<a.next_action)return;
-    const auto&s=sites()[i];
+    if(a.hp<=0||i<0||i>=int(terrain_.landmarks().size())||time_<a.next_action)return;
+    const auto&s=terrain_.landmarks()[i];
     if(distance(a.pos,local(s.x,s.y))>1.7)return;
     a.next_action=time_+20;
     auto st=stats(a);
@@ -99,17 +104,17 @@ void World::think(Actor&a){
     a.velocity={};
     if(a.target>=0){
         interact(a,a.target);
-        auto kind=sites()[a.target].kind;
+        auto kind=terrain_.landmarks()[a.target].kind;
         bool town=kind==SiteKind::town||kind==SiteKind::inn;
         bool done=town?(a.energy>=st.energy&&a.hp>=st.hp):(material_count(a)>=sell_at||a.energy<energy_at||!resource_possible(a,a.target));
-        if(!done && distance(a.pos,local(sites()[a.target].x,sites()[a.target].y))<1.7)return;
+        if(!done && distance(a.pos,local(terrain_.landmarks()[a.target].x,terrain_.landmarks()[a.target].y))<1.7)return;
         a.target=-1;a.next_plan=time_+3+a.id%8;
     }
     if(time_<a.next_plan)return;
     const bool town=a.energy<energy_at||a.hp*100<st.hp*combat::ai::retreat_hp_percent(traits);
     int best=-1;double score=1e9;
-    for(size_t i=0;i<sites().size();++i){
-        auto&s=sites()[i];bool is_town=s.kind==SiteKind::town||s.kind==SiteKind::inn;
+    for(size_t i=0;i<terrain_.landmarks().size();++i){
+        auto&s=terrain_.landmarks()[i];bool is_town=s.kind==SiteKind::town||s.kind==SiteKind::inn;
         if(town!=is_town||(!is_town&&!resource_possible(a,int(i))))continue;
         double d=distance(a.pos,local(s.x,s.y));
         d+=combat::ai::peaceful_site_bias(traits,is_town,s.kind==SiteKind::quarry,s.kind==SiteKind::cavern,d);
@@ -117,7 +122,7 @@ void World::think(Actor&a){
         if(d<score){score=d;best=int(i);}
     }
     if(best<0)return;
-    auto&s=sites()[best];a.way=terrain_.path(a.pos,local(s.x,s.y));a.cursor=0;
+    auto&s=terrain_.landmarks()[best];a.way=terrain_.path(a.pos,local(s.x,s.y));a.cursor=0;
     if(a.way.empty()){a.next_plan=time_+20;return;}
     a.target=best;a.intent=Intent::travel;
 }

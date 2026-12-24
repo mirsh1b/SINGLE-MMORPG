@@ -31,8 +31,8 @@ struct Command {Vec direction{};bool interact=false;};
 class World {
 public:
     constexpr static double step_seconds=.1;
-    constexpr static int active_population=100;
-    explicit World(int npcs=8, uint32_t seed=52);
+    constexpr static int active_population=1999;
+    explicit World(int npcs=8, uint32_t seed=52,bool starter_layout=false);
     void select(Job);
     void command(Command c);
     bool go_to(Vec);
@@ -53,6 +53,12 @@ public:
     services::Result player_service(uint32_t station,services::Action,int amount,uint64_t serial);
     std::string shared_checkpoint()const;
     bool restore_shared(std::string_view input,bool expand_legacy_eight=false);
+    // Set only by a validated explicit old-layout restore. Outer transactional
+    // restore calls finish_layout_migration after dependent stores succeed.
+    bool upgrading_legacy_layout()const{return legacy_creatures_!=0;}
+    size_t legacy_npcs()const{return legacy_npcs_;}
+    size_t legacy_creatures()const{return legacy_creatures_;}
+    void finish_layout_migration(){legacy_npcs_=legacy_creatures_=0;}
     std::string service_checkpoint()const;
     bool restore_services(std::string_view);
     std::string personal_wallet()const;
@@ -63,7 +69,7 @@ public:
     items::OwnerId owner(const Actor&a)const{return a.id==1?items::profile(slot_):items::npc(a.id);}
     const items::Ledger& gear()const{return gear_;}
     items::Ledger& gear(){return gear_;}
-    bool restore_items(std::string_view blob);
+    bool restore_items(std::string_view blob,size_t legacy_npcs=0);
     void sync_equipment(Actor&);
     bool migrate_bag(Actor&);
     bool migrate_residents();
@@ -123,6 +129,7 @@ public:
 private:
     friend class encounter::Encounter;
     friend class arena::WorldAdapter;
+    size_t legacy_npcs_=0,legacy_creatures_=0;
     Terrain terrain_;
     creatures::Population wildlife_;
     std::vector<Actor> people_;

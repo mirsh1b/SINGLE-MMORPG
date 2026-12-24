@@ -58,7 +58,7 @@ bool dodge(const Unit&u,const Context&c,Point&answer){
     Point source=position(u.fighter);
     struct Danger{Point center;int radius=0;uint64_t finish=0;Ref caster{};};
     std::vector<Danger> danger;
-    for(auto* caster:c.senses.nearby(u.fighter.space,source,1000)){
+    for(auto* caster:c.senses.nearby_casts(u.fighter.space,source,1000)){
         if(!hostile(u,*caster,c))continue;
         auto& pending=caster->state.cast;
         if(!pending.active||!pending.ability||pending.finish_tick<=c.tick||pending.finish_tick>c.tick+12)continue;

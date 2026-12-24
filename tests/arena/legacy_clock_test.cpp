@@ -20,13 +20,13 @@ int main(){
         }
         legacy<<line<<'\n';
     }
-    World upgraded(World::active_population,52);
+    World upgraded(100,52);
     assert(upgraded.restore_shared(legacy.str(),true));
-    assert(upgraded.people().size()==World::active_population+1&&upgraded.tick_count()==10);
+    assert(upgraded.people().size()==101&&upgraded.tick_count()==10);
     assert(upgraded.arena_migrate_legacy_clock());
     assert(upgraded.arena_validate_restored());
     assert(!upgraded.arena_migrate_legacy_clock());
-    World same(World::active_population,52);
+    World same(100,52);
     assert(same.restore_arena(upgraded.arena_checkpoint()));
     assert(same.restore_shared(upgraded.shared_checkpoint()));
     assert(same.arena_validate_restored());

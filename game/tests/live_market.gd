@@ -44,7 +44,7 @@ func _run()->void:
 			if row.isMine:lid=int(row.listingId)
 		check(lid>0,"Listing escrow created")
 		var saved:=sim.snapshot();var other:=WorldBridge.new()
-		check(saved.get("version")==7 and other.restore_snapshot(saved) and other.enter_slot(0),"Market+roster save restored")
+		check(int(saved.get("version",0))>=7 and other.restore_snapshot(saved) and other.enter_slot(0),"Market+roster save restored")
 		var before:=int(other.market_state().get("gold",0))
 		for i in 60:
 			other.advance(.5,Vector2.ZERO,false)

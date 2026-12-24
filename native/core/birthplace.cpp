@@ -4,7 +4,7 @@
 namespace mmo {
 Vec birthplace(const Terrain&t,const std::vector<Actor>&existing,unsigned i,uint32_t seed){
     constexpr Vec starts[]={{-2,3},{-8,3},{8,4},{-3,-1},{6,-3},{-11,-2},{5,7},{-5,6},{10,1}};
-    const auto& home=sites()[mix(seed+i)%sites().size()];
+    const auto& home=t.landmarks()[mix(seed+i)%t.landmarks().size()];
     Vec center=i<9?local(105,96)+starts[i]:local(home.x,home.y);
     auto spaced=[&](Vec p){return t.clear(p)&&std::none_of(existing.begin(),existing.end(),[&](const Actor& a){return distance(a.pos,p)<1.9;});};
     // Keep the first published nine positions exactly; subsequent actors get

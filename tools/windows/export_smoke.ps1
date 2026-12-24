@@ -13,8 +13,9 @@ $p = Start-Process -PassThru -FilePath $game -ArgumentList @('--headless','--','
 if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'Exported game timed out' }
 if ($p.ExitCode -ne 0) { throw "Windows game exit: $($p.ExitCode)" }
 $qa = Get-Content (Join-Path $data 'install-verification.json') -Raw | ConvertFrom-Json
-if (!$qa.passed -or $qa.npc_count -lt 100 -or $qa.ticks -lt 25) { throw 'No genuine save/reload verification from native world' }
+if (!$qa.passed -or $qa.backend -cne 'Windows' -or $qa.npc_count -ne 1999 -or $qa.landmarks -ne 21 -or $qa.creatures -ne 633 -or $qa.ticks -lt 25) { throw 'No genuine save/reload verification from native world' }
 $qa | ConvertTo-Json
 $zip = Join-Path $root 'single-mmorpg-windows-amd64.zip'
-Compress-Archive -Path "$out/*" -DestinationPath $zip -Force
+python -c "from pathlib import Path; import sys,zipfile; root=Path(sys.argv[1]); z=zipfile.ZipFile(sys.argv[2],'x',zipfile.ZIP_DEFLATED); [z.write(p,p.relative_to(root).as_posix()) for p in sorted(root.rglob('*')) if p.is_file()]; z.close()" $out $zip
+if ($LASTEXITCODE -ne 0) { throw 'Canonical package failed' }
 Get-FileHash $zip -Algorithm SHA256

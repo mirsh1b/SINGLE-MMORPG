@@ -1,12 +1,13 @@
 #include "terrain.hpp"
 #include "atlas_topology.hpp"
+#include "starter_villages.hpp"
 #include <algorithm>
 #include <cmath>
 
 namespace mmo {
 uint32_t mix(uint32_t x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
 double distance(Vec a,Vec b){return std::hypot(a.x-b.x,a.y-b.y);}
-const std::vector<Site>& sites(){
+const std::vector<Site>& sites(bool with_starters){
     static const std::vector<Site> s={
         {"Липовец",105,96,Region::green,SiteKind::town},
         {"Дубравин",50,91,Region::green,SiteKind::town},
@@ -23,12 +24,16 @@ const std::vector<Site>& sites(){
         {"Угольная пещера",235,57,Region::volcanic,SiteKind::cavern},
         {"Прибрежск",126,157,Region::green,SiteKind::town},
         {"Речная роща",153,136,Region::frontier,SiteKind::grove}
-    };return s;
+    };
+    static const std::vector<Site> expanded=[]{
+        auto all=s;for(const auto&v:starter_villages)all.push_back(v.site);return all;
+    }();
+    return with_starters?expanded:s;
 }
 Region Terrain::region(int x,int y)const{
     return atlas::biome(x,y);
 }
-Terrain::Terrain():grid_(W*H){
+Terrain::Terrain(bool starter_layout):starter_layout_(starter_layout),grid_(W*H){
     for(int y=0;y<H;++y)for(int x=0;x<W;++x){
         const auto r=region(x,y);
         const auto h=mix(uint32_t(y*W+x+1701));
@@ -59,7 +64,7 @@ Terrain::Terrain():grid_(W*H){
         {{105,96},{126,157}},{{126,157},{129,136}},{{129,136},{171,136}},{{171,136},{153,136}}
     };
     for(const auto &[a,b]:links)road(a,b);
-    for(const auto&s:sites()){
+    for(const auto&s:landmarks()){
         for(int dy=-5;dy<=5;++dy)for(int dx=-6;dx<=6;++dx){
             int x=s.x+dx,y=s.y+dy;
             if(tile(x,y)==Tile::water||tile(x,y)==Tile::bridge)continue;

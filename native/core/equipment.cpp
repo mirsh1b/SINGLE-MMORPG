@@ -35,10 +35,15 @@ bool World::use_profile(int slot,Job job){
     if(slot!=slot_)leave_combat_profile();
     slot_=slot;sync_equipment(player());encounter_.activate_profile(*this);return true;
 }
-bool World::restore_items(std::string_view blob){
+bool World::restore_items(std::string_view blob,size_t legacy_npcs){
     items::Ledger next;if(blob.empty()||!items::decode(blob,next))return false;
+    if(legacy_npcs&&(!terrain_.starter_layout()||(legacy_npcs!=8&&legacy_npcs!=100)||people_.size()<=legacy_npcs))return false;
     for(size_t i=1;i<people_.size();i++){
-        auto&a=people_[i];auto inv=next.inventory(items::npc(a.id));
+        auto&a=people_[i];
+        if(legacy_npcs&&i>legacy_npcs){
+            const auto owner=items::npc(a.id);if(next.inventory(owner)||!next.create_owner(owner,int(a.job)))return false;
+        }
+        auto inv=next.inventory(items::npc(a.id));
         if(!inv||inv->job!=int(a.job))return false;
     }
     for(const auto&[id,inv]:next.owners()){

@@ -1,4 +1,5 @@
 #include "rules.hpp"
+#include "../characters/residents.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -57,10 +58,9 @@ std::vector<FighterView> Encounter::views(World&w){
 }
 std::vector<FighterRead> Encounter::read(const World&w)const{
     std::vector<FighterRead> out;out.reserve(w.people().size()+w.wildlife().living().size());
-    constexpr const char*names[]={"Герой","Лисса","Рун","Кай","Мира","Тарен","Брен","Ная","Альрик"};
     for(auto&a:w.people()){
         auto r=actor_ref(w,a);auto s=stats(a);
-        std::string name=a.id<=9?names[a.id-1]:"Житель "+std::to_string(a.id);
+        std::string name(characters::resident_name(a.id));
         out.push_back({r,std::move(name),uint8_t(a.job),a.level,a.hp,s.hp,a.energy,s.energy,space(w,a),a.pos,a.hp>0});
     }
     for(auto&c:w.wildlife().living()){

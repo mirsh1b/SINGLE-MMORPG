@@ -2,6 +2,7 @@ name: Windows native game smoke
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - '.github/workflows/windows-smoke.yml'
       - 'qa/WINDOWS_CANDIDATE.txt'
@@ -30,9 +31,15 @@ jobs:
       - name: Export and actually run the packaged Windows game
         shell: pwsh
         run: ./tools/windows/export_smoke.ps1
-      - name: Keep candidate private to workflow artifacts (no release is published)
+      - name: Exercise Windows launcher, update helper, integrity and portable saves
+        shell: pwsh
+        run: ./tools/windows/package_launcher.ps1
+      - name: Retain verified candidate artifacts only (no release publication)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: single-mmorpg-windows-amd64
-          path: single-mmorpg-windows-amd64.zip
+          path: |
+            single-mmorpg-windows-amd64.zip
+            SINGLE-MMORPG-Launcher.exe
+            launcher-manifest-v1.json
           retention-days: 7

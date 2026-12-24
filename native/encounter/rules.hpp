@@ -8,7 +8,7 @@ inline Vec fine(combat::ai::Point p){return {p.x/100.,p.y/100.};}
 inline combat::ai::Point centi(Vec p){return {int32_t(std::lround(p.x*100)),int32_t(std::lround(p.y*100))};}
 inline Vec fine(const combat::FighterView&v){return {v.x_centi/100.,v.y_centi/100.};}
 inline bool protected_city(const World&w,Vec p){
-    for(auto&s:sites())if(s.kind==SiteKind::town){auto q=local(s.x,s.y);if(std::abs(p.x-q.x)<=39&&std::abs(p.y-q.y)<=32)return true;}
+    for(auto&s:w.terrain().landmarks())if(s.kind==SiteKind::town){auto q=local(s.x,s.y);if(std::abs(p.x-q.x)<=39&&std::abs(p.y-q.y)<=32)return true;}
     for(auto&r:w.terrain().interiors())if(r.contains(p.x,p.y))return true;
     return false;
 }

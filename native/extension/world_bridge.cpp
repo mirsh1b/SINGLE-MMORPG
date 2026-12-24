@@ -93,7 +93,7 @@ PackedFloat32Array WorldBridge::actors()const {
 }
 Array WorldBridge::landmarks()const {
     Array result;
-    for(const auto&s:mmo::sites()){
+    for(const auto&s:world_.terrain().landmarks()){
         Dictionary d; d["name"]=String::utf8(s.name);auto pos=mmo::local(s.x,s.y);d["position"]=Vector2(pos.x,pos.y);
         d["region"]=int(s.region);d["kind"]=int(s.kind);result.append(d);
     }return result;

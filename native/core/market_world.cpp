@@ -41,7 +41,7 @@ auto decision(const World&w,const Actor&a,int threshold){
 }
 }
 void World::start_market(){
-    resources_.clear();for(const auto&s:sites())resources_.push_back({s.kind==SiteKind::town||s.kind==SiteKind::inn?0:node_capacity,0});
+    resources_.clear();for(const auto&s:terrain_.landmarks())resources_.push_back({s.kind==SiteKind::town||s.kind==SiteKind::inn?0:node_capacity,0});
     // One finite initial shop endowment, never repeated on reload or restock.
     // The existing actor is a real resident, not a decorative clone.
     if(people_.size()>=merchant_id){

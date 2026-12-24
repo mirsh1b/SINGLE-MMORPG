@@ -1,0 +1,6 @@
+Exact start-of-tick SenseIndex optimization; native M037, nav cache + arena v2, 1000 ticks each tier, seed52.
+1999 NPC +1 hero +57 creatures, all active simulation. Before -> after:
+mean 19.863 ->15.049 ms; p50 18.430 ->13.979 ms; p95 31.314 ->22.214 ms; p99 50.537 ->31.407 ms; max 236.898 ->124.601 ms; slow >100ms 4->2.
+NPC policy inclusive 10.274s->5.638s; prepare 16.619s->11.817s. Native peak RSS17140->16872KiB.
+No observed gain guarantee at 200 (shared Linux host); 50/1000/1999 improved means. All 20/20 complete serialized chunks byte-identical across 50/200/1000/1999; all 4 exact 30 continued ticks after save. Same 311 actual hits/436 casts/18 creature+18 NPC death/946 active NPC/4224 actions/7808 XP at 1999. No NPC simulation frequency change, no LOS/movement/combat bypass.
+Creature-only index retains original iteration and sorting tie order; cast-only index avoids sorting units without active cast; exact per-creature crowd counts memoized only for immutable start-of-tick frame, preserving party/self exclusion. New villages/economy need separate stress test.

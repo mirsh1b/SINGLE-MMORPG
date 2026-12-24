@@ -70,10 +70,18 @@ public:
     const Unit* find(Ref)const;
     std::vector<const Unit*> nearby(uint32_t space,Point,int radius)const;
     const std::vector<Unit>& all()const{return units_;}
+    const std::vector<const Unit*>& creatures()const{return creatures_;}
+    std::vector<const Unit*> nearby_casts(uint32_t space,Point,int radius)const;
+    std::pair<unsigned,unsigned> crowd_around(const Unit& target,const Unit& observer)const;
 private:
     const std::vector<Unit>& units_;
     std::map<Ref,const Unit*> ids_;
-    std::map<std::tuple<uint32_t,int,int>,std::vector<const Unit*>> buckets_;
+    using Buckets=std::map<std::tuple<uint32_t,int,int>,std::vector<const Unit*>>;
+    Buckets buckets_,casts_;
+    std::vector<const Unit*> creatures_;
+    struct Crowd {unsigned total=0;std::map<uint32_t,unsigned> party;};
+    mutable std::map<Ref,Crowd> mob_crowd_;
+    std::vector<const Unit*> nearby_in(const Buckets&,uint32_t,Point,int)const;
 };
 struct Context {
     uint64_t tick=0,world_seed=52;

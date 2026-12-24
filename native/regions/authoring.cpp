@@ -18,7 +18,7 @@ bool RegionWriter::place(int x,int y,int slot,int w,int h,bool solid){
     if(slot<0||slot>=12||w<1||w>4||h<1||h>3||count_>=6000)return false;
     if(x<0||y<0||x+w>FW||y+h>FH)return false;
     // Keep existing towns, future interiors, interaction points and approaches free.
-    for(const auto&s:sites()){
+    for(const auto&s:land_.landmarks()){
         Vec c=local(s.x,s.y);int rx=s.kind==SiteKind::town?39:5,ry=s.kind==SiteKind::town?32:5;
         if(x<=c.x+rx&&x+w>c.x-rx&&y<=c.y+ry&&y+h>c.y-ry)return false;
     }

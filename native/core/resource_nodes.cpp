@@ -14,21 +14,21 @@ int grade(const Site&s){
 items::Family material(const Site&s){return s.kind==SiteKind::grove?items::Family::wood:items::Family::ore;}
 }
 int World::resource_stock(int i)const{
-    if(i<0||size_t(i)>=resources_.size()||!resource(sites()[size_t(i)]))return 0;
+    if(i<0||size_t(i)>=resources_.size()||!resource(terrain_.landmarks()[size_t(i)]))return 0;
     const auto&n=resources_[size_t(i)];
     const uint64_t elapsed=time_>=n.regen_tick?(time_-n.regen_tick)/regen_interval:0;
     return n.stock+int(std::min<uint64_t>(uint64_t(capacity-n.stock),elapsed));
 }
 bool World::resource_possible(const Actor&a,int i)const{
-    if(i<0||size_t(i)>=sites().size())return false;
-    const auto&s=sites()[size_t(i)];
+    if(i<0||size_t(i)>=terrain_.landmarks().size())return false;
+    const auto&s=terrain_.landmarks()[size_t(i)];
     if(!resource(s)||!resource_stock(i))return false;
     const auto*def=items::definition(items::def_id(material(s),grade(s)));
     return def&&a.level>=def->required_level;
 }
 bool World::resource_harvest(Actor&a,int i){
     if(!resource_possible(a,i))return false;
-    auto&node=resources_[size_t(i)];const auto&s=sites()[size_t(i)];const int cost=s.kind==SiteKind::cavern?12:7;
+    auto&node=resources_[size_t(i)];const auto&s=terrain_.landmarks()[size_t(i)];const int cost=s.kind==SiteKind::cavern?12:7;
     if(a.energy<cost)return false;
     const auto own=owner(a);
     if(!gear_.inventory(own)){

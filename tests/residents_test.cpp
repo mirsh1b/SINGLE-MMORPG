@@ -1,0 +1,29 @@
+#include "../native/characters/residents.hpp"
+#include <cassert>
+#include <iostream>
+#include <set>
+#include <map>
+using namespace mmo;
+using namespace characters;
+int main(){
+    std::set<std::string_view> names;std::set<uint64_t> keys;std::set<uint16_t> ordinal;
+    std::set<std::pair<int,int>> spots;std::map<int,int> villages,roles;
+    for(const auto&r:residents()){
+        assert(resident(r.id)==&r&&resident_name(r.id)==r.name);
+        assert(names.insert(r.name).second&&keys.insert(r.traits.key).second&&ordinal.insert(r.login_ordinal).second);
+        assert(spots.emplace(r.birth_x,r.birth_y).second);
+        assert(r.job==(r.id-1)%3&&r.login_ordinal==r.id-1);
+        assert(r.village==0||(r.village>=1601&&r.village<=1606));
+        auto old=combat::ai::personality(52,r.id);
+        assert(r.traits.key==old.key&&r.traits.version==old.version&&r.traits.bravery==old.bravery&&
+          r.traits.greed==old.greed&&r.traits.caution==old.caution&&r.traits.sociability==old.sociability&&
+          r.traits.farming==old.farming&&r.traits.trade==old.trade&&r.traits.exploring==old.exploring&&r.traits.tavern==old.tavern);
+        assert(r.ambition>=12&&r.ambition<=88&&r.thrift>=12&&r.thrift<=88&&r.trust>=12&&r.trust<=88&&
+               r.pvp>=12&&r.pvp<=88&&r.craft>=12&&r.craft<=88);
+        villages[r.village]++;roles[r.job]++;
+    }
+    assert(names.size()==1999&&keys.size()==1999&&spots.size()==1999&&villages[0]==8);
+    assert(!resident(0)&&!resident(1)&&!resident(2001)&&resident_name(1)=="Герой");
+    for(auto&[id,n]:villages)std::cout<<"Village "<<id<<"="<<n<<'\n';
+    std::cout<<"PASS 1999 fixed authored unique identities, names, trait keys, physical spawns and login ordinals; canonical v1 preserved\n";
+}

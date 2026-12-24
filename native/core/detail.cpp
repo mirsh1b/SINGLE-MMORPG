@@ -1,5 +1,6 @@
 #include "terrain.hpp"
 #include "atlas_topology.hpp"
+#include "starter_villages.hpp"
 #include <algorithm>
 #include <cmath>
 #include <array>
@@ -59,9 +60,11 @@ void Terrain::detail(){
                     fine_put(int(p.x)+i,int(p.y)+j,Tile::road);
         }
     }
-    for(const auto&s:sites())if(s.kind==SiteKind::town)district(s);
+    for(const auto&s:landmarks())if(s.kind==SiteKind::town){
+        if(village_at(s.x,s.y))village_district(s);else district(s);
+    }
     bridgehead();
-    for(const auto&s:sites())if(s.kind!=SiteKind::town){
+    for(const auto&s:landmarks())if(s.kind!=SiteKind::town){
         Vec p=local(s.x,s.y);
         for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++)
             if(fine(int(p.x)+i,int(p.y)+j)!=Tile::water && fine(int(p.x)+i,int(p.y)+j)!=Tile::bridge)

@@ -38,4 +38,5 @@ public:
     const auto& living()const{return members_;}
 };
 void spawn_west(CampWriter&);void spawn_east(CampWriter&);
+void spawn_starter(CampWriter&,const Terrain&,const std::vector<Den>&);
 }

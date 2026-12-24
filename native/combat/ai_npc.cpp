@@ -18,19 +18,13 @@ bool opponent_available(const Unit&u,const Unit&v,const Context&c){
 }
 const Unit* farm_pick(const Unit&u,const Context&c,const Personality&p){
     struct Candidate{const Unit* v;double cost;};std::vector<Candidate> choices;
-    for(const auto& v:c.senses.all()){
+    for(auto* candidate:c.senses.creatures()){
+        const auto& v=*candidate;
         if(!mob_available(u,v,c)||v.species<0||v.species>7)continue;
         const int gap=v.fighter.level-u.fighter.level;
         if(gap>maximum_level_gap(p)||gap< -7)continue;
         if(profile(v.species).elite&&p.bravery<70)continue;
-        unsigned crowd=0,allies=0;
-        for(auto*n:c.senses.nearby(v.fighter.space,position(v.fighter),450)){
-            if(n->fighter.ref==u.fighter.ref||!alive(*n))continue;
-            if(n->fighter.ref.kind==Kind::npc||n->fighter.ref.kind==Kind::player){
-                if(u.fighter.party&&u.fighter.party==n->fighter.party)allies++;
-                else crowd++;
-            }
-        }
+        auto [crowd,allies]=c.senses.crowd_around(v,u);
         if(profile(v.species).elite&&allies<1&&gap>=0)continue;
         // Distance and level dominate, individual greed/exploration/caution/
         // actual party affiliation change ranking rather than fake NPC loot.

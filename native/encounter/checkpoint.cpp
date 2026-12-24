@@ -1,4 +1,6 @@
 #include "rules.hpp"
+#include "../core/layout_migration.hpp"
+#include <memory>
 #include "../combat/ai_checkpoint.hpp"
 #include <charconv>
 #include <iomanip>
@@ -81,6 +83,24 @@ bool Encounter::restore(std::string_view blob,World&w){
        !r.word("TICK")||!r.time(tick)||tick!=w.tick_count()||
        !r.word("LIVES")||!r.number(count)||count>w.people().size()+w.wildlife().living().size()+4)return false;
     Encounter next(seed);
+    const bool upgrading=w.upgrading_legacy_layout();
+    const size_t prior_npcs=upgrading?w.legacy_npcs():w.people().size()-1;
+    const size_t prior_foes=upgrading?w.legacy_creatures():w.wildlife().living().size();
+    if(prior_npcs+1>w.people().size()||prior_foes>w.wildlife().living().size()||
+       count>prior_npcs+prior_foes+5)return false;
+    std::set<uint32_t> old_foes;
+    for(size_t i=0;i<prior_foes;++i)old_foes.insert(w.wildlife().living()[i].id);
+    auto prior_ref=[&](Ref k){
+        if(!k)return true;
+        if(k.kind==Kind::player)return k.id>=1&&k.id<=5;
+        if(k.kind==Kind::npc)return k.id>=2&&k.id<=prior_npcs+1;
+        return k.kind==Kind::creature&&old_foes.count(k.id)!=0;
+    };
+    std::unique_ptr<Terrain> legacy;if(upgrading)legacy=std::make_unique<Terrain>(false);
+    auto position_in_saved_layout=[&](uint32_t space,Vec p){
+        if(!space&&legacy)return std::isfinite(p.x)&&std::isfinite(p.y)&&legacy->clear(p);
+        return valid_pos(w,space,p);
+    };
     auto current_actor=[&](Ref k)->const Actor*{
         if(k.kind==Kind::player)return k.id==uint32_t(w.slot_id())?&w.people()[0]:nullptr;
         if(k.kind==Kind::npc&&k.id>=2&&k.id<=w.people().size())return &w.people()[k.id-1];
@@ -88,8 +108,9 @@ bool Encounter::restore(std::string_view blob,World&w){
     };
     for(size_t i=0;i<count;i++){
         Ref key;Life l;
-        if(!r.ref(key)||!r.number(l.space)||!r.time(l.respawn_due)||!r.number(l.serial)||
-           !r.number(l.hp)||!r.number(l.resource)||!r.vec(l.home)||!valid_pos(w,0,l.home))return false;
+        if(!r.ref(key)||!prior_ref(key)||!r.number(l.space)||!r.time(l.respawn_due)||!r.number(l.serial)||
+           !r.number(l.hp)||!r.number(l.resource)||!r.vec(l.home)||!position_in_saved_layout(0,l.home))return false;
+        if(upgrading&&!repair_layout_point(*legacy,w.terrain(),l.home))return false;
         l.generation=key.life;
         if(key.kind==Kind::creature){
             if(l.space!=0||l.resource!=0)return false;
@@ -105,11 +126,12 @@ bool Encounter::restore(std::string_view blob,World&w){
         }
         if(!next.lives_.emplace(Key{key.kind,key.id},l).second)return false;
     }
-    for(auto&a:w.people()){
-        auto key=next.actor_ref(w,a);
+    for(size_t i=0;i<=prior_npcs;++i){
+        auto key=next.actor_ref(w,w.people()[i]);
         if(!next.life(key.kind,key.id))return false;
     }
-    for(auto&c:w.wildlife().living())if(!next.life(Kind::creature,c.id))return false;
+    for(size_t i=0;i<prior_foes;++i)
+        if(!next.life(Kind::creature,w.wildlife().living()[i].id))return false;
     auto active_ref=[&](Ref key){auto*l=next.life(key.kind,key.id);return l&&l->generation==key.life;};
     if(!r.word("MOTION")||!r.number(count)||count>next.lives_.size())return false;
     size_t total=0;
@@ -119,20 +141,47 @@ bool Encounter::restore(std::string_view blob,World&w){
            !r.number(m.cursor)||!r.time(m.retry)||!r.number(n)||n>max_paths||n>max_total_points-total||m.cursor>n)return false;
         if(key.kind!=Kind::creature&&n)return false; // Actor owns route
         auto*l=next.life(key.kind,key.id);
-        if(m.active&&!valid_pos(w,l->space,fine(m.goal)))return false;
+        if(m.active&&!position_in_saved_layout(l->space,fine(m.goal)))return false;
+        if(m.active&&upgrading&&!l->space){
+            Vec goal=fine(m.goal);if(!repair_layout_point(*legacy,w.terrain(),goal))return false;
+            m.goal=centi(goal);
+        }
         m.way.reserve(n);
-        for(size_t j=0;j<n;j++){Vec p;if(!r.vec(p)||!valid_pos(w,l->space,p))return false;m.way.push_back(p);}
+        for(size_t j=0;j<n;j++){
+            Vec p;if(!r.vec(p)||!position_in_saved_layout(l->space,p))return false;
+            // Only creature paths live here; old camps and their whole
+            // traversable leash are unchanged by the appended starter zones.
+            if(upgrading&&!l->space&&!w.terrain().clear(p))return false;
+            m.way.push_back(p);
+        }
         total+=n;
         if(!next.motion_.emplace(key,std::move(m)).second)return false;
     }
-    if(!r.word("INPUT")||!r.ref(next.pending_selection_,true)||!r.time(next.last_selected_tick_)||
+    if(!r.word("INPUT")||!r.ref(next.pending_selection_,true)||(upgrading&&!prior_ref(next.pending_selection_))||!r.time(next.last_selected_tick_)||
        !r.number(next.last_manual_tick_)||(next.last_manual_tick_!=UINT64_MAX&&next.last_manual_tick_>tick))return false;
     std::string brain,battle,loot;
     if(!r.block("BRAINS",brain,32*1024*1024)||!r.block("BATTLE",battle,32*1024*1024)||
        !r.block("LOOT",loot,32*1024*1024)||!r.word("END")||!r.done())return false;
     if(!ai::decode_brains(brain,next.brains_))return false;
-    for(auto&[key,b]:next.brains_)if(!active_ref(key)||b.owner!=key)return false;
-    auto f=next.views(w);WorldRules rules(w);
+    for(auto&[key,b]:next.brains_){
+        if(!active_ref(key)||b.owner!=key)return false;
+        if(upgrading&&(!prior_ref(b.target)||!prior_ref(b.assist_leader)))return false;
+        if(upgrading)for(auto&t:b.threat)if(!prior_ref(t.actor))return false;
+    }
+    if(upgrading){
+        // Initialize only the new suffix. Existing generations, HP, due
+        // respawns, serials, combat snapshots and AI memory remain untouched.
+        for(size_t i=prior_npcs+1;i<w.people().size();++i){
+            auto&a=w.people()[i];auto& l=next.ensure(Kind::npc,a.id);l.home=a.pos;
+        }
+        for(size_t i=prior_foes;i<w.wildlife().living().size();++i){
+            auto&c=w.wildlife().living()[i];auto&l=next.ensure(Kind::creature,c.id);
+            l.home=c.home;l.hp=ai::monster_hp(c.kind,c.level);
+        }
+    }
+    auto f=next.views(w);
+    if(upgrading)f.erase(std::remove_if(f.begin(),f.end(),[&](const auto&v){return !prior_ref(v.ref);}),f.end());
+    WorldRules rules(w);
     if(!next.battle_.restore(battle,f,rules)||
        (next.battle_.last_tick()!=0&&next.battle_.last_tick()!=tick))return false;
     if(!items::decode_loot(loot,next.loot_)||next.loot_.seed()!=seed)return false;

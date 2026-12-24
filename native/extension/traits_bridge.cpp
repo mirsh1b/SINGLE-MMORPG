@@ -1,5 +1,6 @@
 #include "world_bridge.hpp"
 #include "../combat/personality.hpp"
+#include "../characters/residents.hpp"
 namespace godot {
 Dictionary WorldBridge::resident_traits(int id)const{
     Dictionary d;if(id<2||size_t(id)>world_.people().size())return d;
@@ -7,6 +8,10 @@ Dictionary WorldBridge::resident_traits(int id)const{
     d["version"]=int(p.version);d["bravery"]=int(p.bravery);d["greed"]=int(p.greed);
     d["caution"]=int(p.caution);d["sociability"]=int(p.sociability);d["trade"]=int(p.trade);
     d["exploring"]=int(p.exploring);d["tavern"]=int(p.tavern);d["farming"]=int(p.farming);
+    if(const auto* r=mmo::characters::resident(uint32_t(id))){
+        d["ambition"]=r->ambition;d["thrift"]=r->thrift;d["trust"]=r->trust;d["pvp"]=r->pvp;d["craft"]=r->craft;
+        d["village"]=r->village;d["login_ordinal"]=r->login_ordinal;
+    }
     return d;
 }
 }

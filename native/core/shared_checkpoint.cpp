@@ -1,6 +1,8 @@
 #include "../combat/classes.hpp"
 #include "../combat/ai.hpp"
 #include "world.hpp"
+#include "layout_migration.hpp"
+#include <memory>
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -52,7 +54,7 @@ bool physical(const Terrain&t,Vec p){
 // Serialized paths include the cursor and already-consumed prefix because the
 // complete path participates in planning/technique state. Validate every
 // endpoint and the unconsumed walkable segments; no teleport/rebuild on load.
-bool valid_remaining_route(const World&w,uint32_t space,const Actor&a,size_t&checks){
+bool valid_remaining_route(const World&w,const Terrain& layout,uint32_t space,const Actor&a,size_t&checks){
     Vec prior=a.pos;
     for(size_t i=a.cursor;i<a.way.size();i++){
         const auto next=a.way[i];const auto diff=next-prior;
@@ -61,7 +63,7 @@ bool valid_remaining_route(const World&w,uint32_t space,const Actor&a,size_t&che
         if(n>max_route_checks-checks)return false;
         checks+=n;
         for(size_t j=1;j<=n;j++)
-            if(!w.combat_clear(space,prior+diff*(double(j)/n)))return false;
+            if(!(space?w.combat_clear(space,prior+diff*(double(j)/n)):layout.clear(prior+diff*(double(j)/n))))return false;
         prior=next;
     }
     return true;
@@ -71,8 +73,8 @@ bool schedule(const Actor&a){
            a.ready_at<=max_tick&&a.next_room_visit<=max_tick&&a.leave_room_at<=max_tick&&a.work_retry<=max_tick;
 }
 bool read_actor(Reader&r,const World&w,unsigned version,const Actor&identity,Actor& a,size_t&points,size_t&checks,
-                const std::vector<StaffStation>& stations){
-    const auto&t=w.terrain();uint32_t space=0;
+                const std::vector<StaffStation>& stations,const Terrain& t,uint32_t& parsed_space){
+    uint32_t space=0;
     a.equipment=identity.equipment;
     int job=0,intent=0;size_t count=0;
     if(!r.word("NPC")||!r.number(a.id)||a.id!=identity.id||!r.number(job)||job<0||job>int(Job::mage)||
@@ -89,7 +91,7 @@ bool read_actor(Reader&r,const World&w,unsigned version,const Actor&identity,Act
        !r.number(a.next_room_visit)||!r.number(a.leave_room_at)||
        !r.flag(a.visiting_room)||!r.number(a.room_seat)||
        !r.number(a.work_station)||a.work_station<0||!r.number(a.work_retry)||!schedule(a)||
-       !r.number(a.target)||a.target<-1||a.target>=int(sites().size())||
+       !r.number(a.target)||a.target<-1||a.target>=int(t.landmarks().size())||
        !r.number(a.cursor)||!r.number(count)||count>max_route||count>max_route_total-points||a.cursor>count)
         return false;
     if(a.level==100)a.xp=0; // normalize accepted legacy capped profiles
@@ -113,7 +115,29 @@ bool read_actor(Reader&r,const World&w,unsigned version,const Actor&identity,Act
         Vec p;if(!r.vec(p)||!(space?w.combat_clear(space,p):physical(t,p)))return false;a.way.push_back(p);
     }
     points+=count;
-    return valid_remaining_route(w,space,a,checks);
+    parsed_space=space;return valid_remaining_route(w,t,space,a,checks);
+}
+bool migrate_actor_layout(const World&w,const Terrain& old,Actor&a,uint32_t space,size_t& checks){
+    if(space)return true; // actual arena geometry did not change
+    const auto& now=w.terrain();Vec prior=a.pos;
+    if(!repair_layout_point(old,now,a.pos))return false;
+    bool moved=distance(prior,a.pos)>1e-8;
+    if(moved)a.velocity={};
+    bool consumed_valid=true,residual_valid=true;
+    for(size_t i=0;i<a.way.size();++i)if(!now.clear(a.way[i])){
+        if(i<a.cursor)consumed_valid=false;else residual_valid=false;
+    }
+    if(!moved&&residual_valid&&valid_remaining_route(w,now,space,a,checks)){
+        if(!consumed_valid){a.way.erase(a.way.begin(),a.way.begin()+a.cursor);a.cursor=0;}
+        return true;
+    }
+    if(a.cursor>=a.way.size()){a.way.clear();a.cursor=0;return true;}
+    Vec destination=a.way.back();
+    if(!repair_layout_point(old,now,destination))return false;
+    auto replacement=now.path(a.pos,destination);
+    if(replacement.empty()||replacement.size()>max_route)return false;
+    a.way=std::move(replacement);a.cursor=0;a.velocity={};
+    return valid_remaining_route(w,now,space,a,checks);
 }
 void write_actor(std::ostream&out,const Actor&a,uint32_t space){
     out<<"NPC "<<a.id<<' '<<int(a.job)<<' '<<space<<' ';write_vec(out,a.pos);write_vec(out,a.velocity);
@@ -164,7 +188,7 @@ std::string World::shared_checkpoint()const{
     std::ostringstream out;out.imbue(std::locale::classic());
     out<<std::setprecision(std::numeric_limits<double>::max_digits10);
     // Format version is independent of the roster and S001 ledger versions.
-    out<<"SINGLE_SHARED 3\nSEED "<<seed_<<"\nTICK "<<time_<<"\nNPCS "<<people_.size()-1<<'\n';
+    out<<"SINGLE_SHARED "<<(terrain_.starter_layout()?4:3)<<"\nSEED "<<seed_<<"\nTICK "<<time_<<"\nNPCS "<<people_.size()-1<<'\n';
     for(size_t i=1;i<people_.size();i++)write_actor(out,people_[i],combat_space(people_[i]));
     out<<"FOES "<<wildlife_.living().size()<<'\n';
     for(const auto&c:wildlife_.living())write_creature(out,c);
@@ -175,31 +199,46 @@ bool World::restore_shared(std::string_view blob,bool expand_legacy_eight){
     if(blob.empty()||blob.size()>max_bytes||people_.empty()||people_.size()-1>max_actors||
        wildlife_.living().size()>max_creatures)return false;
     Reader r(blob);unsigned version=0;uint32_t seed=0;uint64_t tick=0;size_t npc_count=0,foe_count=0;
-    if(!r.word("SINGLE_SHARED")||!r.number(version)||(version!=1&&version!=2&&version!=3)||
+    if(!r.word("SINGLE_SHARED")||!r.number(version)||(version!=1&&version!=2&&version!=3&&version!=4)||
        !r.word("SEED")||!r.number(seed)||seed!=seed_||
        !r.word("TICK")||!r.number(tick)||tick>max_tick||
-       !r.word("NPCS")||!r.number(npc_count)||(npc_count!=people_.size()-1&&!(expand_legacy_eight&&npc_count==8&&people_.size()==active_population+1)))return false;
+       !r.word("NPCS")||!r.number(npc_count))return false;
+    const bool upgrading=terrain_.starter_layout()&&version<=3&&expand_legacy_eight&&
+                         (npc_count==8||npc_count==100)&&npc_count<people_.size();
+    if((version==4)!=terrain_.starter_layout()&&!upgrading)return false;
+    const bool legacy_eight=version<=3&&!terrain_.starter_layout()&&expand_legacy_eight&&
+                             npc_count==8&&people_.size()==101;
+    if(npc_count!=people_.size()-1&&!upgrading&&!legacy_eight)return false;
+    std::unique_ptr<Terrain> legacy;
+    if(upgrading)legacy=std::make_unique<Terrain>(false);
+    const auto& layout=legacy?*legacy:terrain_;
 
     std::vector<Actor> staged;staged.reserve(npc_count);
-    std::set<int> seats;size_t points=0,checks=0;const auto stations=staff_stations();
+    std::set<int> seats;size_t points=0,checks=0,migration_checks=0;const auto stations=staff_stations();
     for(size_t i=0;i<npc_count;i++){
-        Actor a;
-        if(!read_actor(r,*this,version,people_[i+1],a,points,checks,stations))return false;
+        Actor a;uint32_t space=0;
+        if(!read_actor(r,*this,version,people_[i+1],a,points,checks,stations,layout,space))return false;
+        if(upgrading&&!migrate_actor_layout(*this,layout,a,space,migration_checks))return false;
         if(a.visiting_room&&!seats.insert(a.room_seat).second)return false;
         staged.push_back(std::move(a));
     }
-    if(!r.word("FOES")||!r.number(foe_count)||foe_count!=wildlife_.living().size())return false;
+    if(!r.word("FOES")||!r.number(foe_count)||foe_count>wildlife_.living().size()||
+       (upgrading?foe_count!=57:foe_count!=wildlife_.living().size()))return false;
     std::vector<creatures::Creature> foes;foes.reserve(foe_count);
     std::vector<std::vector<Vec>> den_positions(wildlife_.dens().size());
     for(size_t i=0;i<foe_count;i++){
         creatures::Creature c;
-        if(!read_creature(r,terrain_,wildlife_,wildlife_.living()[i],c,version))return false;
+        if(!read_creature(r,layout,wildlife_,wildlife_.living()[i],c,version))return false;
+        if(upgrading&&(!terrain_.clear(c.pos)||!terrain_.clear(c.goal)))return false;
         auto& neighbours=den_positions[c.den];
         if(version==1)for(auto p:neighbours)if(distance(p,c.pos)<.59999)return false;
         neighbours.push_back(c.pos);
         foes.push_back(c);
     }
     if(!r.word("END")||!r.done())return false;
+    if(upgrading)for(size_t i=foe_count;i<wildlife_.living().size();++i){
+        auto c=wildlife_.living()[i];c.next=tick+1+mix(c.id^seed_)%32;foes.push_back(c);
+    }
 
     // Commit once, after every record and every identity checks out. Player
     // slot (including command, way and stats) is deliberately untouched.
@@ -207,6 +246,7 @@ bool World::restore_shared(std::string_view blob,bool expand_legacy_eight){
     for(size_t i=staged.size()+1;i<people_.size();i++)people_[i].next_plan=tick+i%37;
     wildlife_.members_=std::move(foes);
     time_=tick;
+    legacy_npcs_=upgrading?npc_count:0;legacy_creatures_=upgrading?foe_count:0;
     return true;
 }
 }

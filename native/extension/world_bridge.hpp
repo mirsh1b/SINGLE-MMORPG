@@ -12,7 +12,7 @@
 namespace godot {
 class WorldBridge : public RefCounted {
     GDCLASS(WorldBridge, RefCounted)
-    mmo::World world_{mmo::World::active_population};
+    mmo::World world_{mmo::World::active_population,52,true};
     mmo::characters::Roster roster_;
     std::array<std::string,5> pockets_;
     mmo::Vec start_pos_=world_.people()[0].pos;

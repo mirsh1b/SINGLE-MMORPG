@@ -23,7 +23,7 @@ bool CampWriter::camp(int x,int y,int slot,int low,int high,int count,int leash,
     auto zone=at(land_,x,y);const auto band=rule(zone);const int kind=slot+(east_?4:0);
     if(low<band.low||high>band.high||p_.species_[kind].key.empty())return false;
     for(const auto& d:p_.dens_)if(d.x==x&&d.y==y)return false;
-    for(const auto& s:sites()){
+    for(const auto& s:land_.landmarks()){
         auto centre=local(s.x,s.y);int rx=s.kind==SiteKind::town?40:5,ry=s.kind==SiteKind::town?34:5;
         if(std::abs(x-centre.x)<=rx+leash&&std::abs(y-centre.y)<=ry+leash)return false;
     }
@@ -45,10 +45,16 @@ bool CampWriter::camp(int x,int y,int slot,int low,int high,int count,int leash,
     }return true;
 }
 Population::Population(const Terrain&t,uint32_t seed):seed_(seed){
-    CampWriter west(*this,t,false),east(*this,t,true);spawn_west(west);spawn_east(east);
+    CampWriter west(*this,t,false),east(*this,t,true);spawn_west(west);spawn_east(east);if(t.starter_layout())spawn_starter(west,t,dens_);
 }
 void Population::step(const Terrain&t,uint64_t time,const std::set<uint32_t>* blocked,const std::map<uint32_t,int>* speed_bp){
     constexpr int dx[]={1,0,-1,0},dy[]={0,1,0,-1};
+    // Camp members occupy stable contiguous ranges; only their actual
+    // neighbours can contest this small home patrol. Never scan all mobs.
+    std::vector<std::pair<size_t,size_t>> ranges(dens_.size(),{members_.size(),members_.size()});
+    for(size_t i=0;i<members_.size();++i){auto& r=ranges[members_[i].den];
+        if(r.first==members_.size())r.first=i;
+        r.second=i+1;}
     for(auto& c:members_){
         if((blocked&&blocked->count(c.id))||time<c.next)continue;
         if(!c.walking){
@@ -56,7 +62,9 @@ void Population::step(const Terrain&t,uint64_t time,const std::set<uint32_t>* bl
             for(int j=0;j<4;++j){int k=(j+rot)%4,x=int(c.pos.x)+dx[k],y=int(c.pos.y)+dy[k];
                 auto dest=Vec{x+.5,y+.5};
                 if(!wild(t,x,y,d.zone)||distance(dest,{d.x+.5,d.y+.5})>d.leash)continue;
-                bool taken=false;for(const auto&o:members_)if(o.den==c.den&&o.id!=c.id&&(distance(dest,o.goal)<.6||distance(dest,o.pos)<.6)){taken=true;break;}
+                bool taken=false;auto range=ranges[c.den];
+                for(size_t i=range.first;i<range.second;++i){const auto&o=members_[i];
+                    if(o.id!=c.id&&o.den==c.den&&(distance(dest,o.goal)<.6||distance(dest,o.pos)<.6)){taken=true;break;}}
                 if(taken)continue;
                 c.goal=dest;if(dx[k])c.facing=dx[k];c.walking=found=true;break;
             }

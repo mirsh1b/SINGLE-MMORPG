@@ -20,6 +20,7 @@ var region_atlases:Dictionary={}
 var rooms_by_chunk:Dictionary={}
 var room_visuals:Dictionary={}
 var avatars := {}
+var new_avatar_budget:=6
 var surfaces:=PackedByteArray()
 var tiles := PackedByteArray()
 var regions := PackedByteArray()
@@ -140,6 +141,7 @@ func _sprite(atlas:Texture2D,source:Rect2i,foot:Vector2,at:Vector2,magnify:float
 
 func update_actors(data: PackedFloat32Array,allowed:Dictionary={}) -> void:
 	var player_loc := Vector2(data[2],data[3])*32
+	var admitted:=0
 	for id in room_visuals.keys():
 		var cutaway=room_visuals[id]
 		if not is_instance_valid(cutaway) or cutaway.is_queued_for_deletion():
@@ -155,6 +157,8 @@ func update_actors(data: PackedFloat32Array,allowed:Dictionary={}) -> void:
 				avatars.erase(id)
 			continue
 		if not avatars.has(id):
+			if id!=1 and admitted>=new_avatar_budget:continue
+			admitted+=1
 			var avatar = Avatar.new()
 			avatar.tactical=tactical
 			depth_root.add_child(avatar)

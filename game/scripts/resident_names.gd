@@ -1,10 +1,15 @@
 extends RefCounted
-const FIRST:=["Герой","Лисса","Рун","Кай","Мира","Тарен","Брен","Ная","Альрик"]
-const START:=["Аль","Бер","Вей","Гал","Дей","Иль","Кор","Лин","Мор","Ор","Рей","Сал","Тир","Фар","Эль","Юн"]
-const END:=["вар","дис","лейн","мер","нас","рен","тис","фин","гар","лас","вин","ран","бир","мир","лан","тар"]
+# Exact generated mirror of the immutable authored native database. These
+# are data records, not randomly assembled names at load time or per frame.
+const CHUNKS:=[
+	preload("res://scripts/residents/names_01.gd").LABELS,
+	preload("res://scripts/residents/names_02.gd").LABELS,
+	preload("res://scripts/residents/names_03.gd").LABELS,
+	preload("res://scripts/residents/names_04.gd").LABELS,
+	preload("res://scripts/residents/names_05.gd").LABELS
+]
 static func label(id:int)->String:
-	if id<=0:return ""
-	if id<=FIRST.size():return FIRST[id-1]
-	var n:=id-FIRST.size()-1
-	# Permanent display identity, not a random roll each time a chunk loads.
-	return START[n%START.size()]+END[(int(n/START.size())+3*n)%END.size()]+("" if n<256 else " "+str(1+int(n/256)))
+	if id==1:return "Герой"
+	if id<2 or id>2000:return ""
+	var n:=id-2
+	return CHUNKS[int(n/400.0)][n%400]

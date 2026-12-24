@@ -18,13 +18,15 @@ enum class Tile:uint8_t { grass, forest, dirt, sand, snow, ash, water, bridge, r
 enum class Region:uint8_t { green, frost, frontier, desert, volcanic, sea };
 enum class SiteKind:uint8_t { town, grove, quarry, cavern, inn };
 struct Site {const char* name; int x,y; Region region; SiteKind kind;};
-const std::vector<Site>& sites();
+const std::vector<Site>& sites(bool with_starters=false);
 inline Vec local(int x,int y){return {double(x*SCALE+SCALE/2)+.5,double(y*SCALE+SCALE/2)+.5};}
 struct Building {int x,y,w,h,style;};
 struct MacroNav;
 class Terrain {
 public:
-    Terrain();
+    explicit Terrain(bool starter_layout=false);
+    bool starter_layout()const{return starter_layout_;}
+    const std::vector<Site>& landmarks()const{return sites(starter_layout_);}
     Tile tile(int x,int y)const;
     Region region(int x,int y)const;
     bool walkable(int x,int y)const;
@@ -42,6 +44,7 @@ public:
 private:
     friend class RegionWriter;
     void regional_dress();
+    bool starter_layout_=false;
     std::vector<uint8_t> grid_,fine_;
     std::vector<Building> buildings_;
     std::vector<Interior> interiors_;
@@ -51,6 +54,7 @@ private:
     void build_macro_graph();
     void detail();
     void district(const Site&);
+    void village_district(const Site&);
     void city_facilities();
     bool tavern(int x,int y);
     void bridgehead();

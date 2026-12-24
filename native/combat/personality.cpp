@@ -1,4 +1,5 @@
 #include "personality.hpp"
+#include "../characters/residents.hpp"
 #include <algorithm>
 namespace mmo::combat::ai {
 namespace {
@@ -12,7 +13,10 @@ int roll(uint64_t k,uint64_t t,uint64_t salt){return int(scramble(k^scramble(t)^
 uint8_t trait(uint64_t k,uint64_t salt){return uint8_t(12+scramble(k^salt)%77);}
 }
 Personality personality(uint64_t seed,uint32_t id,uint32_t version){
-    // v1 is a fixed bijective 64-bit mixer of unique IDs for a fixed seed.
+    // Canonical resident identities are literal authored records, not
+    // generated each time the world starts or a profile is selected.
+    if(version==personality_version)if(auto*r=characters::resident(id))return r->traits;
+    // Fallback for nonresident subjects and independent test/version probes.
     // Saved version remains v1 after migration: do not regenerate existing
     // inhabitants using a new trait algorithm merely because UI changed.
     Personality p;p.version=version;

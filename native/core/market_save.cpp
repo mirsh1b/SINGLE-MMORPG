@@ -26,7 +26,7 @@ public:
         return in.peek()==std::char_traits<char>::eof();
     }
 };
-bool resource_site(size_t i){return sites()[i].kind!=SiteKind::town&&sites()[i].kind!=SiteKind::inn;}
+bool resource_site(const Terrain& t,size_t i){return t.landmarks()[i].kind!=SiteKind::town&&t.landmarks()[i].kind!=SiteKind::inn;}
 }
 std::string World::market_checkpoint()const{
     const auto market=items::encode_market(market_,gear_);if(market.empty())return {};
@@ -44,24 +44,28 @@ bool World::restore_market(std::string_view blob){
         // Previous worlds had no real authorized market and no typed node stock.
         // Preserve their current Actor purses and item state, seed only nodes.
         if(!items::decode_market("",next,gear_))return false;
-        for(size_t i=0;i<sites().size();++i)nodes.push_back({resource_site(i)?capacity:0,time_});
+        for(size_t i=0;i<terrain_.landmarks().size();++i)nodes.push_back({resource_site(terrain_,i)?capacity:0,time_});
         market_=std::move(next);resources_=std::move(nodes);economy_trips_.clear();merchant_next_=time_;return true;
     }
     if(blob.size()>36*1024*1024)return false;
     Reader r(blob);size_t n=0;uint64_t next_merchant=0;int version=0;
     if(!r.word("SINGLE_ECONOMY")||!r.number(version)||(version!=1&&version!=2)||
        !r.word("MERCHANT")||!r.number(next_merchant)||next_merchant>max_tick||next_merchant>time_+10||
-       !r.word("NODES")||!r.number(n)||n!=sites().size())return false;
+       !r.word("NODES")||!r.number(n)||
+       (n!=terrain_.landmarks().size()&&!(upgrading_legacy_layout()&&n==sites(false).size())))return false;
     for(size_t i=0;i<n;++i){
         size_t id=0;ResourceState node;
-        if(!r.number(id)||id!=i||!r.number(node.stock)||node.stock<0||node.stock>(resource_site(i)?capacity:0)||
+        if(!r.number(id)||id!=i||!r.number(node.stock)||node.stock<0||node.stock>(resource_site(terrain_,i)?capacity:0)||
            !r.number(node.regen_tick)||node.regen_tick>time_)return false;
         nodes.push_back(node);
+    }
+    while(nodes.size()<terrain_.landmarks().size()){
+        size_t i=nodes.size();nodes.push_back({resource_site(terrain_,i)?capacity:0,time_});
     }
     if(!r.word("TRIPS")||!r.number(n)||n>people_.size())return false;
     for(size_t i=0;i<n;++i){
         uint32_t id=0;int goal=0;EconomyTrip trip;
-        if(!r.number(id)||id<=4||id>people_.size()||people_[id-1].id!=id||
+        if(!r.number(id)||id<=4||id>people_.size()||(upgrading_legacy_layout()&&id>legacy_npcs()+1)||people_[id-1].id!=id||
            !r.number(goal)||goal<0||goal>int(EconomyGoal::tavern)||!r.number(trip.retry)||trip.retry>max_tick||trip.retry>time_+300)return false;
         trip.goal=EconomyGoal(goal);
         if(version==2&&(!r.number(trip.preferred_sale)||trip.preferred_sale>uint64_t(INT64_MAX)-1||(trip.goal!=EconomyGoal::market&&trip.preferred_sale)))return false;
