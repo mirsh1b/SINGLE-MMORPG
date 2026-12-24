@@ -26,6 +26,10 @@ var zoom_factor:=1.0
 var last_tick := -1
 
 func _ready() -> void:
+	if "--verify-install" in OS.get_cmdline_user_args():
+		save_folder_override=preload("res://scripts/verify_install.gd").empty_workspace()
+		if save_folder_override.is_empty():get_tree().quit(4);return
+		preload("res://scripts/verify_install.gd").run.call_deferred(self)
 	sim = WorldBridge.new()
 	terrain=sim.terrain()
 	biomes=sim.regions()

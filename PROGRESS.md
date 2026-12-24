@@ -108,3 +108,5 @@ M038 | Physical market and merchant. Actual Godot: walked to quarry, gathered th
 M039 | Tournament ring and accurate arena minimap show both actual contestants, walls and cover. Nearby native cast, hit, heal, status and death events drive distinct effects. True 1v1 replay verified on the graphical Godot driver; arrowheads triangulate in local pixels even at remote arena coordinates.
 
 M040 | Exact route graph/cache; 200-resident reference p95 33.56→3.95 ms, identical event/save state (CPU simulation, not FPS). NPC arena bookings, retries and recent results now survive restarts. On combined code, 300 resumed ticks matched, old 8→100 save migrated, live economic loop passed, 500 paired PvE scenarios stayed exact. New villages/1999 production profile need a fresh run.
+
+M041 | Windows release pipeline and packaged-game verification entry point. Empty private save directory only: create a real character through the menu, advance 30 ticks, write portable saves and open them in a fresh native World. Linux entry-point check passed; Windows native/export status is determined by the Windows run, not by this commit.

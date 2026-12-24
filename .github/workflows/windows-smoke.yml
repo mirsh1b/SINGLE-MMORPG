@@ -1,0 +1,38 @@
+name: Windows native game smoke
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/windows-smoke.yml'
+      - 'qa/WINDOWS_CANDIDATE.txt'
+permissions:
+  contents: read
+jobs:
+  native_game:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch verified Godot 4.8 editor and Windows templates
+        run: python tools/windows/prepare_godot.py
+      - name: Fetch pinned native bindings
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch 10.0.1-stable https://github.com/godotengine/godot-cpp.git deps/godot-cpp
+          if ($LASTEXITCODE -ne 0 -or (git -C deps/godot-cpp rev-parse HEAD) -ne '7d69bf214ce5f4bd2a75ce9047f606bdd536e679') { throw 'SDK mismatch' }
+          python -m pip install --disable-pip-version-check scons==4.11.1
+      - name: Compile matching Windows editor and release GDExtensions
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          python -m SCons platform=windows target=template_debug arch=x86_64 api_version=4.8 build_profile=%CD%/native/extension/build_profile.json -j4 || exit /b 1
+          python -m SCons platform=windows target=template_release arch=x86_64 api_version=4.8 build_profile=%CD%/native/extension/build_profile.json -j4 || exit /b 1
+      - name: Export and actually run the packaged Windows game
+        shell: pwsh
+        run: ./tools/windows/export_smoke.ps1
+      - name: Keep candidate private to workflow artifacts (no release is published)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: single-mmorpg-windows-amd64
+          path: single-mmorpg-windows-amd64.zip
+          retention-days: 7
