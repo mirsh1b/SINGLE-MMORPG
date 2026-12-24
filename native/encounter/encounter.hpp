@@ -76,6 +76,7 @@ private:
     combat::SubmitCode player_command(World&,combat::CommandKind,combat::Ref={},combat::SkillId=0);
     void respawn(World&);
     void deaths(World&);
+    unsigned camp_respawn_delay(const World&,int den,unsigned base,combat::Ref killing_actor)const;
     void move_actor(World&,Actor&,combat::ai::Decision);
     void move_creature(World&,size_t,combat::ai::Decision);
     void player_chase(World&);

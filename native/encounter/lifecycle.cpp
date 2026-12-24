@@ -67,7 +67,12 @@ void Encounter::deaths(World&w){
         // exist. P0 activates the actual species respawn definition; a
         // nonzero authored den time overrides it. No immediate reappearance.
         int seconds=den.respawn_seconds>0?den.respawn_seconds:profile.respawn_seconds;
-        if(seconds>0&&!l.respawn_due)l.respawn_due=w.time_+uint64_t(seconds)*10;
+        if(seconds>0&&!l.respawn_due){
+            const auto base=unsigned(std::min<int64_t>(UINT32_MAX,int64_t(seconds)*10));
+            // Consume actual engagement pressure once. A later departure,
+            // camera move or arrival never rewrites this committed due tick.
+            l.respawn_due=w.time_+camp_respawn_delay(w,c.den,base,e.source);
+        }
         auto* killer=find_actor(e.source);
         if(!killer||space(w,*killer)!=0||l.space!=0)continue;
         auto p=centi(c.pos);
