@@ -3,14 +3,18 @@ from pathlib import Path
 import hashlib, json, os, shutil, tempfile, urllib.request as http, zipfile
 base=Path(os.environ['RUNNER_TEMP'])/'single-godot';base.mkdir(exist_ok=True)
 tag='4.8-stable'
-req=http.Request('https://api.github.com/repos/godotengine/godot-builds/releases/tags/'+tag,headers={'User-Agent':'single-mmorpg-windows-qa'})
-with http.urlopen(req,timeout=60) as response: assets={a['name']:a for a in json.load(response)['assets']}
+# SHA256 from the official Godot 4.8 release (independently checked in native
+# Windows job 159052462377). No GitHub REST metadata quota or credentials needed.
+digests={
+    'Godot_v4.8-stable_win64.exe.zip':'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001',
+    'Godot_v4.8-stable_export_templates.tpz':'b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78'}
 def download(name):
-    a=assets[name]; path=base/name
-    with http.urlopen(a['browser_download_url'],timeout=300) as r,path.open('wb') as f:shutil.copyfileobj(r,f)
-    with path.open('rb') as f:actual='sha256:'+hashlib.file_digest(f,'sha256').hexdigest()
-    if not a.get('digest') or actual!=a['digest'] or path.stat().st_size!=a['size']:raise RuntimeError('Invalid release asset: '+name)
-    print(name,actual,flush=True);return path
+    path=base/name
+    url='https://github.com/godotengine/godot-builds/releases/download/'+tag+'/'+name
+    with http.urlopen(url,timeout=300) as r,path.open('wb') as f:shutil.copyfileobj(r,f)
+    with path.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+    if actual!=digests[name]:raise RuntimeError('Invalid release asset: '+name)
+    print(name,'sha256:'+actual,flush=True);return path
 def extract(archive,entry,target):
     target.parent.mkdir(parents=True,exist_ok=True)
     with archive.open(entry) as src,target.open('wb') as dst:shutil.copyfileobj(src,dst)

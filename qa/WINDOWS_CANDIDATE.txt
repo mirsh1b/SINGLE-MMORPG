@@ -2,3 +2,5 @@ v0.1.0 | First playable candidate, Windows x64 | SINGLE MMORPG
 1999 persistent residents + one controlled character; 633 creatures. Three playable classes.
 Gate: native hosted Windows export/start, creation, true save/reload and launcher portable update.
 Not enabled: teams/BG, guild management, 4th class, party finder. No physical GPU FPS claim.
+
+Verified Godot release checksums are pinned; CI does not depend on anonymous GitHub API quotas.
