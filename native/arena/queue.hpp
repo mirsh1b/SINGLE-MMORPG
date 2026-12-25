@@ -39,6 +39,14 @@ struct Result {
     uint64_t tick=0,death_a=0,death_b=0; // Event IDs; a/b identify each victim.
     int delta_a=0,delta_b=0;
 };
+// Exact effective amounts emitted by Battle; no inferred damage from max HP.
+struct ScoreTotals {uint64_t damage=0,healing=0;};
+inline constexpr uint64_t score_limit=uint64_t(INT64_MAX);
+struct CombatScore {
+    bool recorded=false; // old saves lack a complete event history
+    uint64_t last_event=0;
+    ScoreTotals a{},b{};
+};
 struct Match {
     InstanceId instance=0; // also FighterView.space; 0 belongs to overworld
     Participant a{},b{};
@@ -47,7 +55,16 @@ struct Match {
     int a_elo=1000,b_elo=1000;
     Result result{};
     bool a_returned=false,b_returned=false;
+    CombatScore score{};
 };
+struct MatchReport {
+    InstanceId instance=0;
+    SourceId a=0,b=0;
+    uint64_t elapsed_ticks=0;
+    ScoreTotals a_score{},b_score{};
+};
+std::optional<MatchReport> report(const Match&,uint64_t now);
+void record_score(Match&,uint64_t,const std::vector<combat::Event>&);
 struct ReturnOrder {InstanceId instance;Participant member;Result result;};
 enum class EnqueueCode:uint8_t { queued,invalid,already_queued,busy,full,stale_tick };
 // Called only for an existing ticket. Returns current live Ref, level and
@@ -78,6 +95,7 @@ public:
     std::optional<Match> match_for(SourceId)const;
     const std::map<InstanceId,Match>& matches()const{return matches_;}
     uint64_t clock()const{return last_tick_;}
+    bool allocated(InstanceId id)const{return id>0&&id<next_instance_;}
     // Atomic world snapshot must include this alongside actor spaces/positions,
     // battle snapshots, player profiles, and economy. Never publish result separately.
     // Default load aborts unfinished duels without Elo and persists safe returns.

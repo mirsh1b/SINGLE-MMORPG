@@ -6,7 +6,7 @@
 using namespace mmo;
 using namespace arena;
 int main(){
-    World w(8,52);auto&a=w.player();
+    World w(8,52);assert(w.use_profile(0,Job::warrior));auto&a=w.player();
     const auto& rooms=w.terrain().interiors();
     auto r=std::find_if(rooms.begin(),rooms.end(),[](auto&v){return v.id==3;});
     assert(r!=rooms.end());
@@ -62,6 +62,9 @@ int main(){
     assert(restored.arena_status().result.reason==FinishReason::restart);
     assert(!w.combat_clear(0,a.pos));
     uint32_t instance=s.instance;int hits=0,death=0;
+    const auto start_tick=w.tick_count();uint64_t own_damage=0,opponent_damage=0,own_heal=0,opponent_heal=0;
+    const auto player_ref=w.player_ref(),opponent_ref=s.opponent_ref;
+    assert(s.report&&s.report->elapsed_ticks==0);
     for(int t=0;t<1800&&w.combat_space(a)==instance;t++){
         auto view=w.fight_view(w.player_ref());
         for(auto&other:w.fight_units())if(other.ref==s.opponent_ref&&other.alive){
@@ -75,6 +78,12 @@ int main(){
             if(e.kind==combat::EventKind::hit)++hits;
             if(e.kind==combat::EventKind::death)++death;
         }
+        for(const auto&e:w.fight_events()){
+            if(e.kind==combat::EventKind::hit&&e.source==player_ref&&e.target==opponent_ref)own_damage+=e.amount;
+            if(e.kind==combat::EventKind::hit&&e.source==opponent_ref&&e.target==player_ref)opponent_damage+=e.amount;
+            if(e.kind==combat::EventKind::heal&&e.source==player_ref&&e.target==player_ref)own_heal+=e.amount;
+            if(e.kind==combat::EventKind::heal&&e.source==opponent_ref&&e.target==opponent_ref)opponent_heal+=e.amount;
+        }
     }
     s=w.arena_status();
     std::cout<<"Completed hits="<<hits<<" deaths="<<death<<" elo="<<s.ladder.elo<<" outcome="<<int(s.result.outcome)<<std::endl;
@@ -82,6 +91,18 @@ int main(){
     assert(a.xp==xp&&a.gold==gold&&hits>0&&death==1);
     assert(s.ladder.wins+s.ladder.losses+s.ladder.draws==1&&s.result.outcome!=Outcome::aborted);
     if(s.ladder.losses)assert(w.player_ref().life>ref.life);
+    assert(s.report&&s.report->instance==instance&&s.report->elapsed_ticks==s.result.tick-start_tick);
+    const auto& own=s.report->a==w.owner(a)?s.report->a_score:s.report->b_score;
+    const auto& other=s.report->a==w.owner(a)?s.report->b_score:s.report->a_score;
+    assert(own.damage==own_damage&&other.damage==opponent_damage&&own.healing==own_heal&&other.healing==opponent_heal);
+    assert(own_damage+opponent_damage>0);
+    // Completed report is still available after both returns and a save/load.
+    World finished=w;const auto final=w.arena_checkpoint();
+    assert(finished.restore_arena(final,true)&&finished.arena_checkpoint()==final&&finished.arena_validate_restored());
+    auto report=finished.arena_status().report;
+    assert(report&&report->instance==instance&&report->elapsed_ticks==s.report->elapsed_ticks);
+    assert(report->a_score.damage==s.report->a_score.damage&&report->b_score.damage==s.report->b_score.damage);
+    std::cout<<"AUTHORITATIVE SCORECARD damage="<<own.damage<<"/"<<other.damage<<" healing="<<own.healing<<"/"<<other.healing<<" ticks="<<s.report->elapsed_ticks<<std::endl;
     assert(!w.combat_clear(instance,spawn(false))&&w.arena_returns().empty());
     std::cout<<"ARENA WORLD actual route, voluntary NPC, Elo match, separate geometry, real combat event, exactly-once neutral return PASS\n";
 }

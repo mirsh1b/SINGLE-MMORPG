@@ -4,6 +4,7 @@ extends Control
 signal queue_requested
 signal cancel_requested
 signal dismissed
+signal report_requested
 const S:=preload("res://scripts/front/front_style.gd")
 const MENU_ART:=preload("res://art/menu/menu_icons.png")
 var state:Dictionary={}
@@ -21,6 +22,7 @@ var cancel_btn:Button
 var message:Label
 var match_text:Label
 var timer_text:Label
+var report_btn:Button
 var waiting:=false
 
 func _ready()->void:
@@ -61,7 +63,10 @@ func _build()->void:
 	cancel_btn.pressed.connect(func():
 		if not cancel_btn.disabled and not waiting:
 			waiting=true;queue_btn.disabled=true;cancel_btn.disabled=true;cancel_requested.emit())
-	message=S.label(shell,Rect2(22,406,596,33),"",14,S.SOFT)
+	message=S.label(shell,Rect2(22,406,386,33),"",14,S.SOFT)
+	report_btn=S.button(shell,Rect2(417,404,201,35),"Последний бой",false)
+	report_btn.focus_mode=Control.FOCUS_NONE
+	report_btn.pressed.connect(func():report_requested.emit())
 	message.clip_text=true
 	_render()
 
@@ -120,6 +125,8 @@ func _render()->void:
 	if message.text.is_empty() and not available:message.text="Нет доступной регистрации. Действия отключены."
 	queue_btn.disabled=waiting or not available or not at or queued or phase>=0 or not bool(state.get("canQueue",false))
 	cancel_btn.disabled=waiting or not available or not queued or phase>=0 or not bool(state.get("canCancel",false))
+	var report:Dictionary=state.get("scorecard",{})
+	report_btn.visible=bool(report.get("finished",false))
 	# Closing the panel is never cancellation. Only exact cancel signal changes
 	# a queue, and only the native snapshot can announce a real match.
 

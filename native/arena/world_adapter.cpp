@@ -68,16 +68,20 @@ WorldStatus WorldAdapter::status(const World&w,const Actor&a)const{
     if(auto m=queue_.match_for(key)){
         out.in_match=m->phase!=Phase::returning;out.pending_return=m->phase==Phase::returning;
         out.instance=m->instance;out.phase=m->phase;out.result=m->result;
+        out.report=arena::report(*m,w.tick_count());
         const auto&other=m->a.source==key?m->b:m->a;
         out.opponent=other.source;out.opponent_ref=other.ref;out.opponent_level=other.level;
-    }else if(auto it=recent_.find(key);it!=recent_.end())out.result=it->second;
+    }else if(auto it=recent_.find(key);it!=recent_.end()){
+        out.result=it->second;
+        if(auto r=recent_reports_.find(key);r!=recent_reports_.end())out.report=r->second;
+    }
     out.can_register=!out.in_queue&&!out.in_match&&!out.pending_return&&eligible(w,a,true);
     return out;
 }
 EnqueueCode WorldAdapter::enqueue(World&w,Actor&a,bool consent){
     if(!consent||!eligible(w,a,true)||find(w,w.owner(a))!=&a)return EnqueueCode::invalid;
     auto result=queue_.enqueue(snapshot(w,a),w.tick_count());
-    if(result==EnqueueCode::queued)recent_.erase(w.owner(a));
+    if(result==EnqueueCode::queued){recent_.erase(w.owner(a));recent_reports_.erase(w.owner(a));}
     return result;
 }
 bool WorldAdapter::cancel(World&w,Actor&a){
@@ -113,8 +117,12 @@ void WorldAdapter::returns_now(World&w){
         }
         // Already in overworld means transfer never happened (or was restored
         // as a returned live actor). Do not re-heal or teleport it.
+        const auto match=queue_.matches().find(order.instance);
+        auto report=match==queue_.matches().end()?std::nullopt:arena::report(match->second,w.tick_count());
         if(queue_.ack_return(order.instance,order.member.source)){
             recent_[order.member.source]=order.result;
+            if(report)recent_reports_[order.member.source]=*report;
+            else recent_reports_.erase(order.member.source);
             bookings_.erase(order.member.source);next_attempt_[order.member.source]=w.tick_count()+600;
         }
     }

@@ -64,7 +64,7 @@ bool WorldAdapter::restore_player(World&w,std::string_view blob)const{
 bool WorldAdapter::migrate_legacy_clock(const World&w){
     // Called only for a verified pre-arena save, after restore_shared.
     // Never reset a meaningful queue or Elo history.
-    if(queue_.checkpoint()!=Queue{}.checkpoint()||!bookings_.empty()||!next_attempt_.empty()||!recent_.empty())return false;
+    if(queue_.checkpoint()!=Queue{}.checkpoint()||!bookings_.empty()||!next_attempt_.empty()||!recent_.empty()||!recent_reports_.empty())return false;
     queue_.tick(w.tick_count(),{},0);
     return queue_.clock()==w.tick_count();
 }
@@ -84,6 +84,7 @@ bool WorldAdapter::validate_restored(const World&w)const{
     }
     for(const auto&[key,t]:next_attempt_){(void)t;if(!known(key))return false;}
     for(const auto&[key,entry]:recent_){(void)entry;if(!known(key))return false;}
+    for(const auto&[key,r]:recent_reports_)if(!known(key)||!known(r.a)||!known(r.b))return false;
     for(const auto&a:w.people()){
         auto s=w.combat_space(a);
         if(s&&(!owns_space(s,w.combat_ref(a))||!owns_source_space(s,w.owner(a))||!arena::clear(a.pos)))return false;
