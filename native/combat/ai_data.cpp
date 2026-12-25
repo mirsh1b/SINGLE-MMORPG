@@ -42,7 +42,10 @@ const std::vector<AbilityDef>& monster_abilities(){
         ability(1017,TargetMode::enemy,500,0,1,10,80,15000,EffectKind::slow,20,2000),
         ability(1033,TargetMode::enemy,170,0,1,6,70,8000,EffectKind::slow,20,2500),
         ability(1049,TargetMode::enemy_area,0,260,8,13,90,17500,EffectKind::slow,30,3000),
-        ability(1050,TargetMode::enemy_area,600,150,6,12,120,12500),
+        []{
+            auto a=ability(1050,TargetMode::enemy_area,600,150,6,12,120,12500);
+            a.spatial_shape=spatial::Shape::circle;return a;
+        }(),
         ability(1065,TargetMode::enemy,160,0,1,8,70,11000,EffectKind::dot,40,2000),
         ability(1081,TargetMode::enemy,550,0,1,12,80,16000),
         ability(1097,TargetMode::enemy_area,0,280,8,15,100,18000,EffectKind::dot,30,1200),

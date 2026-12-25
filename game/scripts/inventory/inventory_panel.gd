@@ -48,7 +48,7 @@ func apply_snapshot(snapshot:Dictionary)->void:
 	model=snapshot.duplicate(true)
 	if not ready_ui:return
 	var hero:Dictionary=model.get("character",{})
-	current_job=clampi(int(hero.get("job",model.get("job",0))),0,2)
+	current_job=clampi(int(hero.get("job",model.get("job",0))),0,3)
 	current_level=maxi(1,int(hero.get("level",model.get("level",1))))
 	title.text="ИНВЕНТАРЬ   ·   "+str(hero.get("name",model.get("name","Герой")))
 	status.text=""

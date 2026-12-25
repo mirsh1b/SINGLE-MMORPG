@@ -1,6 +1,6 @@
 extends Control
 ## Thin, non-authoritative combat HUD. No keyboard interception; U owns F,
-## 1–4, Tab, target selection and pressure rules. Real short buttons only.
+## 1–5, Tab, target selection and pressure rules. Real short buttons only.
 signal auto_requested
 signal skill_requested(skill_id:int)
 const S:=preload("res://scripts/front/front_style.gd")
@@ -53,21 +53,21 @@ func _build()->void:
 	message_text.clip_text=true
 	message_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	message_plate.hide()
-	# Adjacent to the existing Q/E/M strip at x556, not on top of it.
-	ability_strip=S.pane(self,Rect2(332,594,218,115),Color("#15282df1"))
-	auto_switch=S.button(ability_strip,Rect2(7,6,204,30),"F  Автоатака: выкл",false)
+	# Adjacent to the existing Q/E/M strip at x608, not on top of it.
+	ability_strip=S.pane(self,Rect2(332,594,270,115),Color("#15282df1"))
+	auto_switch=S.button(ability_strip,Rect2(7,6,256,30),"F  Автоатака: выкл",false)
 	auto_switch.focus_mode=Control.FOCUS_NONE
 	auto_switch.add_theme_font_size_override("font_size",13)
 	auto_switch.tooltip_text="Автоатака: включить / отключить. Выбор цели — Tab."
 	auto_switch.pressed.connect(func():auto_requested.emit())
-	for k in 4:
+	for k in 5:
 		var b:=SkillCell.new()
 		b.position=Vector2(6+k*52,43);b.size=Vector2(48,64)
 		ability_strip.add_child(b);b.configure(k+1)
 		b.skill_pressed.connect(func(id:int):skill_requested.emit(id))
 		skill_cells.append(b)
-	cast_plate=S.pane(self,Rect2(332,550,218,37),Color("#20393de8"),Color("#b88d54"))
-	cast_text=S.label(cast_plate,Rect2(6,2,206,33),"",13,S.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	cast_plate=S.pane(self,Rect2(332,550,270,37),Color("#20393de8"),Color("#b88d54"))
+	cast_text=S.label(cast_plate,Rect2(6,2,258,33),"",13,S.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	cast_text.clip_text=true
 	cast_plate.hide()
 
@@ -104,12 +104,12 @@ func present(snapshot:Dictionary)->void:
 		S.paint_button(auto_switch,false,active)
 	auto_switch.text="F  Автоатака: ВКЛ" if active else "F  Автоатака: выкл"
 	var abilities:Array=snapshot.get("skills",[])
-	# Stable IDs define the four hotkeys. Missing entries remain empty and
+	# Stable IDs define the five hotkeys. Missing entries remain empty and
 	# never emit a fabricated skill catalog call.
 	var by_id:Dictionary={}
 	for entry in abilities:
 		if entry is Dictionary:by_id[int(entry.get("id",0))]=entry
-	for k in 4:
+	for k in 5:
 		var id:=(job+1)*100+k+1
 		skill_cells[k].present(by_id.get(id,{}),level)
 	var cast:Dictionary=snapshot.get("cast",{})

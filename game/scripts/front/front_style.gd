@@ -57,7 +57,7 @@ static func image(parent:Control,area:Rect2,tex:Texture2D)->TextureRect:
 static func portrait(parent:Control,area:Rect2,job:int)->TextureRect:
 	var tex:=AtlasTexture.new()
 	tex.atlas=HERO
-	tex.region=Rect2(0,clampi(job,0,2)*48,40,48)
+	tex.region=Rect2(0,clampi(job,0,3)*48,40,48)
 	return image(parent,area,tex)
 
 static func button(parent:Control,area:Rect2,title:String,primary:bool,selected:bool=false)->Button:

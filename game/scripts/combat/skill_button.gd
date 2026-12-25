@@ -40,7 +40,7 @@ func present(entry:Dictionary,level:int)->void:
 		skill_id=id
 		var row:=id/100-1
 		var col:=id%100-1
-		if row>=0 and row<3 and col>=0 and col<4:
+		if row>=0 and row<4 and col>=0 and col<5:
 			atlas.region=Rect2(col*48,row*48,48,48)
 			icon_view.show()
 		else:icon_view.hide()

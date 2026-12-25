@@ -12,7 +12,7 @@ const HERO_ART := preload("res://art/guild_heroes.png")
 const TITLE := Color("#f0dfb8")
 const MUTE := Color("#b2c7bd")
 const GOLD := Color("#e5be79")
-const JOBS := ["ВОИН","ЛУЧНИК","МАГ"]
+const JOBS := ["ВОИН","ЛУЧНИК","МАГ","МЕЧНИК"]
 const INTENTS := ["Ожидание","В пути","Сбор","Торговля","Отдых","Исследование"]
 var banner:=preload("res://scripts/room_banner.gd").new()
 var ui := Control.new()
@@ -129,7 +129,7 @@ func setup(tiles:PackedByteArray, landmarks:Array, biomes:PackedByteArray,fine:P
 	lod.tooltip_text="Ближний вид / тактические иконки"
 	nav.tooltip_text="M · мир, Z · тактический вид, колесо · масштаб"
 	ui.add_child(chat);chat.sites=landmarks
-	var bottom:=_panel(Rect2(556,644,168,65),Color("#17262ae6"));ui.add_child(bottom)
+	var bottom:=_panel(Rect2(608,644,168,65),Color("#17262ae6"));ui.add_child(bottom)
 	for k in 3:
 		var b:=ActionSlot.new();b.position=Vector2(9+k*52,7);b.size=Vector2(45,52)
 		b.setup(k,["Q","E","M"][k],["Приём класса: ускоряет бег за энергию","Взаимодействовать рядом с местом","Открыть карту"][k])

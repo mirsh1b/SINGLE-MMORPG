@@ -28,7 +28,7 @@ Outcome play(Job job,uint32_t seed){
         if(started){
             auto view=w.fight_view(hero);
             if(!view.cast.active&&k%6==0){
-                auto id=job==Job::warrior?101u:job==Job::ranger?201u:301u;
+                auto id=job==Job::warrior?101u:job==Job::ranger?201u:job==Job::mage?301u:401u;
                 if((job==Job::warrior||job==Job::mage)&&w.player().hp<stats(w.player()).hp/2)
                     id=job==Job::warrior?102u:302u;
                 w.cast_skill(id);
@@ -53,7 +53,7 @@ Outcome play(Job job,uint32_t seed){
 }
 }
 int main(){
-    for(int job=0;job<3;job++){
+    for(int job=0;job<4;job++){
         int wins=0,losses=0,hits=0;uint64_t ticks=0;
         for(uint32_t n=0;n<5;n++){
             auto o=play(Job(job),52+n);
@@ -63,5 +63,5 @@ int main(){
         assert(wins+losses>=5);
         std::cout<<"class "<<job<<": "<<wins<<"/"<<losses<<" win/loss, "<<hits<<" real hits, "<<ticks<<" ticks\n";
     }
-    std::cout<<"15 automated native player class cases, actual terrain route, Battle commands and real outcomes; NOT 15 manual Godot UI fights.\n";
+    std::cout<<"20 automated native player class cases, actual terrain route, Battle commands and real outcomes; NOT 20 manual Godot UI fights.\n";
 }

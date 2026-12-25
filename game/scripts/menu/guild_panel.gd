@@ -4,7 +4,7 @@ extends Panel
 signal close_requested
 signal guild_requested(action:String,payload:Dictionary)
 const S:=preload("res://scripts/front/front_style.gd")
-const JOBS:=["Воин","Лучник","Маг"]
+const JOBS:=["Воин","Лучник","Маг","Мечник"]
 const PAGE:=9
 var state:Dictionary={}
 var built:=false

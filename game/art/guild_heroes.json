@@ -11,7 +11,8 @@
   "rows": [
     "warrior",
     "ranger",
-    "mage"
+    "mage",
+    "greatsword"
   ],
   "directions": [
     "south",

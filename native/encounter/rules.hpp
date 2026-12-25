@@ -33,6 +33,12 @@ struct WorldRules final:combat::Rules {
     bool los(const combat::FighterView&a,const combat::FighterView&b)const override{
         return a.space==b.space&&w.combat_los(a.space,fine(a),fine(b));
     }
+    bool equipment(const combat::FighterView&a,const combat::AbilityDef&d)const override{
+        if(d.job!=3)return true;
+        const auto owner=a.ref.kind==combat::Kind::player?items::profile(int(a.ref.id)-1):items::npc(a.ref.id);
+        const auto& gear=w.gear();
+        return gear.weapon_id(owner)!=0&&gear.weapon(owner)==items::Family::greatsword;
+    }
     bool learned(const combat::FighterView&a,const combat::AbilityDef&d)const override{
         if(a.ref.kind!=combat::Kind::creature)return combat::class_skill_unlocked(a.job,a.level,d.id);
         for(auto&c:w.wildlife().living())if(c.id==a.ref.id){

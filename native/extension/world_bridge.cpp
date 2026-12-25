@@ -52,7 +52,7 @@ void WorldBridge::_bind_methods(){
     ClassDB::bind_method(D_METHOD("ticks"),&WorldBridge::ticks);
 }
 bool WorldBridge::choose_class(int job){
-    if(started_||job<0||job>2)return false;
+    if(started_||job<0||job>3)return false;
     world_.select(mmo::Job(job));if(!world_.use_profile(0,mmo::Job(job)))return false;started_=true;return true;
 }
 void WorldBridge::advance(double delta,Vector2 steer,bool action){

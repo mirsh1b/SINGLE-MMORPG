@@ -31,7 +31,7 @@ bool reserved(std::string_view s){
     if(s=="con"||s=="prn"||s=="aux"||s=="nul")return true;
     return s.size()==4&&(s.substr(0,3)=="com"||s.substr(0,3)=="lpt")&&s[3]>='1'&&s[3]<='9';
 }
-bool job_ok(Job j){return int(j)>=0&&int(j)<=2;}
+bool job_ok(Job j){return int(j)>=0&&int(j)<=3;}
 bool position_ok(Vec p){return std::isfinite(p.x)&&std::isfinite(p.y)&&p.x>=0&&p.x<FW&&p.y>=0&&p.y<FH;}
 bool in_range(int i){return i>=0&&i<int(slot_count);}
 }

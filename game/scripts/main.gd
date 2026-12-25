@@ -89,7 +89,7 @@ func _action(which:int) -> void:
 	if not active or hud.wants_map() or hud.chat.expanded or services.visible or market.panel.visible or social.is_open():return
 	if which==0:
 		if sim.technique():
-			hud.line("Герой: "+["Рывок","Лёгкий шаг","Тайная поступь"][int(sim.actors()[1])])
+			hud.line("Герой: "+["Рывок","Лёгкий шаг","Тайная поступь","Боевой натиск"][int(sim.actors()[1])])
 		else:hud.line("Приём пока недоступен.")
 	if which==1:_use_context()
 

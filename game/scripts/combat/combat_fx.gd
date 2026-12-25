@@ -8,9 +8,10 @@ const STATUS:=6
 const THREAT:=7
 const DEATH:=8
 const MAX_EFFECTS:=64
-const COLORS:={101:"#f5bb72",102:"#8ad6ff",103:"#eac16e",104:"#ffa457",
-	201:"#a3f4ea",202:"#a7e489",203:"#f5ca75",204:"#ffb35a",
-	301:"#ff953e",302:"#91defa",303:"#d8f8a5",304:"#b4eaff"}
+const COLORS:={101:"#f5bb72",102:"#8ad6ff",103:"#eac16e",104:"#ffa457",105:"#91c9ef",
+	201:"#a3f4ea",202:"#a7e489",203:"#f5ca75",204:"#ffb35a",205:"#b7e5a0",
+	301:"#ff953e",302:"#91defa",303:"#d8f8a5",304:"#b4eaff",305:"#f1ecc1",
+	401:"#ffcf9c",402:"#ed8c92",403:"#e8b279",404:"#ff9a76",405:"#e8dac7"}
 var records:Array[Dictionary]=[]
 var receipt:=0
 var last_tick:=-1
@@ -61,7 +62,7 @@ func _duration(k:int,a:int,job:int,cast_ticks:int)->float:
 		CAST:return float(cast_ticks)*.1
 		HIT:return .34 if a in [101,104] or (a==0 and job in [0,3,255]) else .42
 		HEAL:return .55
-		STATUS:return .66 if a in [102,302,304] else .44
+		STATUS:return .66 if a in [102,105,205,302,304,305] else .44
 		THREAT:return .52
 		DEATH:return .40
 	return 0.0
@@ -137,11 +138,12 @@ func _cast(r:Dictionary,t:float,c:Color)->void:
 	if a==104:
 		_shield(hand+v*t*5,c,t,false)
 		_arc(hand,v,10+5*t,t,c,.9)
-	elif a in [101] or (a==0 and r.job in [0,3,255]):
+	elif a in [101,401,402,403,404,405] or (a==0 and r.job in [0,3,255]):
 		_arc(mid,v,13+7*t,t,c,1.3)
 		var wv:=v.rotated(-1.7+.9*t)
-		draw_line(hand,hand+wv*17,_f(Color("#283345"),alpha),5)
-		draw_line(hand,hand+wv*18,c,3)
+		var blade:=26 if r.job==3 else 17
+		draw_line(hand,hand+wv*blade,_f(Color("#283345"),alpha),5)
+		draw_line(hand,hand+wv*(blade+1),c,3)
 		draw_line(hand-wv*2-side*4,hand-wv*2+side*4,_f(Color("#e8bf79"),alpha),2)
 	elif a in [201,202,203,204] or (a==0 and r.job==1):
 		var aim:=v*(5+11*t)
@@ -167,6 +169,8 @@ func _cast(r:Dictionary,t:float,c:Color)->void:
 			var f:=float(j)/12
 			points.append(mid.lerp(hand+Vector2(0,-14),f)+side*sin(f*TAU+t*TAU)*5)
 		draw_polyline(points,c,2);_spark(hand+Vector2(0,-14),c,4+3*t)
+	elif a==305:
+		_ring(r.src,9+t*16,c);_ring(hand,5+t*9,_f(c,.6));_spark(hand,c,4+3*t)
 	elif a==304:
 		_ring(r.src,11+t*10,_f(c,.5),1)
 		for j in 3:
@@ -194,6 +198,15 @@ func _impact(r:Dictionary,t:float,c:Color)->void:
 	if k==STATUS:
 		match a:
 			102:_shield(dst,c,t,false);_ring(feet,16+6*t,_f(c,c.a*.55))
+			105:_shield(dst,c,t,false);_ring(feet,12+11*t,c);draw_line(src,dst,_f(c,.5),2)
+			205:
+				_ring(feet,10+12*t,c)
+				for j in 3:
+					draw_line(dst+Vector2(-14+j*6,8),dst+Vector2(-22+j*6,-5),c,2)
+			305:_rays(dst,c,t,8,16);_ring(feet,10+16*t,_f(c,.8));_spark(dst,c,6)
+			402:_rays(dst,c,t,5,8)
+			403:_ring(feet,12+7*t,c);_spark(dst,c,5)
+			405:_spark(dst,c,8*(1-t)+2)
 			302:_shield(dst,c,t,true);_ring(feet,12+10*t,_f(c,c.a*.6))
 			202:_ring(feet,11+3*t,c);_rays(feet,c,t,6,9)
 			203:_ring(feet,17+3*t,c);draw_circle(dst,7,c,false,2);_spark(dst,c,3)
@@ -210,6 +223,11 @@ func _impact(r:Dictionary,t:float,c:Color)->void:
 		_shield(dst,_f(Color("#c8e1de"),c.a),t,false);return
 	match a:
 		101:_arc(src,dir,27,t,c,2.1);_rays(dst,c,t,6,11)
+		401:_arc(src,dir,37,t,c,2.5);_rays(dst,c,t,8,14)
+		402:_arc(src,dir,30,t,c,1.8);_rays(dst,c,t,5,9)
+		403:_arc(dst,dir,24,t,c,2.2);_spark(dst,c,7)
+		404:_arc(src,dir,39,t,c,2.7);_rays(dst,c,t,10,16)
+		405:_arc(src,dir,25,t,c,1.0);_spark(dst,c,8*(1-t)+2)
 		104:_shield(src+dir*11,c,t,false);_arc(dst,dir,18,t,c,1.0);_rays(dst,c,t,9,10)
 		201:_arrow(src,dst,c,t);_spark(dst,c,7*(1-t)+2)
 		202:_arrow(src,dst,c,t,true);_ring(feet,12+8*t,c)
@@ -244,6 +262,6 @@ func pose_for(kind:int,id:int,life:int=0)->Dictionary:
 			return {"offset":-v*lift,"rotation":-v.x*lift*.018,"scale":Vector2(1.0,1.0+lift*.012)}
 		if r.kind==HIT and r.amount>0:
 			var impulse:=sin(t*PI)*4.0
-			if r.ability in [101,104] or (r.ability==0 and r.job in [0,3,255]):return {"offset":v*impulse,"rotation":v.x*impulse*.018,"scale":Vector2.ONE}
+			if r.ability in [101,104,401,402,403,404,405] or (r.ability==0 and r.job in [0,3,255]):return {"offset":v*impulse,"rotation":v.x*impulse*.018,"scale":Vector2.ONE}
 			return {"offset":-v*impulse*.45,"rotation":-v.x*impulse*.009,"scale":Vector2.ONE}
 	return {"offset":Vector2.ZERO,"rotation":0.0,"scale":Vector2.ONE}

@@ -56,7 +56,7 @@ bool decode(std::string_view blob,Ledger&live){
            !r.number(last.serial)||!r.number(last.expected_revision)||!r.number(action)||
            !r.number(last.item)||!r.number(last.from)||!r.number(last.to)||!r.number(last.qty)||
            !r.number(code)||!r.number(family))return false;
-        if(!valid_owner(owner)||inv.job<0||inv.job>2||!inv.revision||inv.revision>max_counter||
+        if(!valid_owner(owner)||inv.job<0||inv.job>3||!inv.revision||inv.revision>max_counter||
            last.serial>max_counter||last.expected_revision>inv.revision||action<0||action>(version<3?int(Action::use):int(Action::bank_withdraw))||
            code<0||code>int(Code::overflow)||family<1||family>18)return false;
         last.action=Action(action);inv.last_code=Code(code);inv.last_consumed=Family(family);

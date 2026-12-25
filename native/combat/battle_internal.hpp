@@ -1,5 +1,6 @@
 #pragma once
 #include "battle.hpp"
+#include "spatial.hpp"
 #include <algorithm>
 #include <limits>
 #include <set>
@@ -14,13 +15,21 @@ inline int scale(int base,int bp){return int(std::min<int64_t>(INT32_MAX/4,int64
 inline int cost(int base,int bp){return int((int64_t(base)*bp+9999)/10000);}
 inline bool status(const Snapshot&s,EffectKind k,uint64_t tick){for(auto&e:s.effects)if(e.kind==k&&e.end_tick>tick)return true;return false;}
 inline int magnitude(const Snapshot&s,EffectKind k,uint64_t tick){int v=0;for(auto&e:s.effects)if(e.kind==k&&e.end_tick>tick)v=std::max(v,e.bp);return v;}
+inline spatial::Pattern spatial_pattern(const AbilityDef&a){
+    return {a.spatial_shape,a.target,a.range_centi,a.radius_centi,a.spatial_slope_bp,a.max_targets};
+}
 inline bool valid_ability(const AbilityDef&a){
-    return a.id>0&&(a.job<=2||a.job==255)&&a.level>=1&&a.range_centi>=0&&a.range_centi<=100000&&
+    return a.id>0&&(a.job<=3||a.job==255)&&a.level>=1&&a.range_centi>=0&&a.range_centi<=100000&&
         a.radius_centi>=0&&a.radius_centi<=100000&&a.max_targets>0&&a.max_targets<=64&&
         int(a.target)<=int(TargetMode::enemy_area)&&a.cost_bp>=0&&a.cost_bp<=10000&&
         a.damage_bp>=0&&a.damage_bp<=100000&&a.heal_bp>=0&&a.heal_bp<=100000&&
-        int(a.effect)<=int(EffectKind::disarm)&&int(a.second_effect)<=int(EffectKind::disarm)&&
-        a.effect_bp>=0&&a.effect_bp<=100000&&a.second_bp>=0&&a.second_bp<=100000;
+        int(a.effect)<=int(EffectKind::guard_once)&&int(a.second_effect)<=int(EffectKind::guard_once)&&
+        a.effect_bp>=0&&a.effect_bp<=100000&&a.second_bp>=0&&a.second_bp<=100000&&
+        (a.effect!=EffectKind::guard_once||(a.effect_ticks>0&&a.effect_bp>0&&a.effect_bp<=10000))&&
+        (a.second_effect!=EffectKind::guard_once||(a.second_ticks>0&&a.second_bp>0&&a.second_bp<=10000))&&
+        a.execute_below_bp>=0&&a.execute_below_bp<=10000&&a.execute_damage_bp>=0&&a.execute_damage_bp<=100000&&
+        (a.execute_below_bp>0?(a.target==TargetMode::enemy&&a.damage_bp>0&&a.execute_damage_bp>=a.damage_bp):a.execute_damage_bp==0)&&
+        (a.spatial_shape==spatial::Shape::none?a.spatial_slope_bp==0:spatial::valid(spatial_pattern(a)));
 }
 inline bool friendly(TargetMode mode){return mode==TargetMode::self||mode==TargetMode::friendly||mode==TargetMode::party_area;}
 inline RejectReason check_target(const FighterView&s,const FighterView*t,const Rules&r,bool friendly,int range,bool check_distance=true){
@@ -37,7 +46,7 @@ inline uint64_t ready(const Snapshot&s,SkillId id){for(auto&c:s.cooldowns)if(c.a
 inline void set_ready(Snapshot&s,SkillId id,uint64_t tick){for(auto&c:s.cooldowns)if(c.ability==id){c.ready=tick;return;}s.cooldowns.push_back({id,tick});}
 inline bool view_valid(const FighterView&v){
     return valid_ref(v.ref)&&v.hp&&v.resource&&v.hp!=v.resource&&v.level>0&&v.level<=100000&&
-      (v.job<=2||v.job==255)&&v.max_hp>0&&v.max_hp<=INT32_MAX/4&&v.max_resource>=0&&v.max_resource<=INT32_MAX/4&&
+      (v.job<=3||v.job==255)&&v.max_hp>0&&v.max_hp<=INT32_MAX/4&&v.max_resource>=0&&v.max_resource<=INT32_MAX/4&&
       *v.hp>=0&&*v.hp<=v.max_hp&&*v.resource>=0&&*v.resource<=v.max_resource&&
       v.base_damage>=0&&v.base_damage<=1000000&&v.armor>=0&&v.armor<=1000000&&
       v.reach_centi>=0&&v.reach_centi<=100000&&v.attack_ticks>0&&v.auto_windup<=v.attack_ticks&&

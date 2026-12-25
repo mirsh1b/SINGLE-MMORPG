@@ -2,7 +2,7 @@ extends RefCounted
 # Tactical emblems are world-space at a known tactical zoom; they are not actors.
 static func draw_unit(node:Node2D,job:int,primary:bool,health:float)->void:
 	var c:=Vector2(0,-14)
-	var accent:Color=[Color("#efaa75"),Color("#98d2aa"),Color("#bcacff")][job]
+	var accent:Color=[Color("#efaa75"),Color("#98d2aa"),Color("#bcacff"),Color("#e4a178")][job]
 	var ink:=Color("#fff6d8")
 	node.draw_circle(c+Vector2(0,3),23,Color("#172625a8"))
 	node.draw_circle(c,22,Color("#162d34"))
@@ -15,6 +15,12 @@ static func draw_unit(node:Node2D,job:int,primary:bool,health:float)->void:
 		node.draw_line(c+Vector2(-8,-11),c+Vector2(8,11),ink,1.8,true)
 		node.draw_line(c+Vector2(-8,7),c+Vector2(8,-6),ink,3,true)
 		node.draw_line(c+Vector2(8,-6),c+Vector2(3,-5),ink,2,true)
+	elif job==3:
+		# Long two-handed blade with a broad hilt, distinct from shield warrior.
+		node.draw_colored_polygon(PackedVector2Array([c+Vector2(-6,4),c+Vector2(7,-12),c+Vector2(12,-13),c+Vector2(11,-8),c+Vector2(-2,8)]),accent)
+		node.draw_line(c+Vector2(-4,5),c+Vector2(10,-11),ink,2,true)
+		node.draw_line(c+Vector2(-10,1),c+Vector2(2,12),accent,3,true)
+		node.draw_line(c+Vector2(-6,6),c+Vector2(-12,13),ink,3,true)
 	else:
 		node.draw_line(c+Vector2(-7,10),c+Vector2(5,-6),ink,3,true)
 		node.draw_colored_polygon(PackedVector2Array([c+Vector2(5,-13),c+Vector2(11,-7),c+Vector2(5,0),c+Vector2(0,-7)]),accent)

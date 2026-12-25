@@ -55,7 +55,7 @@ bool decode(std::string_view blob,Roster&out){
         seen[size_t(idx)]=true;Slot&a=next.slots[size_t(idx)];a.occupied=occ!=0;
         if(a.occupied){
             int job=0,position=0;
-            if(!r.name(a.name)||!r.integer(job)||job<0||job>2||!r.integer(a.level)||
+            if(!r.name(a.name)||!r.integer(job)||job<0||job>3||!r.integer(a.level)||
                !r.integer(a.xp)||!r.integer(a.gold)||!r.integer(a.hp)||!r.integer(a.energy)||
                !r.integer(a.goods)||(version==2&&(!r.integer(a.gear_hp)||!r.integer(a.gear_mp)))||!r.integer(position)||(position!=0&&position!=1))return false;
             a.job=Job(job);

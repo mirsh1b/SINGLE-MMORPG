@@ -14,7 +14,7 @@ PlaySkills play_skills(uint32_t id);
 struct ResidentIdentity {
     uint32_t id;
     const char* name;
-    uint8_t job; // fixed: 0 warrior, 1 ranger, 2 mage; all begin at level one
+    uint8_t job; // fixed: 0 warrior, 1 ranger, 2 mage, 3 greatsword; all begin at level one
     uint16_t village; // 0 = original Lipovets; 1601..1606 = real starter villages
     uint16_t birth_x,birth_y; // centers at +0.5 fine tiles
     uint16_t login_ordinal;

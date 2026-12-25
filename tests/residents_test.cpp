@@ -23,7 +23,7 @@ int main(){
         assert(resident(r.id)==&r&&resident_name(r.id)==r.name);
         assert(names.insert(r.name).second&&keys.insert(r.traits.key).second&&ordinal.insert(r.login_ordinal).second);
         assert(spots.emplace(r.birth_x,r.birth_y).second);
-        assert(r.job==(r.id-1)%3&&r.login_ordinal==r.id-1);
+        assert(r.job==((r.id>100&&r.id%6==1)?3:(r.id-1)%3)&&r.login_ordinal==r.id-1);
         assert(r.village==0||(r.village>=1601&&r.village<=1606));
         auto old=combat::ai::personality(52,r.id);
         assert(r.traits.key==old.key&&r.traits.version==old.version&&r.traits.bravery==old.bravery&&
@@ -36,7 +36,8 @@ int main(){
     assert(profiles.size()==1999&&masters>0&&masters<20&&impatient>0&&grinders>0);
     std::cout<<"Distinct skill profiles: "<<profiles.size()<<", all 90+: "<<masters<<", skilled but impatient: "<<impatient<<'\n';
     assert(names.size()==1999&&keys.size()==1999&&spots.size()==1999&&villages[0]==8);
+    assert(roles[3]==317);
     assert(!resident(0)&&!resident(1)&&!resident(2001)&&resident_name(1)=="Герой");
     for(auto&[id,n]:villages)std::cout<<"Village "<<id<<"="<<n<<'\n';
-    std::cout<<"PASS 1999 fixed authored unique identities, names, trait keys, physical spawns and login ordinals; canonical v1 preserved\n";
+    std::cout<<"PASS 1999 fixed authored unique identities, names, trait keys, physical spawns and login ordinals; canonical identities and traits preserved, fourth-class roster authored\n";
 }

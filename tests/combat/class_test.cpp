@@ -8,10 +8,10 @@
 using namespace mmo::combat;
 int main(){
     std::set<SkillId> ids;
-    constexpr int gates[]={1,1,5,10};
-    for(uint8_t j=0;j<3;++j) {
+    constexpr int gates[]={1,1,5,10,25};
+    for(uint8_t j=0;j<4;++j) {
         const auto* list=class_skill_ids(j);
-        assert(list&&list->size()==4);
+        assert(list&&list->size()==5);
         for(size_t n=0;n<list->size();++n) {
             SkillId id=(*list)[n];
             assert(id==uint32_t(j+1)*100+n+1);
@@ -27,12 +27,12 @@ int main(){
             assert(!class_skill_unlocked(j,0,id)&&!class_skill_unlocked(j,101,id));
             assert(class_skill_unlocked(j,100,id)&&class_skill_unlocked(j,a->level,id));
             assert(!class_skill_unlocked(j,a->level-1,id));
-            assert(!class_skill_unlocked(uint8_t((j+1)%3),100,id));
+            assert(!class_skill_unlocked(uint8_t((j+1)%4),100,id));
         }
     }
-    assert(ids.size()==12);
-    assert(!class_skill_ids(255)&&!class_skill_ids(3));
-    assert(!class_ability(0)&&!class_ability(105)&&!class_ability(1001));
+    assert(ids.size()==20);
+    assert(!class_skill_ids(255)&&!class_skill_ids(4));
+    assert(!class_ability(0)&&!class_ability(106)&&!class_ability(1001));
     assert(!class_auto(255));
     assert(class_auto(0)->interval_ticks==14&&class_auto(0)->windup_ticks==3);
     assert(class_auto(1)->interval_ticks==15&&class_auto(1)->windup_ticks==5);
@@ -43,7 +43,13 @@ int main(){
     assert(class_ability(203)->effect==EffectKind::vulnerability);
     auto ward=class_ability(302);assert(ward->target==TargetMode::friendly&&ward->effect==EffectKind::shield&&ward->effect_bp==2000);
     auto heal=class_ability(303);assert(heal->target==TargetMode::friendly&&heal->heal_bp==16000&&heal->damage_bp==0);
+    assert(class_auto(3)->interval_ticks==20&&class_auto(3)->windup_ticks==7&&class_auto(3)->damage_bp==11000);
+    assert(class_ability(404)->execute_below_bp==3500&&class_ability(404)->execute_damage_bp==23000);
+    assert(class_ability(402)->effect==EffectKind::dot&&class_ability(405)->effect==EffectKind::interrupt);
     assert(class_ability(304)->effect==EffectKind::root&&class_ability(304)->effect_ticks==15);
+    auto cover=class_ability(105);assert(cover->target==TargetMode::friendly&&cover->effect==EffectKind::guard&&cover->effect_ticks==40&&cover->effect_bp==2000);
+    auto dodge=class_ability(205);assert(dodge->target==TargetMode::self&&dodge->effect==EffectKind::guard_once&&dodge->effect_ticks==30&&dodge->effect_bp==4000);
+    auto cleanse=class_ability(305);assert(cleanse->target==TargetMode::friendly&&cleanse->effect==EffectKind::cleanse_one&&cleanse->cast_ticks==5);
 
     assert(xp_to_next(0)==0&&xp_to_next(101)==0&&xp_to_next(100)==0);
     int64_t total=0;
@@ -72,7 +78,7 @@ int main(){
     assert(xp_for_defeat(100,100)==0&&xp_for_defeat(1,0)==0);
     assert(xp_for_harvest(10,10,3)==9&&xp_for_harvest(10,10,0)==0);
     assert(xp_for_harvest(50,1,100)==0&&xp_for_harvest(100,100,1)==0);
-    std::cout<<"CLASS CATALOG: 12/12 stable P0 abilities, 3 auto profiles, unlocks, exact engine fields, all XP boundary and level-share rules PASS\n";
+    std::cout<<"CLASS CATALOG: 20/20 stable abilities, 4 auto profiles, unlocks, exact engine fields, all XP boundary and level-share rules PASS\n";
     std::cout<<"L1->100 total XP "<<total<<"; first tiers";
     for(int l:{1,5,9,10,25,40,60,80,99})
         std::cout<<" L"<<l<<"="<<xp_to_next(l)<<"/"<<xp_for_defeat(l,l);

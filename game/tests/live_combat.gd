@@ -18,7 +18,7 @@ func _test():
 	root.add_child(s);await process_frame
 	var job:=1
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--class="):job=clampi(arg.substr(8).to_int(),0,2)
+		if arg.begins_with("--class="):job=clampi(arg.substr(8).to_int(),0,3)
 	s.expedition._create(0,"Сокол",job);s.expedition._enter(0);s.set_process(false);s.social.update(0);s._refresh()
 	var seen:={};var chose:=false;var hits:=0;var k:=0
 	for attempt in 6:

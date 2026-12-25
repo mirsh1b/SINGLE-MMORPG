@@ -18,6 +18,7 @@ struct DeathInput {
     Family material=Family::hide;
     int32_t x_centi=0,y_centi=0;
     uint32_t space=0;
+    uint8_t roll_table=2; // Persisted by authority; old v1 drops use table 1.
 };
 struct DropSpec {
     DefinitionId definition=0;

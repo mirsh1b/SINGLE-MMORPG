@@ -26,7 +26,7 @@ int main(){
     assert(r.create(1,"Мирш",Job::mage));assert(!r.create(2,"мИРШ",Job::warrior));
     assert(r.create(2,"Ёжик",Job::ranger));assert(!r.create(3,"ёжик",Job::ranger));
     assert(!r.select(3));
-    assert(r.create(3,"Nox-7",Job::warrior));assert(r.create(4,"Вера 52",Job::mage));
+    assert(r.create(3,"Nox-7",Job::greatsword));assert(r.create(4,"Вера 52",Job::mage));
     assert(!r.create(0,"New",Job::warrior)&&!r.create(5,"New",Job::warrior));
     assert(r.select(2)&&r.current()->job==Job::ranger);
     World w(0);auto player=w.people().front();assert(player.id==1&&w.people().size()==1);

@@ -1,12 +1,12 @@
 extends RefCounted
 const ATLAS:=preload("res://art/inventory/items.png")
-const ICONS:=["iron_sword","shield","helmet","body","legs","boots","amulet","bow","staff","health_potion","mana_potion","herb","ore","wood","gem","scroll","coin_pouch","leather","cloth","ring","rare_sword","rare_shield","master_staff","book"]
+const ICONS:=["iron_sword","shield","helmet","body","legs","boots","amulet","bow","staff","health_potion","mana_potion","herb","ore","wood","gem","scroll","coin_pouch","leather","cloth","ring","rare_sword","rare_shield","master_staff","book","greatsword"]
 const QUALITY:=["Обычное","Добротное","Редкое","Мастерское"]
 const COLORS:=[Color("#bdc6c1"),Color("#98d086"),Color("#78b9f1"),Color("#e9bf73")]
 const GRADES:=["I","II","III","IV","V","VI"]
 const GEAR:=["main_hand","off_hand","head","body","legs","boots","accessory"]
 const GEAR_NAMES:=["Основная рука","Вторая рука","Голова","Доспех","Ноги","Обувь","Аксессуар"]
-const CLASSES:=["Воин","Лучник","Маг"]
+const CLASSES:=["Воин","Лучник","Маг","Мечник"]
 const STATS:={"attack":"Урон","damage":"Урон","defense":"Защита","hp":"Здоровье","energy":"Энергия","speed":"Скорость","reach":"Дистанция","crit":"Крит. шанс"}
 static func quality(i:Dictionary)->int:
 	return clampi(int(i.get("quality",0)),0,3)

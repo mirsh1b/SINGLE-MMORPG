@@ -3,7 +3,7 @@ extends Panel
 signal close_requested
 const S:=preload("res://scripts/front/front_style.gd")
 const PAGE:=9
-const JOBS:=["Воин","Лучник","Маг"]
+const JOBS:=["Воин","Лучник","Маг","Мечник"]
 var rows:Array=[]
 var mode:="level"
 var page:int=0
@@ -120,9 +120,9 @@ func _render()->void:
 			var panel:=S.pane(entries,Rect2(0,i*29,746,28),Color("#25463f") if is_self else (Color("#1a3538") if i%2==0 else Color("#182f32")),S.GOLD if is_self else Color("#294747"))
 			var job:=int(row.get("job",-1))
 			S.label(panel,Rect2(3,0,45,28),str(page*PAGE+i+1),14,S.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
-			if job>=0 and job<3:S.portrait(panel,Rect2(51,0,25,27),job)
+			if job>=0 and job<4:S.portrait(panel,Rect2(51,0,25,27),job)
 			S.label(panel,Rect2(80,0,176,28),str(row.name)+(" · вы" if is_self else ""),15,S.WHITE).clip_text=true
-			S.label(panel,Rect2(259,0,90,28),JOBS[job] if job>=0 and job<3 else "—",13,S.SOFT).clip_text=true
+			S.label(panel,Rect2(259,0,90,28),JOBS[job] if job>=0 and job<4 else "—",13,S.SOFT).clip_text=true
 			S.label(panel,Rect2(351,0,54,28),str(row.level),15,S.GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 			S.label(panel,Rect2(408,0,70,28),str(row.xp),14,S.WHITE,HORIZONTAL_ALIGNMENT_CENTER)
 			S.label(panel,Rect2(479,0,65,28),str(row.gearScore) if _actual_gear(row) else "—",14,S.GOLD,HORIZONTAL_ALIGNMENT_CENTER)

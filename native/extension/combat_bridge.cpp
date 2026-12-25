@@ -81,6 +81,24 @@ Dictionary WorldBridge::combat_state()const{
         warnings.append(show);
     }
     d["boss_warnings"]=warnings;
+    // Presentation only: live pending shapes are read from authoritative
+    // combat state (not event target positions and not target sprite motion).
+    Array telegraphs;
+    for(const auto& [ref,unit]:nearby){
+        const auto pending=world_.fight_view(ref).cast;
+        const auto& aim=pending.fixed_aim;
+        if(!pending.active||!aim||aim.space!=space||pending.finish_tick<=now)continue;
+        Dictionary shape;
+        shape["shape"]=int(aim.shape);shape["space"]=int64_t(aim.space);
+        shape["origin"]=Vector2(aim.origin.x/100.,aim.origin.y/100.);
+        shape["aim"]=Vector2(aim.aim.x/100.,aim.aim.y/100.);
+        shape["range_centi"]=aim.range_centi;shape["radius_centi"]=aim.radius_centi;shape["slope_bp"]=aim.slope_bp;
+        shape["start_tick"]=int64_t(aim.start_tick);shape["finish_tick"]=int64_t(pending.finish_tick);
+        shape["source_kind"]=int(ref.kind);shape["source_id"]=int64_t(ref.id);shape["source_life"]=int64_t(ref.life);
+        shape["serial"]=int64_t(pending.serial);shape["ability"]=int64_t(pending.ability);
+        telegraphs.append(shape);
+    }
+    d["telegraphs"]=telegraphs;
     for(const auto&[key,drop]:world_.loot().drops()){
         if(drop.claimed||!drop.spec||drop.death.killer!=world_.owner(a)||drop.death.space!=world_.combat_space(a)||drop.expires<=now)continue;
         mmo::Vec pos{drop.death.x_centi*.01,drop.death.y_centi*.01};if(mmo::distance(a.pos,pos)>32)continue;

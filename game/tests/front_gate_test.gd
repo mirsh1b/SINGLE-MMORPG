@@ -25,19 +25,19 @@ func _run():
 	gate._show_slots()
 	gate._select(1)
 	gate.name_input.text="Роберт"
-	gate._pick(2)
+	gate._pick(3)
 	gate._submit()
 	if not _ask(created.is_empty() and not gate.error_text.text.is_empty(),"duplicate casefold rejection"):return
 	gate.name_input.text="Луна"
 	gate.show_error("Проверка; имя должно остаться")
-	if not _ask(gate.name_input.text=="Луна" and gate.current_job==2,"error retained form"):return
+	if not _ask(gate.name_input.text=="Луна" and gate.current_job==3,"error retained form"):return
 	gate.error_text.text=""
 	if capture:
 		await process_frame
 		await _capture("res://../front-create.png")
 	gate._submit()
-	if not _ask(created==[[1,"Луна",2]],"real create signal"):return
-	data[1]={"occupied":true,"name":"Луна","job":2,"level":1}
+	if not _ask(created==[[1,"Луна",3]],"real create signal"):return
+	data[1]={"occupied":true,"name":"Луна","job":3,"level":1}
 	gate.apply_slots(data)
 	if not _ask(gate.current_slot==1 and not is_instance_valid(gate.name_input),"new occupied slot stayed selected"):return
 	if capture:

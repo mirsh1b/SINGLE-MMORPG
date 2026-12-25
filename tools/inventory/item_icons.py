@@ -14,6 +14,15 @@ def line(g,p,c,w=1):g.line(p,fill=c,width=w)
 def oval(g,b,c):g.ellipse(b,fill=c)
 def sword(p):
  im=icon();g=d(im);poly(g,[(5,24),(7,19),(10,20),(11,17),(25,3),(29,2),(28,8),(15,22),(11,23),(12,26),(8,29),(4,28)],O);poly(g,[(12,18),(25,5),(27,4),(26,8),(14,21)],p[1]);line(g,[(13,18),(26,4)],p[3],2);line(g,[(15,20),(26,8)],p[0]);line(g,[(7,23),(10,26)],WOOD[2],3);line(g,[(5,27),(8,29)],GOLD[2],2);poly(g,[(8,17),(10,16),(16,22),(15,24),(13,24),(7,19)],GOLD[0]);line(g,[(9,18),(14,23)],GOLD[3],2);return im
+def greatsword():
+ im=icon();g=d(im)
+ poly(g,[(3,25),(5,20),(9,20),(10,17),(24,3),(30,1),(29,8),(15,23),(12,23),(12,27),(7,30),(3,28)],O)
+ poly(g,[(11,18),(24,4),(29,2),(27,8),(14,21)],MET[1])
+ poly(g,[(11,18),(25,4),(28,3),(18,15),(13,20)],MET[3])
+ line(g,[(14,19),(26,6)],MET[0],2);line(g,[(5,24),(9,28)],WOOD[2],4)
+ poly(g,[(7,16),(9,15),(17,22),(15,25),(13,25),(6,19)],GOLD[0])
+ line(g,[(8,17),(15,23)],GOLD[3],2);line(g,[(4,27),(7,30)],GOLD[2],2)
+ return im
 def shield(p):
  im=icon();g=d(im);poly(g,[(4,5),(16,2),(28,5),(28,16),(24,24),(16,30),(8,24),(4,16)],O);poly(g,[(6,6),(16,4),(26,6),(26,15),(22,23),(16,27),(10,23),(6,15)],GOLD[1]);poly(g,[(8,8),(16,6),(24,8),(24,15),(20,21),(16,24),(12,21),(8,15)],p[1]);line(g,[(7,7),(16,4),(25,7)],GOLD[3],2);poly(g,[(15,8),(17,8),(17,13),(21,13),(21,15),(17,15),(17,21),(15,21),(15,15),(11,15),(11,13),(15,13)],GOLD[2]);return im
 def helmet():
@@ -58,9 +67,9 @@ def book():
  im=icon();g=d(im);poly(g,[(5,4),(25,3),(29,8),(28,26),(8,29),(4,25)],O);poly(g,[(7,5),(24,5),(27,8),(26,24),(9,27),(6,24)],"#7e5265");line(g,[(8,6),(8,24)],GOLD[2],2);line(g,[(11,26),(25,24)],"#d8c29a");rect(g,(13,11,23,19),GOLD[0]);rect(g,(14,12,22,18),GOLD[2]);line(g,[(17,12),(17,18)],GOLD[3]);return im
 items=[("iron_sword",sword(MET)),("shield",shield(BLUE)),("helmet",helmet()),("body",armor()),("legs",legs()),("boots",boots()),("amulet",amulet()),
        ("bow",bow()),("staff",staff(BLUE)),("health_potion",potion(["#6e3443","#b64555","#e86d72","#ffc1ad"])),("mana_potion",potion(BLUE)),("herb",herb()),("ore",ore(MET)),("wood",log()),("gem",ore(PURPLE)),
-       ("scroll",scroll()),("coin_pouch",pouch()),("leather",folded(WOOD)),("cloth",folded(BLUE)),("ring",ring()),("rare_sword",sword(BLUE)),("rare_shield",shield(PURPLE)),("master_staff",staff(PURPLE)),("book",book())]
-atlas=Image.new("RGBA",(192,128));names=[]
+       ("scroll",scroll()),("coin_pouch",pouch()),("leather",folded(WOOD)),("cloth",folded(BLUE)),("ring",ring()),("rare_sword",sword(BLUE)),("rare_shield",shield(PURPLE)),("master_staff",staff(PURPLE)),("book",book()),("greatsword",greatsword())]
+atlas=Image.new("RGBA",(192,160));names=[]
 for i,(name,im) in enumerate(items):
  assert im.getbbox() and im.getchannel("A").getextrema()==(0,255);atlas.paste(im,(i%6*32,i//6*32));names.append(name)
 out=ROOT/"game/art/inventory";atlas.save(out/"items.png",optimize=True);(out/"items.json").write_text(json.dumps({"cell":[32,32],"columns":6,"icons":names},indent=2)+"\n")
-print("24 original icon sprites verified")
+print("25 original icon sprites verified")

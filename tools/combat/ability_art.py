@@ -1,5 +1,5 @@
 """Original 48x48 pixel RPG ability atlas. Authored for SINGLE MMORPG.
-Twelve stable native class/skill IDs. No third-party artwork or dependencies beyond Pillow.
+Twenty stable native class/skill IDs. No third-party artwork or dependencies beyond Pillow.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -17,7 +17,8 @@ def background(n):
     a=Image.new('RGBA',(N,N),(0,0,0,0));d=ImageDraw.Draw(a)
     hues=[(119,52,30),(38,76,108),(109,71,29),(129,42,22),
           (41,95,85),(52,93,33),(106,62,24),(120,60,26),
-          (122,34,26),(24,75,117),(42,92,60),(34,80,115)]
+          (122,34,26),(24,75,117),(42,92,60),(34,80,115),
+          (32,78,122),(54,100,61),(77,93,65),(120,60,37),(109,36,49),(137,78,40),(145,56,28),(95,92,74)]
     r,g,b=hues[n];rng=random.Random(92031+n)
     for y in range(3,45):
       for x in range(3,45):
@@ -183,22 +184,51 @@ def render(n):
       crystal(d,25,21,10,17);crystal(d,15,29,7,11);crystal(d,35,30,6,10)
       link(d,12,19,-.7);link(d,19,25,.75);link(d,27,31,-.5);link(d,35,35,.6)
       star(d,25,7,'#e2fff7',2);star(d,37,15,'#e2fff7',2)
+    elif n==12: # covering shield plus allied silhouette
+      shield(d,(18,24),-.15)
+      E(d,35,13,4,5,'#c7e9ef')
+      P(d,[(29,31),(29,21),(35,18),(41,21),(41,31),(37,36),(32,36)],'#8caab3')
+      L(d,[(28,30),(35,35),(43,29)],'#dcefe9',2);star(d,36,11,WHITE,2)
+    elif n==13: # incoming strike misses the ghosted footprint
+      E(d,29,11,4,4,'#e6f5c2')
+      P(d,[(24,16),(30,15),(34,25),(37,34),(32,36),(28,26),(18,33),(15,29)],'#9bd486')
+      for y in (17,24,31):L(d,[(6,y),(19,y-4)],'#85dca0',2)
+      arrow(d,7,40,37,8);star(d,37,8,WHITE,2)
+    elif n==14: # cleanse, broken shackle around an ivory light
+      ellipse_arc(d,(6,6,42,42),0,359,'#8bd6a4',2)
+      link(d,12,22,-.8);link(d,35,27,.7)
+      P(d,[(23,7),(26,19),(38,23),(26,27),(23,40),(20,27),(8,23),(20,19)],'#fff0bd')
+      star(d,23,23,'#ffffff',5);star(d,36,12,'#b9f4d0',3)
+    elif n==15:
+      slash(d,[(5,32),(6,19),(15,10),(35,5),(44,12),(30,10),(15,17),(11,27)],'#b34d33','#f39b50','#ffdfa0')
+      sword(d,(16,32),-math.pi/3);star(d,36,8,WHITE,3)
+    elif n==16:
+      sword(d,(17,30),-.95)
+      for x,y in [(11,22),(23,34),(35,23)]:
+        P(d,[(x,y-6),(x+3,y),(x+2,y+5),(x-2,y+5),(x-3,y)],'#e16170')
+      L(d,[(8,35),(24,23),(41,5)],'#f8c0bb',2)
+    elif n==17:
+      shield(d,(30,19),.2,'red')
+      sword(d,(12,33),-.55)
+      L(d,[(28,10),(24,22),(33,22),(28,35)],'#fff0bc',3);star(d,28,21,WHITE,4)
+    elif n==18:
+      for r,col in ((19,'#9b4129'),(14,'#dc7846'),(9,'#ffb972')):
+        ellipse_arc(d,(24-r,24-r,24+r,24+r),20,330,col,2)
+      sword(d,(20,29),-math.pi/2);star(d,24,9,'#fff4c4',5)
+    elif n==19:
+      sword(d,(14,30),-.75);sword(d,(32,30),-2.4)
+      star(d,24,20,'#fff5ce',5);star(d,34,10,'#ffd7a4',2)
     return a
 def main():
     out=ROOT/'game/art/combat';out.mkdir(parents=True,exist_ok=True)
-    atlas=Image.new('RGBA',(192,144));ids=[]
-    for n in range(12):
-      i=render(n);assert i.size==(48,48) and i.getchannel('A').getextrema()==(0,255)
-      atlas.paste(i,(n%4*N,n//4*N));ids.append((n//4+1)*100+n%4+1)
+    atlas=Image.new('RGBA',(240,192));ids=[]
+    renders=[[0,1,2,3,12],[4,5,6,7,13],[8,9,10,11,14],[15,16,17,18,19]]
+    for row,entries in enumerate(renders):
+      for col,n in enumerate(entries):
+        i=render(n);assert i.size==(48,48) and i.getchannel('A').getextrema()==(0,255)
+        atlas.paste(i,(col*N,row*N));ids.append((row+1)*100+col+1)
     atlas.save(out/'abilities.png',optimize=True)
-    (out/'abilities.json').write_text(json.dumps({'cell':[N,N],'columns':4,'ids':ids,'art':'original pixel art','filter':'nearest'},indent=2)+'\n')
-    # Review strip: image only, no claim of runtime capture.
-    preview=Image.new('RGB',(888,536),'#171b26');d=ImageDraw.Draw(preview)
-    labels=['101 Тяжёлый удар','102 Щит навстречу','103 Вызов','104 Сбивающий толчок','201 Точный выстрел','202 Сдерживающий выстрел','203 Меткий след','204 Срыв прицела','301 Огневой сгусток','302 Оберег','303 Светлая нить','304 Ледяные оковы']
-    font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',12)
-    for n,label in enumerate(labels):
-      x=24+(n%4)*216;y=16+(n//4)*174
-      icon=render(n).resize((144,144),Image.Resampling.NEAREST);preview.paste(icon,(x,y),icon);d.text((x,y+148),label,font=font,fill='#dbe4e6')
-    preview.save(ROOT/'ability-review.png')
-    print('12 ORIGINAL ability icons; stable native IDs',ids)
+    (out/'abilities.json').write_text(json.dumps({'cell':[N,N],'columns':5,'ids':ids,'art':'original pixel art','filter':'nearest'},indent=2)+'\n')
+    # Export an enlarged review sheet only when invoked manually elsewhere.
+    print('20 ORIGINAL ability icons; stable native IDs',ids)
 if __name__=='__main__':main()

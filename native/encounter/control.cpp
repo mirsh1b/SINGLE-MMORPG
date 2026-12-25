@@ -44,7 +44,19 @@ bool Encounter::cast_skill(World&w,SkillId id){
     const auto*d=class_ability(id);if(!d||!class_skill_unlocked(uint8_t(a.job),a.level,id))return false;
     auto own=player_ref(w);Ref target=pending_selection_?pending_selection_:battle_.view(own).selected;
     if(d->target==TargetMode::self||d->target==TargetMode::party_area||(d->target==TargetMode::enemy_area&&!d->range_centi))target=own;
-    if(!target&&d->target==TargetMode::friendly)target=own;
+    if(d->target==TargetMode::friendly){
+        // An enemy selection should stay selected when a defensive spell
+        // is used. Self-target convenience is input routing only; the same
+        // native permission/range/LOS/resource rules decide whether it lands.
+        if(!target)target=own;
+        else if(target!=own){
+            auto units=views(w);WorldRules rules(w);
+            auto find=[&](Ref r){return std::find_if(units.begin(),units.end(),[&](const auto&u){return u.ref==r;});};
+            auto actor=find(own),recipient=find(target);
+            if(actor!=units.end()&&recipient!=units.end()&&!rules.permission(*actor,*recipient,true))
+                target=own;
+        }
+    }
     if(!target)return false;
     return player_command(w,CommandKind::Cast,target,id)==SubmitCode::queued;
 }

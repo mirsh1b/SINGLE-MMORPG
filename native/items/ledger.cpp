@@ -43,10 +43,10 @@ ItemId Ledger::issue(OwnerId owner,DefinitionId def,Quality q,int qty,bool start
     ++next_id_;place(v.id,owner,loc,slot);return v.id;
 }
 bool Ledger::create_owner(OwnerId owner,int job,bool starter){
-    if(!valid_owner(owner)||job<0||job>2||owners_.count(owner)||(starter&&next_id_>=max_id))return false;
+    if(!valid_owner(owner)||job<0||job>3||owners_.count(owner)||(starter&&next_id_>=max_id))return false;
     Inventory inv;inv.job=job;inv.revision=1;owners_.emplace(owner,inv);
     if(starter){
-        const auto w=Family(int(Family::sword)+job);
+        const auto w=job==3?Family::greatsword:Family(int(Family::sword)+job);
         auto a=issue(owner,def_id(w,1),Quality::common,1,true,{},Location::equipped,int(EquipSlot::main_hand));
         auto b=issue(owner,def_id(Family::body,1,job),Quality::common,1,true,{},Location::equipped,int(EquipSlot::body));
         if(!a||!b){if(a)items_.erase(a);if(b)items_.erase(b);owners_.erase(owner);return false;}
@@ -229,7 +229,7 @@ bool Ledger::valid()const{
     if(!next_id_||next_id_>max_id+1)return false;
     std::set<ItemId> seen;
     for(const auto&[owner,inv]:owners_){
-        if(!valid_owner(owner)||inv.job<0||inv.job>2||!inv.revision||inv.last.serial>max_id)return false;
+        if(!valid_owner(owner)||inv.job<0||inv.job>3||!inv.revision||inv.last.serial>max_id)return false;
         for(size_t i=0;i<bag_size;++i)if(auto id=inv.bag[i]){
             auto*v=item(id);if(!v||v->owner!=owner||v->location!=Location::bag||v->slot!=int(i)||!seen.insert(id).second)return false;
         }

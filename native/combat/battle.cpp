@@ -107,7 +107,7 @@ void Battle::process_request(const Request&r,Frame&f,const Rules&rules){
     if(!rules.equipment(*a,d)){reject(RejectReason::bad_equipment);return;}
     if(status(s,EffectKind::stun,last_tick_)){reject(RejectReason::stunned);return;}
     if(status(s,EffectKind::silence,last_tick_)){reject(RejectReason::silenced);return;}
-    if(status(s,EffectKind::disarm,last_tick_)&&a->job<=1&&d.damage_bp){reject(RejectReason::disarmed);return;}
+    if(status(s,EffectKind::disarm,last_tick_)&&(a->job<=1||a->job==3)&&d.damage_bp){reject(RejectReason::disarmed);return;}
     if(s.cast.active){reject(RejectReason::busy);return;}
     if(last_tick_<s.gcd_ready||last_tick_<ready(s,d.id)){reject(RejectReason::cooldown);return;}
     if(a->moving&&!d.moving_cast&&d.cast_ticks>0){reject(RejectReason::moving);return;}
@@ -118,11 +118,23 @@ void Battle::process_request(const Request&r,Frame&f,const Rules&rules){
     auto*t=f.find(target);
     auto reason=own_area?RejectReason::none:check_target(*a,t,rules,friendly(d.target),d.range_centi);
     if(reason!=RejectReason::none){reject(reason);return;}
+    spatial::FixedAim fixed_aim;
+    if(d.spatial_shape!=spatial::Shape::none){
+        if(!t){reject(RejectReason::invalid_target);return;}
+        const auto locked=spatial::lock(spatial_pattern(d),*a,*t,last_tick_,last_tick_+d.cast_ticks,rules);
+        if(!locked){reject(locked.reason);return;}
+        fixed_aim=spatial::freeze(locked.telegraph);
+    }
     int price=cost(a->max_resource,d.cost_bp);
     if((d.cost_bp&&a->max_resource==0)||*a->resource<price){reject(RejectReason::no_resource);return;}
     *a->resource-=price;
     s.gcd_ready=last_tick_+d.gcd_ticks;set_ready(s,d.id,last_tick_+d.cooldown_ticks);
     s.cast={target,d.id,r.serial,last_tick_+d.cast_ticks,a->base_damage,false,true,a->stats_revision,0,0};
+    if(fixed_aim){
+        // Fixed area survives departure/death of the originally aimed target;
+        // source death/transfer still cancels via the same Pending lifecycle.
+        s.cast.fixed_aim=fixed_aim;s.cast.target=r.source;
+    }
     if(!friendly(d.target)){s.in_combat_until=last_tick_+50;if(t&&t->ref!=a->ref)states_[t->ref].in_combat_until=last_tick_+50;}
     emit(EventKind::cast_start,r.source,target,d.id,r.serial,price);
 }
@@ -166,6 +178,7 @@ bool Battle::step(uint64_t tick,std::vector<FighterView>&views,const Rules&rules
         else if(status(s,EffectKind::stun,tick))cause=RejectReason::stunned;
         else if(s.cast.automatic&&status(s,EffectKind::disarm,tick))cause=RejectReason::disarmed;
         else if(!s.cast.automatic&&status(s,EffectKind::silence,tick))cause=RejectReason::silenced;
+        else if(!s.cast.automatic&&d&&d->damage_bp&&(a->job<=1||a->job==3)&&status(s,EffectKind::disarm,tick))cause=RejectReason::disarmed;
         else if(a->moving&&(!d||!d->moving_cast))cause=RejectReason::moving;
         else if(!s.cast.automatic&&(!d||!valid_ability(*d)))cause=RejectReason::unknown_ability;
         if(cause!=RejectReason::none){emit(EventKind::cast_cancel,ref,s.cast.target,s.cast.ability,s.cast.serial,0,cause);s.cast={};}

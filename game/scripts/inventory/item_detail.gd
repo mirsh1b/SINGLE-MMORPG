@@ -41,7 +41,7 @@ func display(item:Dictionary,equipped:Dictionary,compare:bool,job:int,level:int)
 	if req>0:
 		_line("Требуется уровень %d"%req,y,S.WHITE if level>=req else Color("#f29983"));y+=24
 	var cls:=int(item.get("requiredClass",-1))
-	if cls>=0 and cls<3:
+	if cls>=0 and cls<4:
 		_line("Класс: "+A.CLASSES[cls],y,S.WHITE if job==cls else Color("#f29983"));y+=24
 	var stats:Dictionary=item.get("stats",{})
 	if not stats.is_empty():

@@ -2,20 +2,22 @@
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw, ImageOps
+from greatsword_art import greatsword_master
 
 ROOT = Path(__file__).resolve().parents[1]
 # Pixel anchors are relative to a 40x48 cell. The shapes isolate the lower
 # boot anatomy without displacing the cape hem, scabbard, staff, or bow.
 W, H, FOOT = 40, 48, 45
-JOBS = ["warrior", "ranger", "mage"]
+JOBS = ["warrior", "ranger", "mage", "greatsword"]
 DIRS = ["south", "east", "north", "west"]
 # Rectangles for the two front/rear boots (left end exclusive of weapon tips).
 BOOTS = {
     (0,0): ((11,19),(21,29),38), (0,2): ((10,18),(21,29),40),
     (1,0): ((12,20),(22,30),38), (1,2): ((11,19),(21,29),40),
     (2,0): ((13,20),(22,29),41), (2,2): ((11,19),(21,29),41),
+    (3,0): ((11,19),(21,29),38), (3,2): ((10,18),(21,29),40),
 }
-SIDE = [(13,21,39),(14,23,39),(15,23,41)]
+SIDE = [(13,21,39),(14,23,39),(15,23,41),(13,21,39)]
 
 def foot_shape(image, start, end, top):
     """Integer-pixel boot with a narrower cuff; keep alpha and the original highlights."""
@@ -68,11 +70,11 @@ def place_leg(dst, src, top, sx, sy):
 def generate():
     src=Image.open(ROOT/"source/hero_masters.png").convert("RGBA")
     assert src.size==(120,144)
-    atlas=Image.new("RGBA",(12*W,3*H))
-    for j in range(3):
+    atlas=Image.new("RGBA",(12*W,4*H))
+    for j in range(4):
         for d in range(4):
             sx=min(d,2) if d!=3 else 1
-            base=src.crop((sx*W,j*H,(sx+1)*W,(j+1)*H))
+            base=src.crop((sx*W,j*H,(sx+1)*W,(j+1)*H)) if j<3 else greatsword_master(src.crop((sx*W,0,(sx+1)*W,H)),sx)
             if d==3:base=ImageOps.mirror(base)
             phases=[]
             for f in range(3):
@@ -92,4 +94,4 @@ def generate():
 
 if __name__=="__main__":
     a=generate()
-    print(f"{a.width}x{a.height}; 3 classes x 4 directions x 3 distinct movement frames verified")
+    print(f"{a.width}x{a.height}; 4 classes x 4 directions x 3 distinct movement frames verified")

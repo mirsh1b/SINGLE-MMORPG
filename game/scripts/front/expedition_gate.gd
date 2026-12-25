@@ -6,11 +6,11 @@ signal enter_requested(slot:int)
 const FrontTheme:=preload("res://scripts/front/front_style.gd")
 const LANDSCAPE:=preload("res://art/front/gate_landscape.png")
 const BASE:=Vector2(1280,720)
-const NAMES:=["Воин","Лучник","Маг"]
-const ROLES:=["Стойкость · ближний бой","Скорость · дистанция","Ресурс · магия"]
-const HEALTH:=[120,90,70]
-const ENERGY:=[60,85,120]
-const HUES:=[Color("#70a6e2"),Color("#98bf72"),Color("#c79ed8")]
+const NAMES:=["Воин","Лучник","Маг","Мечник"]
+const ROLES:=["Защита · ближний","Шаг · дистанция","Ресурс · магия","Двуручный урон"]
+const HEALTH:=[120,90,70,100]
+const ENERGY:=[60,85,120,75]
+const HUES:=[Color("#70a6e2"),Color("#98bf72"),Color("#c79ed8"),Color("#e4a178")]
 var rows:Array=[]
 var population:int=0
 var current_slot:int=0
@@ -46,7 +46,7 @@ func apply_slots(data:Array)->void:
 		if i<data.size() and data[i] is Dictionary:
 			var row:Dictionary=data[i]
 			rows.append({"occupied":bool(row.get("occupied",false)),"name":str(row.get("name","")),
-				"job":clampi(int(row.get("job",0)),0,2),"level":maxi(1,int(row.get("level",1)))})
+				"job":clampi(int(row.get("job",0)),0,3),"level":maxi(1,int(row.get("level",1)))})
 		else:
 			rows.append({"occupied":false,"name":"","job":0,"level":1})
 	waiting=false
@@ -220,15 +220,15 @@ func _create_form()->void:
 	name_input.text_submitted.connect(func(_value:String):_submit())
 	details.add_child(name_input)
 	FrontTheme.label(details,Rect2(26,154,760,25),"Класс героя",16,FrontTheme.SOFT)
-	for i in 3:
-		var b:=FrontTheme.button(details,Rect2(25+i*256,187,248,203),"",false,i==current_job)
+	for i in 4:
+		var b:=FrontTheme.button(details,Rect2(25+i*192,187,184,203),"",false,i==current_job)
 		class_buttons.append(b)
-		var podium:=FrontTheme.pane(b,Rect2(77,10,94,93),Color("#102b2d"),HUES[i])
+		var podium:=FrontTheme.pane(b,Rect2(45,10,94,93),Color("#102b2d"),HUES[i])
 		FrontTheme.portrait(podium,Rect2(6,4,82,85),i)
-		FrontTheme.label(b,Rect2(7,106,234,30),NAMES[i],21,HUES[i],HORIZONTAL_ALIGNMENT_CENTER)
-		FrontTheme.label(b,Rect2(7,138,234,22),ROLES[i],14,FrontTheme.SOFT,HORIZONTAL_ALIGNMENT_CENTER)
-		FrontTheme.label(b,Rect2(7,160,234,21),"%d HP · %d ЭН"%[HEALTH[i],ENERGY[i]],14,FrontTheme.WHITE,HORIZONTAL_ALIGNMENT_CENTER)
-		class_picks.append(FrontTheme.label(b,Rect2(7,181,234,18),"",12,FrontTheme.GOLD,HORIZONTAL_ALIGNMENT_CENTER))
+		FrontTheme.label(b,Rect2(7,106,170,30),NAMES[i],21,HUES[i],HORIZONTAL_ALIGNMENT_CENTER)
+		FrontTheme.label(b,Rect2(7,138,170,22),ROLES[i],14,FrontTheme.SOFT,HORIZONTAL_ALIGNMENT_CENTER)
+		FrontTheme.label(b,Rect2(7,160,170,21),"%d HP · %d ЭН"%[HEALTH[i],ENERGY[i]],14,FrontTheme.WHITE,HORIZONTAL_ALIGNMENT_CENTER)
+		class_picks.append(FrontTheme.label(b,Rect2(7,181,170,18),"",12,FrontTheme.GOLD,HORIZONTAL_ALIGNMENT_CENTER))
 		b.pressed.connect(func():_pick(i))
 	_pick(current_job)
 	error_text=FrontTheme.label(details,Rect2(26,398,759,25),"",14,Color("#f49d81"))

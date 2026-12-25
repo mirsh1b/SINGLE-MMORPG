@@ -77,7 +77,7 @@ bool read_actor(Reader&r,const World&w,unsigned version,const Actor&identity,Act
     uint32_t space=0;
     a.equipment=identity.equipment;
     int job=0,intent=0;size_t count=0;
-    if(!r.word("NPC")||!r.number(a.id)||a.id!=identity.id||!r.number(job)||job<0||job>int(Job::mage)||
+    if(!r.word("NPC")||!r.number(a.id)||a.id!=identity.id||!r.number(job)||job<0||job>int(Job::greatsword)||
        (version>=3&&(!r.number(space)||(space&&!w.arena_owner_space(space,w.owner(identity)))))||
        !r.vec(a.pos)||!(space?w.combat_clear(space,a.pos):physical(t,a.pos))||!r.vec(a.velocity)||distance(a.velocity,{})>20.0||
        !r.number(a.direction)||a.direction<0||a.direction>3||
@@ -95,6 +95,9 @@ bool read_actor(Reader&r,const World&w,unsigned version,const Actor&identity,Act
        !r.number(a.cursor)||!r.number(count)||count>max_route||count>max_route_total-points||a.cursor>count)
         return false;
     if(a.level==100)a.xp=0; // normalize accepted legacy capped profiles
+    // Owned NPC gear was restored before shared records. A mismatched job
+    // cannot silently acquire another class or use its equipment.
+    if(auto* inv=w.gear().inventory(w.owner(identity));inv&&inv->job!=job)return false;
     a.job=Job(job);a.intent=Intent(intent);
     auto limits=stats(a);
     if(a.hp<0||a.hp>limits.hp||a.energy<0||a.energy>limits.energy)return false;

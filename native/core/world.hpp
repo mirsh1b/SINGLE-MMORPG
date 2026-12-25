@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <vector>
 namespace mmo {
-enum class Job:int { warrior, ranger, mage };
+enum class Job:int { warrior=0, ranger=1, mage=2, greatsword=3 };
 enum class Intent:int { idle, travel, gather, sell, recover, train };
 struct Stats {int hp,energy,damage;double speed,reach;};
 Stats stats(Job j,int level);

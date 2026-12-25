@@ -7,10 +7,10 @@ constexpr uint32_t market_station=1004,market_room=4,merchant_id=4;
 constexpr int node_capacity=120;
 constexpr uint64_t list_ttl=3600;
 const MarketWalletResolver empty_resolver{};
-bool material(items::Family f){return int(f)>=int(items::Family::ore);}
+bool material(items::Family f){return int(f)>=int(items::Family::ore)&&int(f)<=int(items::Family::legacy_material);}
 int retail(const items::Item&v){
     auto*d=items::definition(v.definition);
-    // Only the three finite entry-tier offers are cheap enough for early
+    // Only the finite entry-tier offers are cheap enough for early
     // real sales to fund them. No replacement gear is minted.
     if(d->grade==1&&v.quality<=items::Quality::fine)return 14+int(v.quality)*4;
     return 18+d->grade*6+int(v.quality)*8;
@@ -46,7 +46,7 @@ void World::start_market(){
     // The existing actor is a real resident, not a decorative clone.
     if(people_.size()>=merchant_id){
         auto&a=people_[merchant_id-1];a.gold=200;
-        for(auto family:{items::Family::sword,items::Family::bow,items::Family::staff})
+        for(auto family:{items::Family::sword,items::Family::bow,items::Family::staff,items::Family::greatsword})
             gear_.grant(owner(a),items::def_id(family,1),items::Quality::fine,1,{{items::Affix{items::AffixKind::damage,1},items::Affix{}}});
     }
 }

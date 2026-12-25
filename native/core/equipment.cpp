@@ -44,13 +44,19 @@ bool World::restore_items(std::string_view blob,size_t legacy_npcs){
             const auto owner=items::npc(a.id);if(next.inventory(owner)||!next.create_owner(owner,int(a.job)))return false;
         }
         auto inv=next.inventory(items::npc(a.id));
-        if(!inv||inv->job!=int(a.job))return false;
+        if(!inv||(inv->job!=int(a.job)&&
+           !(a.job==Job::greatsword&&inv->job==int(Job::warrior))))return false;
     }
     for(const auto&[id,inv]:next.owners()){
         (void)inv;
         if(id<=items::profile_base&&(id<2||id>people_.size()))return false;
     }
-    gear_=std::move(next);for(auto&a:people_)sync_equipment(a);return true;
+    gear_=std::move(next);
+    for(auto&a:people_){
+        if(a.id!=1)a.job=Job(gear_.inventory(owner(a))->job);
+        sync_equipment(a);
+    }
+    return true;
 }
 items::Result World::item_request(Actor&a,const items::Request& r,bool battle){
     auto cap=stats(a);bool allow=false;

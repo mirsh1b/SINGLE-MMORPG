@@ -10,8 +10,8 @@ int score(const Item*i,int job){
     auto b=bonuses(*i);
     // Integer common metric: meaningful class preference, no RNG or fake
     // item stats. Offhand loss counted for two-handed weapon candidates.
-    constexpr int damage[]={17,22,22},armor[]={18,11,10},mp[]={1,2,4};
-    job=std::clamp(job,0,2);
+    constexpr int damage[]={17,22,22,25},armor[]={18,11,10,13},mp[]={1,2,4,2};
+    job=std::clamp(job,0,3);
     return b.damage*damage[job]+b.armor*armor[job]+b.hp*2+b.mp*mp[job]+
            (b.crit_bp*2+b.speed_bp*3)/100;
 }
@@ -31,7 +31,7 @@ int upgrade(const Ledger&items,const Inventory&inv,const Item&i,int job,int leve
     return delta;
 }
 int pct(int n,int d){return d>0?std::clamp(int(int64_t(n)*100/d),0,100):100;}
-bool material(Family f){return int(f)>=int(Family::ore);}
+bool material(Family f){return int(f)>=int(Family::ore)&&int(f)<=int(Family::legacy_material);}
 bool usable_here(const Definition&d,int job,int level){
     return d.slot!=EquipSlot::none&&class_ok(d,job,level);
 }
@@ -40,7 +40,7 @@ TradePlan choose_trade(const Ledger&items,const Market&market,OwnerId owner,
                        int job,int level,int gold,int hp,int maxHp,int energy,int maxEnergy,
                        int sellThreshold){
     TradePlan out;const auto*inv=items.inventory(owner);
-    if(!inv||inv->job!=job||job<0||job>2||level<1||hp<=0||gold<0)return out;
+    if(!inv||inv->job!=job||job<0||job>3||level<1||hp<=0||gold<0)return out;
     const bool needy=pct(hp,maxHp)<65||pct(energy,maxEnergy)<50;
     int food=0;int best_delta=0;int all_material=0;
     for(auto id:inv->bag){

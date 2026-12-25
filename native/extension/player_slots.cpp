@@ -17,7 +17,7 @@ Array WorldBridge::character_slots()const{
     }return a;
 }
 bool WorldBridge::create_slot(int slot,String name,int job){
-    if(started_||job<0||job>2)return false;
+    if(started_||job<0||job>3)return false;
     auto next=roster_;if(!next.create(slot,bytes(name),mmo::Job(job)))return false;
     auto id=mmo::items::profile(slot);
     if(!world_.gear().create_owner(id,job))return false;

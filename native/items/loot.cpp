@@ -23,7 +23,7 @@ uint64_t mix(uint64_t v){
 }
 uint32_t randn(uint64_t&s,uint32_t n){s=mix(s);return uint32_t(s%n);}
 std::vector<AffixKind> possible(Family f){
-    if(f==Family::sword||f==Family::bow||f==Family::staff)return {AffixKind::damage,AffixKind::crit_bp};
+    if(f==Family::sword||f==Family::bow||f==Family::staff||f==Family::greatsword)return {AffixKind::damage,AffixKind::crit_bp};
     if(f==Family::shield)return {AffixKind::armor};
     if(f==Family::boots)return {AffixKind::armor,AffixKind::hp,AffixKind::mp,AffixKind::speed_bp};
     if(f==Family::amulet)return {AffixKind::hp,AffixKind::mp,AffixKind::crit_bp,AffixKind::speed_bp};
@@ -50,8 +50,10 @@ DropSpec LootAuthority::roll(const DeathInput&d)const{
     constexpr int gear_bp[]={45,250,1200,3000};
     DropSpec out;
     if(int(randn(rng,10000))<gear_bp[int(d.source)]){
-        auto family=Family(randn(rng,9)+1);
-        int variant=(int(family)>=int(Family::head)&&int(family)<=int(Family::boots))?int(randn(rng,3)):0;
+        const bool legacy=d.roll_table==1;
+        const int weapon_or_gear=int(randn(rng,legacy?9:10))+1;
+        auto family=weapon_or_gear==10?Family::greatsword:Family(weapon_or_gear);
+        int variant=(int(family)>=int(Family::head)&&int(family)<=int(Family::boots))?int(randn(rng,legacy?3:4)):0;
         out.definition=def_id(family,grade,variant);out.qty=1;
         const auto q=randn(rng,10000);
         out.quality=q<8000?Quality::common:q<9600?Quality::fine:q<9950?Quality::rare:Quality::master;
@@ -82,14 +84,15 @@ RollResult LootAuthority::resolve(const DeathInput&d){
         if(d.key.life<it->second.key.life||d.tick<it->second.tick)return {LootCode::stale};
     }else if(last_death_.size()>=max_victims)return {LootCode::full};
     expire(d.tick);
-    auto spec=roll(d);
+    auto death=d;death.roll_table=2; // authority, not a caller, chooses current loot table
+    auto spec=roll(death);
     if(spec&&drops_.size()>=max_drops)return {LootCode::full};
     if(spec){
         Item test{0,spec.definition,spec.quality,spec.qty,false,spec.affixes,d.killer,Location::bag,-1};
         if(!valid_item(test))return {LootCode::invalid};
-        if(!drops_.emplace(d.key,Drop{d,spec,d.tick+lifetime,0}).second)return {LootCode::stale};
+        if(!drops_.emplace(d.key,Drop{death,spec,d.tick+lifetime,0}).second)return {LootCode::stale};
     }
-    last_death_[d.key.victim]=d;
+    last_death_[d.key.victim]=death;
     return {LootCode::ok,false,bool(spec)};
 }
 ClaimResult LootAuthority::claim(Ledger&ledger,OwnerId owner,DeathKey key,uint64_t tick,int32_t x,int32_t y,uint32_t space){

@@ -36,7 +36,7 @@ Actor* WorldAdapter::find(World&w,SourceId key){
 bool WorldAdapter::available(const World&w,const Actor&a){
     const auto r=w.combat_ref(a);
     const auto state=w.fight_view(r);
-    return a.hp>0&&a.level>=1&&a.level<=100&&int(a.job)>=0&&int(a.job)<=2&&
+    return a.hp>0&&a.level>=1&&a.level<=100&&int(a.job)>=0&&int(a.job)<=3&&
         w.combat_space(a)==0&&!state.dead&&!state.cast.active&&!state.auto_target&&
         state.in_combat_until<=w.tick_count()&&!a.work_station&&
         !w.ledger().account(a.id).rest_station;

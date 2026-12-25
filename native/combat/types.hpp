@@ -1,4 +1,5 @@
 #pragma once
+#include "spatial_record.hpp"
 #include <cstdint>
 #include <tuple>
 #include <vector>
@@ -18,7 +19,7 @@ struct FighterView {
     Ref ref{};
     uint32_t space=0; // 0 overworld; nonzero arena instance, never cross-space.
     int32_t x_centi=0,y_centi=0; // 100 = one native fine tile.
-    uint8_t job=255; // 0 warrior, 1 ranger, 2 mage, 255 creature
+    uint8_t job=255; // 0 warrior, 1 ranger, 2 mage, 3 greatsword, 255 creature
     int level=1;
     int* hp=nullptr;
     int* resource=nullptr;
@@ -32,7 +33,7 @@ struct FighterView {
 enum class TargetMode:uint8_t { self,enemy,friendly,party_area,enemy_area };
 enum class EffectKind:uint8_t {
     none,guard,shield,slow,root,interrupt,threat,cleanse_one,vulnerability,dot,
-    stun,silence,disarm
+    stun,silence,disarm,guard_once // one direct damage impact, then consumed
 };
 struct AbilityDef {
     SkillId id=0;
@@ -50,6 +51,9 @@ struct AbilityDef {
     EffectKind second_effect=EffectKind::none; // optional additional typed effect
     uint16_t second_ticks=0;
     int second_bp=0;
+    int execute_below_bp=0,execute_damage_bp=0; // inclusive pre-impact target HP threshold and total damage multiplier.
+    spatial::Shape spatial_shape=spatial::Shape::none;
+    int32_t spatial_slope_bp=0;
 };
 struct Rules {
     virtual ~Rules()=default;
@@ -100,6 +104,7 @@ struct Pending {
     bool automatic=false,active=false;
     uint64_t stats_revision=0;
     int auto_range=0,auto_damage_bp=0;
+    spatial::FixedAim fixed_aim{};
 };
 struct Snapshot {
     Ref selected{},auto_target{};

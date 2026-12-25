@@ -13,6 +13,7 @@ Stats stats(Job j,int level){
     case Job::warrior:return {120+10*(level-1),60+4*(level-1),15+2*level,3.8,1.3};
     case Job::ranger:return {90+8*(level-1),85+5*(level-1),12+2*level,4.6,4.6};
     case Job::mage:return {70+7*(level-1),120+8*(level-1),19+3*level,4.0,5.2};
+    case Job::greatsword:return {100+9*(level-1),75+5*(level-1),19+3*level,3.8,1.8};
     }return {};
 }
 World::World(int npcs,uint32_t seed,bool starter_layout):terrain_(starter_layout),wildlife_(terrain_,seed),encounter_(seed),seed_(seed){
@@ -45,12 +46,12 @@ bool World::go_to(Vec p){
 }
 bool World::technique(Actor&a){
     // Everyone operates under this identical stamina/cooldown contract.
-    constexpr int duration[]={20,32,25};constexpr int cost[]={8,7,10};
+    constexpr int duration[]={20,32,25,20};constexpr int cost[]={8,7,10,9};
     int j=int(a.job);if(a.hp<=0||encounter_.move_bp(encounter_.actor_ref(*this,a),time_)==0||time_<a.ready_at||a.energy<cost[j])return false;
     a.energy-=cost[j];a.swift_until=time_+duration[j];a.ready_at=time_+150;return true;
 }
 double World::speed(const Actor&a)const{
-    constexpr double bonus[]={1.75,1.42,1.60};
+    constexpr double bonus[]={1.75,1.42,1.60,1.55};
     return stats(a).speed*(time_<a.swift_until?bonus[int(a.job)]:1.);
 }
 void World::move(Actor&a,Vec d){

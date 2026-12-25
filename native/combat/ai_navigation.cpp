@@ -1,4 +1,5 @@
 #include "ai_internal.hpp"
+#include "spatial.hpp"
 #include <array>
 namespace mmo::combat::ai::detail {
 namespace {
@@ -57,7 +58,10 @@ bool dodge(const Unit&u,const Context&c,Point&answer,int delay){
     if(has_effect(u.state,EffectKind::root,c.tick)||has_effect(u.state,EffectKind::stun,c.tick))return false;
     const bool resident=u.fighter.ref.kind==Kind::npc;
     Point source=position(u.fighter);
-    struct Danger{Point center;int radius=0;uint64_t finish=0;Ref caster{};};
+    struct Danger{
+        Point center;int radius=0;uint64_t finish=0;Ref caster{};
+        spatial::Telegraph locked{};
+    };
     std::vector<Danger> danger;
     for(auto* caster:c.senses.nearby_casts(u.fighter.space,source,1000)){
         if(!hostile(u,*caster,c))continue;
@@ -66,6 +70,12 @@ bool dodge(const Unit&u,const Context&c,Point&answer,int delay){
         auto* ability=c.rules.ability(pending.ability);if(!ability||ability->damage_bp<=0)continue;
         // A visible telegraph must have been active for the observer's reaction time.
         if(delay>0&&pending.finish_tick-c.tick+delay>ability->cast_ticks)continue;
+        if(pending.fixed_aim){
+            auto locked=spatial::expand(pending.fixed_aim,ability->target,caster->fighter.ref,pending.finish_tick);
+            if(spatial::valid(locked)&&spatial::contains(locked,{source.x,source.y})&&visible(*caster,u,c))
+                danger.push_back({{},0,pending.finish_tick,caster->fighter.ref,locked});
+            continue; // never follow the original target of a frozen area
+        }
         auto* recipient=c.senses.find(pending.target);
         Point center=position(caster->fighter);int radius=0;
         bool own_area=ability->target==TargetMode::enemy_area&&ability->range_centi==0;
@@ -94,7 +104,29 @@ bool dodge(const Unit&u,const Context&c,Point&answer,int delay){
     std::sort(danger.begin(),danger.end(),[](auto&a,auto&b){return std::tie(a.finish,a.caster)<std::tie(b.finish,b.caster);});
     int possible=std::max(15,int((danger[0].finish-c.tick+(resident?1:0))*uint64_t(std::max(50,u.speed))/10));
     struct Candidate {Point p;double score;};std::vector<Candidate> options;
-    auto margin=[&](Point p){double m=1e9;for(auto&d:danger)m=std::min(m,distance(p,d.center)-d.radius);return m;};
+    auto gap=[&](Point p,const Danger& d){
+        if(!spatial::valid(d.locked))return distance(p,d.center)-d.radius;
+        const auto& t=d.locked;const auto& pattern=t.pattern;
+        double estimate=0;
+        if(pattern.shape==spatial::Shape::circle){
+            estimate=distance(p,{t.aim.x,t.aim.y})-pattern.radius_centi;
+        }else{
+            const double x=p.x-t.origin.x,y=p.y-t.origin.y;
+            const double dx=t.aim.x-t.origin.x,dy=t.aim.y-t.origin.y,len=std::hypot(dx,dy);
+            const double along=(x*dx+y*dy)/len,across=std::abs(x*dy-y*dx)/len;
+            if(pattern.shape==spatial::Shape::corridor)
+                estimate=std::max({-along,along-pattern.range_centi,across-pattern.radius_centi});
+            else{
+                const double slope=pattern.slope_bp/10000.;
+                estimate=std::max({-along,std::hypot(x,y)-pattern.range_centi,
+                                   (across-along*slope)/std::hypot(1.,slope)});
+            }
+        }
+        // This estimate only ranks move goals. Exact native shape decides the
+        // sign at boundaries and is also what Battle uses on impact.
+        return spatial::contains(t,{p.x,p.y})?std::min(estimate,-.01):std::max(estimate,.01);
+    };
+    auto margin=[&](Point p){double m=1e9;for(auto&d:danger)m=std::min(m,gap(p,d));return m;};
     const double initial=margin(source);
     // Real movement budget; best reachable point may improve risk but not
     // guarantee a dodge if the actor waited too long.

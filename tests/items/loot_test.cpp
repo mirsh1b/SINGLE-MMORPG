@@ -32,7 +32,7 @@ int main(){
     auto state=encode_loot(loot);LootAuthority recovered(52);Ledger copied;
     assert(decode(prev,copied)&&decode_loot(state,recovered)&&encode_loot(recovered)==state);
     assert(recovered.resolve(d).replay&&recovered.claim(copied,a,d.key,d.tick,1000,1000,0).replay&&encode(copied)==prev);
-    auto corrupt=state;corrupt.replace(corrupt.find("SINGLE_LOOT 1"),13,"SINGLE_LOOT 9");
+    auto corrupt=state;corrupt.replace(corrupt.find("SINGLE_LOOT 2"),13,"SINGLE_LOOT 9");
     assert(!decode_loot(corrupt,recovered)&&encode_loot(recovered)==state);
     assert(!decode_loot(state+"TRAILER",recovered)&&encode_loot(recovered)==state);
     LootAuthority wrong_seed(77);assert(!decode_loot(state,wrong_seed));
@@ -41,17 +41,17 @@ int main(){
     recovered.expire(d.tick+3001);assert(!recovered.drop(d.key));
     assert(recovered.resolve(d).code==LootCode::stale);
     // Thousand-scale distribution by independent stable creature/life, no forced drops.
-    LootAuthority sim(12345);int gear=0,mats=0,rare=0,master=0;
+    LootAuthority sim(12345);int gear=0,mats=0,rare=0,master=0,greatswords=0;
     for(uint32_t id=1;id<=100000;++id){
         auto x=event(id,1,a,1);x.tick=uint64_t(id)*4000;
         auto r=sim.resolve(x);assert(r&&!r.replay);
         if(!r.has_drop)continue;
         auto* v=sim.drop(x.key);assert(v&&definition(v->spec.definition)->grade==1);
         auto* def=definition(v->spec.definition);
-        if(def->slot!=EquipSlot::none){++gear;rare+=v->spec.quality==Quality::rare;master+=v->spec.quality==Quality::master;}
+        if(def->slot!=EquipSlot::none){++gear;greatswords+=def->family==Family::greatsword;rare+=v->spec.quality==Quality::rare;master+=v->spec.quality==Quality::master;}
         else ++mats;
     }
-    assert(gear>=300&&gear<=650&&mats>16000&&mats<20000&&rare>0);
+    assert(gear>=300&&gear<=650&&mats>16000&&mats<20000&&rare>0&&greatswords>0);
     assert(grade_for_level(1)==1&&grade_for_level(10)==2&&grade_for_level(25)==3&&grade_for_level(40)==4&&grade_for_level(60)==5&&grade_for_level(80)==6&&grade_for_level(100)==6&&!grade_for_level(101));
-    std::cout<<"loot highwater/replay/owner/range/full bag/save: PASS; normal 100000 kills gear="<<gear<<" materials="<<mats<<" rare="<<rare<<" master="<<master<<"\n";
+    std::cout<<"loot highwater/replay/owner/range/full bag/save: PASS; normal 100000 kills gear="<<gear<<" materials="<<mats<<" rare="<<rare<<" greatswords="<<greatswords<<" master="<<master<<"\n";
 }

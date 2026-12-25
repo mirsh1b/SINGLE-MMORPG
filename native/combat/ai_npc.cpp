@@ -1,4 +1,5 @@
 #include "ai_internal.hpp"
+#include "classes.hpp"
 namespace mmo::combat::ai {
 namespace {
 using namespace detail;
@@ -63,16 +64,22 @@ bool counter(Brain&b,const Unit&u,const Unit&t,Decision&d,const Context&c,PlaySk
     }
     return false;
 }
+int cleanse_priority(const Unit&u,uint64_t tick){
+    const EffectKind order[]={EffectKind::stun,EffectKind::root,EffectKind::silence,EffectKind::disarm,
+                             EffectKind::slow,EffectKind::vulnerability,EffectKind::dot};
+    for(int i=0;i<7;i++)if(has_effect(u.state,order[i],tick))return 7-i;
+    return 0;
+}
 // Use real party membership or an actual shared fight. No synthetic party,
 // cross-arena healing or unlimited awareness of other residents.
-const Unit* support_target(const Unit&u,const Unit&t,const Context&c,PlaySkills s){
+const Unit* support_target(const Unit&u,const Unit&t,const Context&c,PlaySkills s,bool wounded=true){
     if(u.fighter.space||s.teamwork<40||t.fighter.ref.kind!=Kind::creature)return nullptr;
     auto* ally=c.senses.find(t.desired_target);
     if(!ally||!alive(*ally)||ally->fighter.ref==u.fighter.ref||
        ally->fighter.ref.kind==Kind::creature||ally->fighter.space!=u.fighter.space)return nullptr;
     bool party=u.fighter.party&&u.fighter.party==ally->fighter.party;
     if(!party&&s.teamwork<70)return nullptr;
-    if(health(*ally)>s.teamwork*4/5||!c.rules.permission(u.fighter,ally->fighter,true)||
+    if((wounded&&health(*ally)>s.teamwork*4/5)||!c.rules.permission(u.fighter,ally->fighter,true)||
        distance(position(u.fighter),position(ally->fighter))>460||!visible(u,*ally,c))return nullptr;
     return ally;
 }
@@ -86,8 +93,39 @@ bool cast_best(Brain&b,const Unit&u,const Unit&t,Decision&d,const Context&c,Play
     const Unit* best=nullptr;
     const AbilityDef* skill=nullptr;
     int top=0;
+    auto choose=[&](const AbilityDef& a,const Unit& recipient,int score){
+        if(score>top&&ability_allowed(u,recipient,c,a)){top=score;skill=&a;best=&recipient;}
+    };
+    auto incoming=[&](const Unit& recipient){
+        return t.state.cast.active&&t.state.cast.finish_tick>c.tick&&t.state.cast.target==recipient.fighter.ref;
+    };
     for(auto id:u.skills){
         auto* a=c.rules.ability(id);if(!a)continue;
+        // Defensive actions respect M049's actual teamwork/permission and
+        // rotation cadence. A high-HP ally may still need genuine cleansing
+        // or protection from a currently targeted incoming attack.
+        if(id==SkillId(ClassSkillId::warrior_cover)||id==SkillId(ClassSkillId::mage_cleanse)){
+            auto help=[&](const Unit& recipient){
+                int score=0;
+                if(id==SkillId(ClassSkillId::mage_cleanse)){
+                    int priority=cleanse_priority(recipient,c.tick);
+                    if(priority)score=19500+priority*1000;
+                }else if(!has_effect(recipient.state,EffectKind::guard,c.tick)&&
+                         (incoming(recipient)||health(recipient)<=25+s.rotation/2)){
+                    score=26000+(incoming(recipient)?1000:0);
+                }
+                choose(*a,recipient,score);
+            };
+            help(u);
+            if(auto* recipient=support_target(u,t,c,s,false))help(*recipient);
+            continue;
+        }
+        if(id==SkillId(ClassSkillId::ranger_dodge)){
+            if(!has_effect(u.state,EffectKind::guard_once,c.tick)&&
+               (incoming(u)||(hp<=35&&distance(position(u.fighter),position(t.fighter))<=t.fighter.reach_centi)))
+                choose(*a,u,incoming(u)?26000:19000);
+            continue;
+        }
         const Unit* recipient=&t;
         int score=a->damage_bp;
         if(a->target==TargetMode::friendly||a->target==TargetMode::self){
@@ -103,6 +141,8 @@ bool cast_best(Brain&b,const Unit&u,const Unit&t,Decision&d,const Context&c,Play
             if(!ally||hp<55)continue;
             score=24000;
         }else{
+            if(a->execute_below_bp&&int64_t(*t.fighter.hp)*10000<=int64_t(t.fighter.max_hp)*a->execute_below_bp)
+                score=a->execute_damage_bp;
             // Keep enough energy to avoid a forced rest. Spend it to finish
             // a fight or save someone. Costs are rounded as in Battle::command.
             if(s.resources>=40&&enemy_hp>20&&u.fighter.resource){
@@ -120,7 +160,7 @@ bool cast_best(Brain&b,const Unit&u,const Unit&t,Decision&d,const Context&c,Play
                (ally||(closing&&s.tactics>=60))&&enemy_hp>25&&!has_effect(t.state,a->effect,c.tick))score=22000;
             if(s.rotation<35)score-=a->cast_ticks*1500;
         }
-        if(score>top&&ability_allowed(u,*recipient,c,*a)){top=score;skill=a;best=recipient;}
+        choose(*a,*recipient,score);
     }
     return skill&&choose_cast(b,u,*best,d,c,*skill);
 }
