@@ -125,11 +125,22 @@ void World::think(Actor&a){
         auto&s=terrain_.landmarks()[i];bool is_town=s.kind==SiteKind::town||s.kind==SiteKind::inn;
         if(town!=is_town||(!is_town&&!resource_possible(a,int(i))))continue;
         double d=distance(a.pos,local(s.x,s.y));
+        if(!is_town){
+            // Estimate competition, never reserve or debit stock en route.
+            // Allow one more unit per three seconds of walking (node regen).
+            int supply=resource_stock(int(i))+int(d/(speed(a)*3.));
+            int demand=traffic_.incoming(int(i))*std::max(1,sell_at-material_count(a));
+            if(demand>=supply)continue;
+        }
         d+=combat::ai::peaceful_site_bias(traits,is_town,s.kind==SiteKind::quarry,s.kind==SiteKind::cavern,d);
         d+=double(mix(seed_+a.id*73+uint32_t(time_/80+i*47))%1000)/100.;
         if(d<score){score=d;best=int(i);}
     }
-    if(best<0)return;
+    if(best<0){
+        a.next_plan=time_+15+mix(seed_+a.id+uint32_t(time_))%25;
+        a.intent=Intent::idle;
+        return;
+    }
     auto&s=terrain_.landmarks()[best];Vec center=local(s.x,s.y);
     auto stop=site_approach(terrain_,center,mix(seed_+a.id*73+best*151));
     a.way=terrain_.path(a.pos,stop);a.cursor=0;

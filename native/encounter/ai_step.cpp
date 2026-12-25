@@ -100,6 +100,18 @@ void Encounter::prepare(World&w){
         }
         units.push_back(std::move(u));
     }
+    // Include hunters already walking to a creature, not just the crowd
+    // within striking distance. Use the previous tick's intentions.
+    std::map<Ref,unsigned> pursuing;
+    for(size_t i=1;i<w.people_.size();++i){
+        const auto&u=units[i];
+        if(*u.fighter.hp>0&&u.desired_target.kind==Kind::creature&&u.phase==ai::Phase::chase)
+            ++pursuing[u.desired_target];
+    }
+    for(size_t i=w.people_.size();i<units.size();++i){
+        auto it=pursuing.find(units[i].fighter.ref);
+        if(it!=pursuing.end())units[i].pursuers=it->second;
+    }
     ai::SenseIndex senses(units);WorldRules rules(w);WorldGround ground(w);
     ai::Context context{w.time_,seed_,senses,rules,ground};
     // Read the same start-of-tick positions/status for all decisions.

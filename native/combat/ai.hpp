@@ -63,6 +63,7 @@ struct Unit {
     Ref desired_target{},assist_leader{};
     bool assigned_service=false,available_for_farm=true; // World service / life
     bool on_site_trip=false;
+    unsigned pursuers=0;
     std::vector<SkillId> skills; // available class active abilities, not guessed
 };
 class SenseIndex {

@@ -36,6 +36,7 @@ const Unit* farm_pick(const Unit&u,const Context&c,const Personality&p){
         score+=std::max(0,gap)*(3.+p.caution*.04-p.bravery*.025);
         score-=v.fighter.level*(p.greed*.012+p.farming*.008);
         score+=crowd*(1.5+p.caution*.023)-allies*(p.sociability*.04);
+        if(range>1200)score+=v.pursuers*(2.+p.caution*.06);
         if(profile(v.species).elite)score+=3.+p.caution*.08-p.greed*.035;
         choices.push_back({&v,score});
     }
@@ -101,7 +102,9 @@ Decision npc_policy(Brain&b,const Unit&u,const Context&c){
             if(opponent_available(u,*candidate,c)){target=candidate;break;}
     }
     if(!arena&&!target&&u.available_for_farm&&c.tick>=b.next_plan){
-        b.next_plan=c.tick+45+u.fighter.ref.id%31;
+        // When gathering has no openings, reconsider hunting after a short
+        // personal pause. Stagger scans and keep them sparse during travel.
+        b.next_plan=c.tick+(u.on_site_trip?45+u.fighter.ref.id%31:12+u.fighter.ref.id%14);
         bool prefer=prefers_farm(p,c.tick,hp,ep);
         // Existing real party may coordinate; no party is ever created here.
         if(u.fighter.party&&p.sociability>55)for(auto*n:c.senses.nearby(u.fighter.space,position(u.fighter),1200)){

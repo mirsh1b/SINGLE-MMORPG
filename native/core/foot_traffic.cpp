@@ -51,11 +51,16 @@ void look_ahead(const Terrain&t,Actor&a){
 }
 }
 
-void FootTraffic::clear(){heads_.clear();walkers_.clear();}
+void FootTraffic::clear(){heads_.clear();walkers_.clear();destinations_.clear();}
 void FootTraffic::add(const Actor&a){
+    if(a.target>=0)++destinations_[a.target];
     int& head=heads_[bucket(a.pos)];
     walkers_.push_back({a.id,a.pos,a.velocity,head});
     head=int(walkers_.size());
+}
+int FootTraffic::incoming(int site)const{
+    auto it=destinations_.find(site);
+    return it==destinations_.end()?0:it->second;
 }
 
 double FootTraffic::avoidance(const Actor&a,Vec forward)const{
