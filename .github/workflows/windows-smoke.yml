@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/windows-smoke.yml'
       - 'qa/WINDOWS_CANDIDATE.txt'
+      - 'qa/RELEASE_0.1.1.md'
 permissions:
   contents: read
 jobs:
@@ -14,6 +15,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Fetch verified Godot 4.8 editor and Windows templates
         run: python tools/windows/prepare_godot.py
       - name: Fetch pinned native bindings
@@ -33,8 +36,43 @@ jobs:
         run: ./tools/windows/export_smoke.ps1
       - name: Exercise Windows launcher, update helper, integrity and portable saves
         shell: pwsh
-        run: ./tools/windows/package_launcher.ps1
-      - name: Retain verified candidate artifacts only (no release publication)
+        env:
+          RELEASE_ONCE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[release v0.1.1]') && github.repository == 'mirsh1b/SINGLE-MMORPG' && !github.event.repository.private }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RELEASE_ONCE -eq 'true') { ./tools/windows/package_launcher.ps1 -UsePublishedPrevious }
+          else { ./tools/windows/package_launcher.ps1 }
+      - name: Native launcher lifecycle and actual portable exit/reopen
+        shell: pwsh
+        run: |
+          Push-Location launcher
+          try {
+            go test -count=1 -v -run '^(TestOwnedBrowserJobDoesNotKillUnrelatedProcess|TestWindowLeaseMinimizeReloadCloseAndLostWindow|TestWindowEndpointOriginAndQuitIdempotence|TestQuitFlushPrecedesSignal|TestQuitTCPAcknowledgementAndGracefulShutdown|TestCloseCancelsDownloadJoinsAndPreservesPointer|TestCancellationDuringExtractionAndHash|TestReleaseDateMetadataAndExactLauncherHash)$' .
+            if ($LASTEXITCODE -ne 0) { throw 'Launcher lifecycle regression failed' }
+          } finally { Pop-Location }
+          python tools/launcher/qa_process.py --binary SINGLE-MMORPG-Launcher.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Actual native launcher lifecycle failed' }
+      - name: Capture actual Windows launcher UI (evidence only)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $paths = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe","${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe","${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe","$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")
+          $browser = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $browser) { throw 'No installed native Chromium browser for actual UI capture' }
+          python -X utf8 tools/launcher/qa_process.py --binary SINGLE-MMORPG-Launcher.exe --capture "$env:RUNNER_TEMP\launcher-ui" --chromium "$browser"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual UI capture failed (see separate process gate)' }
+      - name: Retain actual launcher UI screenshots if captured
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: launcher-ui-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/launcher-ui/launcher-desktop.png
+            ${{ runner.temp }}/launcher-ui/launcher-compact.png
+            ${{ runner.temp }}/launcher-ui/receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Retain verified candidate artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: single-mmorpg-windows-amd64
@@ -43,3 +81,37 @@ jobs:
             SINGLE-MMORPG-Launcher.exe
             launcher-manifest-v1.json
           retention-days: 7
+
+  # One explicitly marked, owner-authorized stable release, never on a normal
+  # push or manual smoke. The native build job has no write token and must pass.
+  publish_v011:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mirsh1b/SINGLE-MMORPG' && !github.event.repository.private && contains(github.event.head_commit.message, '[release v0.1.1]') }}
+    needs: native_game
+    runs-on: windows-2022
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    concurrency:
+      group: single-mmorpg-stable-v0.1.1
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: single-mmorpg-windows-amd64
+          path: verified-windows-artifact
+      - name: Validate exact artifacts and atomically publish complete stable release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINGLE_RELEASE_ONCE: v0.1.1
+        run: |
+          python -X utf8 tools/windows/publish_verified.py verified-windows-artifact qa/RELEASE_0.1.1.md
+          if ($LASTEXITCODE -ne 0) { throw 'Verified stable release publication failed' }
+      - name: Old public Windows launcher real production update (no write token in environment)
+        shell: pwsh
+        run: |
+          python -X utf8 tools/launcher/qa_public_update.py verified-windows-artifact/launcher-manifest-v1.json
+          if ($LASTEXITCODE -ne 0) { throw 'Live public client update verification failed' }

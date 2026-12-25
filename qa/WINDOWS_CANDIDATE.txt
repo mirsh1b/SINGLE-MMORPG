@@ -1,6 +1,7 @@
-v0.1.0 | First playable candidate, Windows x64 | SINGLE MMORPG
-1999 persistent residents + one controlled character; 633 creatures. Three playable classes.
-Gate: native hosted Windows export/start, creation, true save/reload and launcher portable update.
-Not enabled: teams/BG, guild management, 4th class, party finder. No physical GPU FPS claim.
+v0.1.1 | Windows x64 | SINGLE MMORPG | launcher 0.1.3
+1999 persistent residents + one controlled character; 633 creatures. Four playable classes and twenty skills.
+Gate: native hosted Windows export/start, true save/reload and published launcher 0.1.2 → candidate 0.1.3 portable update.
+New combat: greatsword, tactical NPC decisions, spatial attack dodging, boss phases, 1×1 scoreboard.
+Not enabled: teams/BG, guild management, party finder. No physical GPU FPS claim.
 
-Verified Godot release checksums are pinned; CI does not depend on anonymous GitHub API quotas.
+Verified Godot release checksums and SDK commit pinned. Release publication only after native verification.

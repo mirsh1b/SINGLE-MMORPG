@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import struct
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -121,6 +122,8 @@ def capture(binary, root, chromium, out, no_sandbox=False):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--binary',type=Path,required=True);p.add_argument('--capture',type=Path);p.add_argument('--chromium',default='chromium');p.add_argument('--qa-browser-no-sandbox',action='store_true')
     args=p.parse_args();binary=args.binary.resolve(strict=True)
