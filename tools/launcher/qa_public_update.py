@@ -1,11 +1,12 @@
 """After publication, exercise the previously released Windows launcher against
 real public stable URLs, in an isolated portable directory only.
 """
+import ctypes
+from ctypes import wintypes
 import hashlib
 import json
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
@@ -23,6 +24,40 @@ def sha(path):
 
 def require(ok, message):
     if not ok: raise RuntimeError(message)
+
+
+def stop_owned_windows_process(pid, expected_exe):
+    # Hold a single process HANDLE across identity check and termination, so
+    # PID reuse cannot target a different process. samefile resolves Windows
+    # short/long path aliases (e.g. RUNNER~1 vs runneradmin) without string hacks.
+    k = ctypes.WinDLL('kernel32', use_last_error=True)
+    k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k.OpenProcess.restype = wintypes.HANDLE
+    k.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
+    k.QueryFullProcessImageNameW.restype = wintypes.BOOL
+    k.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    k.WaitForSingleObject.restype = wintypes.DWORD
+    k.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+    k.TerminateProcess.restype = wintypes.BOOL
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    k.CloseHandle.restype = wintypes.BOOL
+    # PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE
+    h = k.OpenProcess(0x1000 | 0x0001 | 0x00100000, False, pid)
+    if not h:
+        if ctypes.get_last_error() == 87: return  # the receipt child already exited
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        if k.WaitForSingleObject(h, 0) == 0: return
+        value = ctypes.create_unicode_buffer(32768)
+        n = wintypes.DWORD(len(value))
+        if not k.QueryFullProcessImageNameW(h, 0, value, ctypes.byref(n)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        require(Path(value.value).samefile(expected_exe), 'Receipt child executable differs; refusing cleanup')
+        if not k.TerminateProcess(h, 0) and k.WaitForSingleObject(h,0) != 0:
+            raise ctypes.WinError(ctypes.get_last_error())
+        require(k.WaitForSingleObject(h, 5000) == 0, 'Owned QA replacement did not terminate')
+    finally:
+        k.CloseHandle(h)
 
 
 def main():
@@ -65,7 +100,7 @@ def main():
             require(new_pid and sha(binary)==launcher['sha256'],'Updated EXE/boot receipt mismatch')
             require(sha(root/('.launcher-prev-'+binary.name))==OLD_HASH,'Previous launcher backup mismatch')
             require(sentinel.read_text()=='existing portable save','Self-update changed save')
-            print('PUBLIC_UPDATE PASS: actual old 0.1.2 discovered 0.1.1/0.1.3 from live stable API, downloaded/verified/installed real game, downloaded/replaced launcher, new version booted, previous EXE and save preserved.',flush=True)
+            print('PUBLIC_UPDATE CHECKS PASS: actual old 0.1.2 discovered 0.1.1/0.1.3 from live stable API, downloaded/verified/installed real game, downloaded/replaced launcher, new version booted, previous EXE and save preserved.',flush=True)
         finally:
             if proc.poll() is None:
                 try: close(proc,url)
@@ -73,10 +108,8 @@ def main():
             if new_pid:
                 # The helper intentionally launches its child without inherited
                 # stdout, so use a checked PID+path for test-only cleanup.
-                code=f'$p=Get-Process -Id {new_pid} -ErrorAction SilentlyContinue; if ($p -and $p.Path -ieq $env:SINGLE_QA_EXE) {{ $p.Stop(); $p.WaitForExit(5000) | Out-Null }}'
-                import os
-                env={**os.environ,'SINGLE_QA_EXE':str(binary)}
-                subprocess.run(['pwsh','-NoProfile','-Command',code],check=True,env=env)
+                stop_owned_windows_process(new_pid, binary)
             time.sleep(1)
+    print('PUBLIC_UPDATE PASS: all actual updater checks and isolated QA cleanup passed.',flush=True)
 
 if __name__=='__main__':main()
