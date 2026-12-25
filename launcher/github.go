@@ -18,22 +18,25 @@ import (
 )
 
 type Asset struct {
-	Name   string `json:"name"`
-	URL    string `json:"browser_download_url"`
-	Size   int64  `json:"size"`
-	Digest string `json:"digest"`
+	Name      string `json:"name"`
+	URL       string `json:"browser_download_url"`
+	Size      int64  `json:"size"`
+	Digest    string `json:"digest"`
+	CreatedAt string `json:"created_at"`
 }
 type GHRelease struct {
-	Tag    string  `json:"tag_name"`
-	Draft  bool    `json:"draft"`
-	Pre    bool    `json:"prerelease"`
-	Assets []Asset `json:"assets"`
+	Tag         string  `json:"tag_name"`
+	Draft       bool    `json:"draft"`
+	Pre         bool    `json:"prerelease"`
+	Assets      []Asset `json:"assets"`
+	PublishedAt string  `json:"published_at"`
 }
 type Release struct {
-	Manifest Manifest
-	Assets   map[string]Asset
-	Tag      string
-	Signed   bool
+	Manifest    Manifest
+	Assets      map[string]Asset
+	Tag         string
+	Signed      bool
+	PublishedAt string
 }
 type Source struct {
 	client *http.Client
@@ -166,6 +169,7 @@ func (s Source) latest(ctx context.Context) (Release, error) {
 	}
 	out.Manifest = m
 	out.Tag = rel.Tag
+	out.PublishedAt = normalizedDate(rel.PublishedAt)
 	return out, nil
 }
 func checkDigest(d string, raw []byte) error {
@@ -226,6 +230,9 @@ func (s Source) download(ctx context.Context, a Asset, p Package, dest string, p
 		if e != nil {
 			return e
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if total != p.Size || !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), p.SHA256) {
 		return errors.New("проверка SHA-256 не пройдена")

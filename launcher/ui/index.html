@@ -2,31 +2,38 @@
 <html lang="ru">
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
- <meta name="color-scheme" content="dark"><title>SINGLE MMORPG — Лаунчер</title>
+ <meta name="color-scheme" content="dark"><title>SINGLE MMORPG · Launcher</title>
  <link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
 </head>
 <body>
  <main class="shell">
   <header class="top">
-   <div class="brand"><svg class="sigil" viewBox="0 0 42 46" aria-hidden="true"><path d="M21 2 38 11v17l-17 16L4 28V11z" fill="#222b35" stroke="#e2bb79" stroke-width="1.5"/><path d="m21 6 3.2 12.6L33 23l-8.8 4.2L21 40l-3.2-12.8L9 23l8.8-4.4z" fill="#eac383"/><path d="m21 13 0 10 5 0-5 3.5v7L18.9 25 14 23l5-2.5z" fill="#7a503c"/></svg><div><b>SINGLE MMORPG</b><small>ИГРОВОЙ ЛАУНЧЕР</small></div></div>
-   <div class="topright"><div class="channel"><i></i> КАНАЛ · STABLE</div><button id="settings" class="iconbutton" aria-label="Настройки" title="Настройки">
-   <svg viewBox="0 0 24 24" fill="none"><path d="M10 3h4l.7 2.5 2 .9 2.4-1.1 2.8 2.8-1.1 2.4.9 2 2.3.7v4l-2.5.7-.9 2 1.1 2.4-2.8 2.8-2.4-1.1-2 .9-.7 2.5h-4l-.7-2.5-2-.9-2.4 1.1-2.8-2.8 1.1-2.4-.9-2L2 17v-4l2.5-.7.9-2-1.1-2.4 2.8-2.8 2.4 1.1 2-.9z" transform="translate(1 -1) scale(.8)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="11.5" cy="11" r="3" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+   <div class="brand"><svg class="sigil" viewBox="0 0 42 46" aria-hidden="true"><path d="M21 2 38 11v17l-17 16L4 28V11z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m21 9 2.8 10.1 8.7 3.9-8.7 3.9L21 37 18.2 26.9 9.5 23l8.7-3.9z" fill="currentColor"/></svg><div><b>SINGLE<span>//</span>MMORPG</b><small>ПАНЕЛЬ ЗАПУСКА</small></div></div>
+   <div class="top-controls"><span class="channel">STABLE</span><button id="settings" class="button outline" aria-label="Настройки" title="Настройки"><span aria-hidden="true">⚙</span><span class="setting-label">Система</span></button><button id="exit" class="button exit"><span aria-hidden="true">⨯</span> Выход</button></div>
   </header>
-  <section class="hero" aria-label="Мир приключений">
-   <div class="art" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
-   <div class="hero-content"><div class="eyebrow"><span></span> АТЛАС МИРА <i></i> 01</div><h1><span>SINGLE</span><strong>MMORPG</strong></h1>
-   <p>Один герой. Целый мир<br>по ту сторону моста.</p></div>
-   <div class="hero-caption"><span class="caption-line"></span><span>КОНЦЕПТ МИРА<b>Прибрежск</b></span></div>
+  <section class="dashboard">
+   <section class="launch panel" aria-label="Запуск игры">
+    <div class="panel-kicker"><span class="tag">01 / PLAY</span><span>АВТОНОМНЫЙ МИР</span></div>
+    <h1>ОДИН ГЕРОЙ.<br><span>ЦЕЛЫЙ МИР.</span></h1>
+    <p class="hero-copy">SINGLE MMORPG · запускай локальную игру без сервера и Интернета.</p>
+    <div class="status-row" role="status" aria-live="polite" aria-atomic="true"><span id="status-icon" class="status-icon" aria-hidden="true"></span><div class="status-copy"><div id="status-label" class="eyebrow">СТАТУС ЛАУНЧЕРА</div><h2 id="status">Запуск лаунчера</h2><p id="detail">Подключаем локальный интерфейс.</p></div></div>
+    <div class="meter"><div class="meter-top"><span id="progress-label">Готовность установки</span><strong id="percent">—</strong></div><progress id="fill" aria-label="Прогресс операции" max="100"></progress></div>
+    <div class="actions"><button class="button primary" id="play" disabled><span class="playtri" aria-hidden="true"></span><span id="play-text">ИГРАТЬ</span></button><button class="button outline" id="check">Проверить обновления</button><button class="button outline" id="install" hidden>Обновить игру</button><button class="button warn" id="cancel" hidden>Отменить операцию</button></div>
+    <div id="self-row" class="self-row" hidden><span>Доступна новая версия лаунчера</span><button id="self" class="button outline">Обновить лаунчер</button></div>
+    <div class="quick"><span>Проверено <b id="checked">—</b></span><span><i class="dot" id="netdot"></i> <b id="nettext">Подключение к GitHub</b></span></div>
+   </section>
+   <aside class="versions panel" aria-label="Версии игры и лаунчера">
+    <div class="panel-kicker"><span class="tag">02 / BUILD</span><span id="platform">—</span></div>
+    <h2>Сборки</h2><p class="sub">Дата пакета / релиза · UTC</p>
+    <div class="component"><div class="component-head"><b>ИГРА</b><span id="game-badge" class="badge">—</span></div><dl><div><dt>Установлена</dt><dd id="game-version">—</dd><small id="game-date">Неизвестно</small></div><div><dt>Доступна</dt><dd id="game-latest">—</dd><small id="game-latest-date">Неизвестно</small></div></dl></div>
+    <div class="component"><div class="component-head"><b>ЛАУНЧЕР</b><span id="launcher-badge" class="badge">—</span></div><dl><div><dt>Установлен</dt><dd id="launcher-version">—</dd><small id="launcher-date">Неизвестно</small></div><div><dt>Доступен</dt><dd id="launcher-latest">—</dd><small id="launcher-latest-date">Неизвестно</small></div></dl></div>
+    <div class="release-line"><span>Официальный релиз</span><strong id="release-tag">—</strong></div><div class="release-line"><span>Проверка</span><strong id="trust">GitHub · SHA-256</strong></div>
+   </aside>
   </section>
-  <section class="control" aria-live="polite">
-   <div class="console-title"><span>Центр запуска</span><span class="console-rule"></span><small>ИГРА / ОБНОВЛЕНИЯ</small></div><div class="status-row"><div class="status-icon" id="status-icon"><svg viewBox="0 0 28 28" fill="none"><path d="M14 4 24 8v7c0 5-6 8-10 10-4-2-10-5-10-10V8L14 4z" stroke="currentColor" stroke-width="2"/><path d="m9 14 3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></div><div class="status-copy"><div class="label" id="status-label">СТАТУС РЕЛИЗА</div><h2 id="status">Проверяем обновления</h2><p id="detail">Установленная игра доступна офлайн.</p></div><div id="checked" class="checked">Проверено<br><span>Проверяем</span></div></div>
-   <div class="meter"><div class="meter-top"><span id="progress-label">Готовность установки</span><strong id="percent">0%</strong></div><progress class="progress" id="fill" aria-label="Прогресс" max="100" value="0"></progress></div>
-   <div class="actions"><button class="primary" id="play" disabled><span class="playtri"></span><span id="play-text">ИГРАТЬ</span></button><button class="secondary" id="check"><svg viewBox="0 0 20 20"><path d="M16 8a6 6 0 0 0-10-3L3 8m0-4v4h4m-3 4a6 6 0 0 0 10 3l3-3m0 4v-4h-4"/></svg><span>Обновления</span></button><button class="secondary compact" id="install" hidden>Установить обновление</button><button class="secondary compact" id="cancel" hidden>Отмена</button></div>
-   <div id="self-row" class="self-row" hidden><span>Есть новая версия лаунчера</span><button id="self" class="secondary">Обновить лаунчер</button></div>
-  </section>
-  <footer class="foot"><div><span class="dot" id="netdot"></span><span id="nettext">Подключение к GitHub</span></div><div><span>Игра <b id="game-version">—</b></span><i></i><span>Лаунчер <b id="launcher-version">v—</b></span></div></footer>
+  <section class="panel log-panel" aria-labelledby="activity-title"><div class="log-head"><div><span class="tag">03 / ACTIVITY</span><h2 id="activity-title">Журнал операций</h2></div><span class="sub" id="log-count">Реальные события сеанса</span></div><div id="events" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"><p class="empty">Ожидаем данные от локального лаунчера.</p></div></section>
+  <footer class="foot"><div><span>ЛОКАЛЬНЫЙ РЕЖИМ</span><span> · </span><span id="window-text">Закрытие окна завершает лаунчер, не игру.</span></div><button id="folder-foot" class="text-button">Открыть папку установки ↗</button></footer>
  </main>
- <dialog id="prefs"><div class="dialog-head"><div><small>СИСТЕМА</small><h2>Настройки</h2></div><button class="iconbutton" id="close-settings" aria-label="Закрыть">✕</button></div><div class="setting"><span>Канал обновлений</span><strong>Stable</strong></div><div class="setting"><span>Релиз игры в канале</span><strong id="release-game">—</strong></div><div class="setting"><span>Платформа</span><strong id="platform">—</strong></div><div class="setting trust"><span>Доверие к источнику</span><strong id="trust">GitHub + SHA-256</strong></div><div class="setting path"><span>Папка установки</span><code id="directory">—</code></div><div class="dialog-actions"><button class="secondary" id="folder">Открыть папку</button><button class="secondary" id="verify" disabled>Проверить файлы</button><button class="secondary" id="exit">Закрыть лаунчер</button></div><p class="muted">Обновления проверяются при запуске и затем раз в 15 минут. Скачивание и установка — только по твоей команде.</p></dialog>
+ <dialog id="prefs"><div class="dialog-head"><div><span class="tag">SYSTEM / CONFIG</span><h2>Система</h2></div><button class="button outline" id="close-settings" aria-label="Закрыть настройки">✕</button></div><dl class="settings-grid"><div><dt>Канал обновлений</dt><dd>Stable</dd></div><div><dt>Источник</dt><dd>Официальный репозиторий GitHub</dd></div><div><dt>Режим окна</dt><dd>Обычное окно, без скрытого режима в трее</dd></div><div class="path"><dt>Папка установки</dt><dd><code id="directory">—</code></dd></div></dl><div class="dialog-actions"><button class="button outline" id="folder">Открыть папку</button><button class="button outline" id="verify" disabled>Проверить файлы</button><button class="button exit" id="exit-dialog">Закрыть лаунчер</button></div><p class="sub">Автопроверка при входе и раз в 15 минут. Скачивание и установка — только по твоей команде. Свернуть окно можно в панель задач; закрытие отменяет незавершённые операции и завершает лаунчер.</p></dialog>
  <div id="toast" role="alert" hidden></div>
 </body>
 </html>

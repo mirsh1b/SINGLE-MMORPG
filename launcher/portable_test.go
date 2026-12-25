@@ -72,7 +72,7 @@ func TestPortableBlockedPathDoesNotFallBack(t *testing.T) {
 func makeLegacy(t *testing.T, root string) Installed {
 	t.Helper()
 	data := []byte("original game")
-	p := Installed{"0.1.0", "0.1.0-" + hash([]byte("package"))[:16], "game.exe", map[string]string{"game.exe": hash(data)}, hash([]byte("package"))}
+	p := Installed{Version: "0.1.0", Directory: "0.1.0-" + hash([]byte("package"))[:16], Entry: "game.exe", Files: map[string]string{"game.exe": hash(data)}, PackageHash: hash([]byte("package"))}
 	i := Installation{root}
 	if e := os.MkdirAll(i.rootFor(p), 0700); e != nil {
 		t.Fatal(e)

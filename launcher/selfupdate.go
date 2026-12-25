@@ -46,11 +46,15 @@ func scheduleSelf(ctx context.Context, s Source, a Asset, p Package, dir, versio
 	if headless {
 		args = append(args, "--no-browser")
 	}
+	if e = ctx.Err(); e != nil {
+		return e
+	}
 	cmd := exec.Command(helper, args...)
 	if e = cmd.Start(); e != nil {
 		return e
 	}
 	ok = true
+	go cmd.Wait()
 	return nil
 }
 func copyCandidate(src, dst, h string) error {

@@ -1,0 +1,55 @@
+name: Native Windows launcher lifecycle and actual UI capture
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/launcher-lifecycle.yml'
+permissions:
+  contents: read
+concurrency:
+  group: launcher-lifecycle-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  launcher:
+    # One bounded standard public runner; no paid/private runner, secrets,
+    # releases, deployment or write-capable credential. Other code pushes do
+    # not automatically rerun this job.
+    if: ${{ github.event.repository.private == false }}
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Native Win64 lifecycle tests and compile source candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          go version
+          Push-Location launcher
+          try {
+            go test -count=1 -v -run '^(TestOwnedBrowserJobDoesNotKillUnrelatedProcess|TestWindowLeaseMinimizeReloadCloseAndLostWindow|TestWindowEndpointOriginAndQuitIdempotence|TestCloseCancelsDownloadJoinsAndPreservesPointer|TestCancellationDuringExtractionAndHash|TestReleaseDateMetadataAndExactLauncherHash|TestHostedWindowsActualInstallUpdateAndOffline)$' .
+            if ($LASTEXITCODE -ne 0) { throw 'Native launcher lifecycle tests failed' }
+            go build -trimpath -ldflags '-H windowsgui -X main.launcherVersion=0.1.3' -o "$env:RUNNER_TEMP\launcher-candidate.exe" .
+            if ($LASTEXITCODE -ne 0) { throw 'Native launcher build failed' }
+          } finally { Pop-Location }
+      - name: Actual portable launcher exit/reopen and rendered embedded UI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $paths = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe","$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe","$env:ProgramFiles\Google\Chrome\Application\chrome.exe","${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe")
+          $browser = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $browser) { throw 'No installed native Chromium browser for actual UI capture' }
+          python tools/launcher/qa_process.py --binary "$env:RUNNER_TEMP\launcher-candidate.exe" --capture "$env:RUNNER_TEMP\launcher-ui" --chromium "$browser"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual launcher process/capture failed' }
+      - name: Retain actual UI screenshots and state receipt only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: launcher-ui-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/launcher-ui/launcher-desktop.png
+            ${{ runner.temp }}/launcher-ui/launcher-compact.png
+            ${{ runner.temp }}/launcher-ui/receipt.json
+          if-no-files-found: error
+          retention-days: 1

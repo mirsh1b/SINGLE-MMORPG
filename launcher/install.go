@@ -25,6 +25,7 @@ type Installed struct {
 	Entry       string            `json:"entrypoint"`
 	Files       map[string]string `json:"files"`
 	PackageHash string            `json:"packageHash"`
+	ReleasedAt  string            `json:"releasedAt,omitempty"`
 }
 type Installation struct{ Root string }
 
@@ -46,10 +47,15 @@ func (i Installation) current() (Installed, error) {
 	if !plainVersion.MatchString(p.Version) || !validHash(p.PackageHash) || !regexp.MustCompile(`^`+regexp.QuoteMeta(p.Version+"-"+p.PackageHash[:16])+`(-[a-zA-Z0-9]+)?$`).MatchString(p.Directory) || !safePath(p.Entry) || !validHash(p.Files[p.Entry]) || len(p.Files) > maxFiles {
 		return p, errors.New("invalid installed-game metadata")
 	}
+	p.ReleasedAt = normalizedDate(p.ReleasedAt)
 	return p, nil
 }
 func (i Installation) rootFor(p Installed) string { return filepath.Join(i.games(), p.Directory) }
-func digestFile(file string) (string, error) {
+func digestFile(file string) (string, error)      { return digestFileContext(context.Background(), file) }
+func digestFileContext(ctx context.Context, file string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	fi, e := os.Lstat(file)
 	if e != nil {
 		return "", e
@@ -63,12 +69,21 @@ func digestFile(file string) (string, error) {
 	}
 	defer f.Close()
 	h := sha256.New()
-	if _, e = io.Copy(h, io.LimitReader(f, maxFile+1)); e != nil {
+	if _, e = io.Copy(h, contextReader{ctx, io.LimitReader(f, maxFile+1)}); e != nil {
 		return "", e
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 func verifyTree(root string, files map[string]string, progress func(int64, int64)) error {
+	return verifyTreeContext(context.Background(), root, files, progress)
+}
+func verifyTreeContext(ctx context.Context, root string, files map[string]string, progress func(int64, int64)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if len(files) == 0 || len(files) > maxFiles {
 		return errors.New("empty/oversized file inventory")
 	}
@@ -78,6 +93,9 @@ func verifyTree(root string, files map[string]string, progress func(int64, int64
 	e := filepath.WalkDir(root, func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		if d.Type()&os.ModeSymlink != 0 {
 			return errors.New("symlink in game files")
@@ -94,7 +112,7 @@ func verifyTree(root string, files map[string]string, progress func(int64, int64
 		if !ok || !safePath(rel) || !validHash(h) {
 			return fmt.Errorf("лишний или недопустимый файл: %s", rel)
 		}
-		actual, e := digestFile(p)
+		actual, e := digestFileContext(ctx, p)
 		if e != nil {
 			return e
 		}
@@ -109,13 +127,19 @@ func verifyTree(root string, files map[string]string, progress func(int64, int64
 	if e != nil {
 		return e
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if len(seen) != len(files) {
 		return errors.New("часть игровых файлов отсутствует")
 	}
 	return nil
 }
 func (i Installation) verify(p Installed, progress func(int64, int64)) error {
-	return verifyTree(i.rootFor(p), p.Files, progress)
+	return i.verifyContext(context.Background(), p, progress)
+}
+func (i Installation) verifyContext(ctx context.Context, p Installed, progress func(int64, int64)) error {
+	return verifyTreeContext(ctx, i.rootFor(p), p.Files, progress)
 }
 func atomicJSON(target string, object any) error {
 	b, e := json.MarshalIndent(object, "", "  ")
@@ -141,6 +165,12 @@ func atomicJSON(target string, object any) error {
 	return os.Rename(name, target)
 }
 func extractPackage(bundle, stage string, p Package, progress func(int64, int64)) error {
+	return extractPackageContext(context.Background(), bundle, stage, p, progress)
+}
+func extractPackageContext(ctx context.Context, bundle, stage string, p Package, progress func(int64, int64)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	z, e := zip.OpenReader(bundle)
 	if e != nil {
 		return e
@@ -153,6 +183,9 @@ func extractPackage(bundle, stage string, p Package, progress func(int64, int64)
 	done := map[string]bool{}
 	var total uint64
 	for _, f := range z.File {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		dir := f.FileInfo().IsDir()
 		name := strings.TrimSuffix(f.Name, "/")
 		if !safePath(name) {
@@ -195,7 +228,7 @@ func extractPackage(bundle, stage string, p Package, progress func(int64, int64)
 			return e
 		}
 		h := sha256.New()
-		n, e := io.Copy(io.MultiWriter(w, h), io.LimitReader(r, int64(f.UncompressedSize64)+1))
+		n, e := io.Copy(io.MultiWriter(w, h), contextReader{ctx, io.LimitReader(r, int64(f.UncompressedSize64)+1)})
 		ce := r.Close()
 		we := w.Close()
 		if e != nil {
@@ -213,13 +246,19 @@ func extractPackage(bundle, stage string, p Package, progress func(int64, int64)
 		done[name] = true
 		progress(int64(len(done)), int64(len(p.Files)))
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if len(done) != len(p.Files) {
 		return errors.New("archive is incomplete")
 	}
 	return nil
 }
-func (i Installation) install(ctx context.Context, s Source, a Asset, p Package, v string, progress func(string, int64, int64)) (Installed, error) {
+func (i Installation) install(ctx context.Context, s Source, a Asset, p Package, v string, progress func(string, int64, int64), published ...string) (Installed, error) {
 	var pending Installed
+	if err := ctx.Err(); err != nil {
+		return pending, err
+	}
 	if !plainVersion.MatchString(v) || !validHash(p.SHA256) {
 		return pending, errors.New("invalid install version/hash")
 	}
@@ -227,9 +266,12 @@ func (i Installation) install(ctx context.Context, s Source, a Asset, p Package,
 		if compareVersion(v, prior.Version) < 0 {
 			return pending, errors.New("downgrade is not allowed")
 		}
-		if prior.Version == v && prior.PackageHash == p.SHA256 && i.verify(prior, func(n, d int64) { progress("verify", n, d) }) == nil {
+		if prior.Version == v && prior.PackageHash == p.SHA256 && i.verifyContext(ctx, prior, func(n, d int64) { progress("verify", n, d) }) == nil {
 			return prior, nil
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return pending, err
 	}
 	if e := os.MkdirAll(i.games(), 0700); e != nil {
 		return pending, e
@@ -250,13 +292,22 @@ func (i Installation) install(ctx context.Context, s Source, a Asset, p Package,
 	if e = os.Mkdir(stage, 0700); e != nil {
 		return pending, e
 	}
-	if e = extractPackage(bundle, stage, p, func(n, d int64) { progress("extract", n, d) }); e != nil {
+	if e = extractPackageContext(ctx, bundle, stage, p, func(n, d int64) { progress("extract", n, d) }); e != nil {
 		return pending, e
 	}
-	pending = Installed{v, v + "-" + p.SHA256[:16], p.Entry, p.Files, p.SHA256}
+	pending = Installed{Version: v, Directory: v + "-" + p.SHA256[:16], Entry: p.Entry, Files: p.Files, PackageHash: p.SHA256}
+	if len(published) > 0 {
+		pending.ReleasedAt = normalizedDate(published[0])
+	}
+	if err := ctx.Err(); err != nil {
+		return pending, err
+	}
 	target := i.rootFor(pending)
 	if _, err := os.Lstat(target); err == nil {
-		if e = verifyTree(target, p.Files, func(n, d int64) { progress("verify", n, d) }); e != nil {
+		if e = verifyTreeContext(ctx, target, p.Files, func(n, d int64) { progress("verify", n, d) }); e != nil {
+			if err := ctx.Err(); err != nil {
+				return pending, err
+			}
 			unique, e := os.MkdirTemp(i.games(), pending.Directory+"-")
 			if e != nil {
 				return pending, e
@@ -284,7 +335,10 @@ func (i Installation) install(ctx context.Context, s Source, a Asset, p Package,
 	return pending, nil
 }
 func (i Installation) launch(p Installed) error {
-	if e := i.verify(p, func(int64, int64) {}); e != nil {
+	return i.launchContext(context.Background(), p, func(int64, int64) {})
+}
+func (i Installation) launchContext(ctx context.Context, p Installed, progress func(int64, int64)) error {
+	if e := i.verifyContext(ctx, p, progress); e != nil {
 		return e
 	}
 	saveRoot, e := filepath.Abs(filepath.Join(i.Root, "data"))
@@ -297,6 +351,9 @@ func (i Installation) launch(p Installed) error {
 	cmd := exec.Command(filepath.Join(i.rootFor(p), filepath.FromSlash(p.Entry)),
 		"--", "--save-root", saveRoot)
 	cmd.Dir = i.rootFor(p)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if e := cmd.Start(); e != nil {
 		return e
 	}

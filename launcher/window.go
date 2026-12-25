@@ -5,7 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"time"
+	"sync"
 )
 
 func appBrowser() string {
@@ -48,22 +48,42 @@ func openExternal(target string) error {
 	go cmd.Wait()
 	return nil
 }
-func launchWindow(address, dir string, closed func()) (*exec.Cmd, error) {
+
+// Close has authority only over this process tree, never arbitrary browser
+// processes, game processes, user browser profiles, or saved game files.
+type ownedBrowser struct {
+	done  <-chan struct{}
+	close func()
+	pid   int
+}
+type managedWindow struct {
+	browser *ownedBrowser
+	profile string
+	once    sync.Once
+}
+
+func (w *managedWindow) Close() {
+	if w == nil {
+		return
+	}
+	w.once.Do(func() { w.browser.close(); _ = os.RemoveAll(w.profile) })
+}
+func launchWindow(address, dir string) (*managedWindow, error) {
 	if binary := appBrowser(); binary != "" {
-		profile := filepath.Join(dir, "window-profile")
-		cmd := exec.Command(binary, "--user-data-dir="+profile, "--app="+address, "--window-size=1040,750", "--no-first-run", "--no-default-browser-check")
-		if e := cmd.Start(); e == nil {
-			go func() {
-				t := time.Now()
-				cmd.Wait()
-				if time.Since(t) > time.Second {
-					closed()
-				} else {
-					_ = openExternal(address)
-				}
-			}()
-			return cmd, nil
+		// A fresh private directory prevents Chromium's persistent singleton from
+		// handing a new launcher window to yesterday's background process. The
+		// pre-existing window-profile directory is deliberately left untouched.
+		profile, e := os.MkdirTemp(dir, ".launcher-window-")
+		if e == nil {
+			args := []string{"--user-data-dir=" + profile, "--app=" + address, "--window-size=1040,750", "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-extensions"}
+			browser, err := startOwnedBrowser(binary, args)
+			if err == nil {
+				return &managedWindow{browser: browser, profile: profile}, nil
+			}
+			_ = os.RemoveAll(profile)
 		}
 	}
+	// No supported private browser: a shared default browser can show the same
+	// UI with a page lease. Its existing process/tabs are not owned by us.
 	return nil, openExternal(address)
 }

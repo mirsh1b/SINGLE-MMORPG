@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -46,6 +47,10 @@ func handler(a *App, prefix, host string) http.Handler {
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
+			if a.state().Closing && route != "api/quit" && route != "api/window/close" {
+				http.Error(w, "launcher closing", http.StatusConflict)
+				return
+			}
 			var e error
 			switch route {
 			case "api/check":
@@ -62,8 +67,24 @@ func handler(a *App, prefix, host string) http.Handler {
 				a.stop()
 			case "api/folder":
 				e = openExternal(a.game.Root)
+			case "api/window/ping", "api/window/close":
+				var page struct {
+					ID string `json:"id"`
+				}
+				decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512))
+				if decoder.Decode(&page) != nil || !validPageID(page.ID) {
+					http.Error(w, "bad page lease", http.StatusBadRequest)
+					return
+				}
+				if a.lease != nil {
+					if route == "api/window/ping" {
+						a.lease.ping(page.ID, time.Now())
+					} else {
+						a.lease.close(page.ID, time.Now())
+					}
+				}
 			case "api/quit":
-				go func() { time.Sleep(100 * time.Millisecond); a.quit() }()
+				a.requestQuit()
 			default:
 				http.NotFound(w, r)
 				return
@@ -131,7 +152,11 @@ func run() error {
 	quit := func() { once.Do(func() { close(done) }) }
 	a := newApp(Installation{dir}, productionSource(), quit)
 	a.headless = *headless
-	srv := &http.Server{Handler: handler(a, prefix, host), ReadHeaderTimeout: 5 * time.Second, MaxHeaderBytes: 8192}
+	if !*headless {
+		a.lease = newWindowLease(time.Now())
+	}
+	defer a.shutdown()
+	srv := &http.Server{Handler: handler(a, prefix, host), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	go func() {
 		if e := srv.Serve(listener); e != nil && e != http.ErrServerClosed {
 			quit()
@@ -139,17 +164,16 @@ func run() error {
 	}()
 	address := "http://" + host + prefix
 	_ = a.check()
-	var windowPID int
 	if *headless {
 		fmt.Println(address)
 	} else {
-		window, e := launchWindow(address, dir, quit)
+		window, e := launchWindow(address, dir)
 		if e != nil {
 			return e
 		}
 		if window != nil {
-			windowPID = window.Process.Pid
-			defer window.Process.Kill()
+			a.lease.owned()
+			defer window.Close()
 		}
 	}
 	if *ready != "" {
@@ -158,12 +182,14 @@ func run() error {
 			return e
 		}
 	}
-	_ = windowPID
 	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(signals)
 	ticker := time.NewTicker(15 * time.Minute)
 	defer ticker.Stop()
+	watchdog := time.NewTicker(500 * time.Millisecond)
+	defer watchdog.Stop()
+	var startupErr error
 wait:
 	for {
 		select {
@@ -173,12 +199,25 @@ wait:
 			break wait
 		case <-ticker.C:
 			_ = a.check()
+		case now := <-watchdog.C:
+			if a.lease != nil {
+				if expired, seen := a.lease.expired(now); expired {
+					if !seen {
+						startupErr = errors.New("окно лаунчера не подключилось; фоновый процесс завершён")
+					}
+					break wait
+				}
+			}
+
 		}
 	}
-	a.stop()
+	a.shutdown()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	return srv.Shutdown(ctx)
+	if e := srv.Shutdown(ctx); e != nil {
+		_ = srv.Close()
+	}
+	return startupErr
 }
 func main() {
 	if e := run(); e != nil {

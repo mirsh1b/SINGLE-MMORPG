@@ -43,13 +43,16 @@ func TestActualReleaseMetadataAndPinnedSignature(t *testing.T) {
 		t.Fatal(e)
 	}
 	sig = ed25519.Sign(sk, data)
-	latest = GHRelease{Tag: "v0.2.0", Assets: []Asset{{Name: manifestName, URL: srv.URL + "/manifest", Size: int64(len(data)), Digest: "sha256:" + hash(data)}, {Name: manifestName + ".sig", URL: srv.URL + "/sig", Size: int64(len(sig))}, {Name: p.Asset, URL: p.URL, Size: p.Size, Digest: "sha256:" + p.SHA256}}}
+	latest = GHRelease{Tag: "v0.2.0", PublishedAt: "2026-03-04T10:00:00Z", Assets: []Asset{{Name: manifestName, URL: srv.URL + "/manifest", Size: int64(len(data)), Digest: "sha256:" + hash(data)}, {Name: manifestName + ".sig", URL: srv.URL + "/sig", Size: int64(len(sig))}, {Name: p.Asset, URL: p.URL, Size: p.Size, Digest: "sha256:" + p.SHA256, CreatedAt: "2026-03-04T11:22:33Z"}}}
 	previous := embeddedPublicKey
 	defer func() { embeddedPublicKey = previous }()
 	embeddedPublicKey = hex.EncodeToString(pk)
 	r, e := s.latest(context.Background())
 	if e != nil || !r.Signed || r.Manifest.Launcher.Version != "0.2.0" {
 		t.Fatal(r, e)
+	}
+	if r.dateFor(p) != "2026-03-04T11:22:33Z" {
+		t.Fatal("actual GitHub package date", r.dateFor(p))
 	}
 	sig[0] ^= 1
 	if _, e = s.latest(context.Background()); e == nil {
