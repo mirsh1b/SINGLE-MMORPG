@@ -40,7 +40,11 @@ func _run():
 	state.queued=false;state.match={"phase":1,"opponentName":"Кай"}
 	p.present(state)
 	if not ask(p.queue_btn.disabled and p.cancel_btn.disabled and p.status.text=="Матч идёт","real match state"):return
-	p._dismiss()
-	if not ask(sent.size()==2,"closing does not cancel"):return
+	if not ask(not p.report_btn.visible,"A report is not fabricated from a match state"):return
+	state.erase("match");state.scorecard={"finished":true}
+	p.present(state);p.report_requested.connect(func():sent.append("report"))
+	if not ask(p.report_btn.visible,"Actual previous scorecard is discoverable"):return
+	p.report_btn.pressed.emit();p._dismiss()
+	if not ask(sent==["queue","cancel","report"],"report intent and closing never change queue"):return
 	print("ARENA UI PASS: physical registration gate, actual rating/queue/match state, requests only")
 	quit()

@@ -39,10 +39,10 @@ even across different player profiles or life generations.
    A returned member can queue again while another offline member's return awaits.
 6. `rating(source)`, `queued(source)`, `match_for(source)` provide authoritative
    UI state. Initial 1000 Elo, K32, deterministic integer logistic expected score.
-   Oldest queue anchor; choose nearest Elo, then level distance, age, stable key.
+   Oldest queue anchor; choose nearest Elo, then age and stable key.
    Rating tolerance starts 100, +25/10s until 300; both participants must tolerate
-   gap. Level tolerance ±3 then ±5 after both waited 30s. Actual eligible participants
-   only. No NPC simulated rank if they never queued/played.
+   gap. No matching filter or tiebreaker from levels or gear score (owner rule 28).
+   Actual eligible participants only. No NPC simulated rank if they never queued/played.
 7. Save Queue.checkpoint atomically alongside World actors/spaces, combat data and
    profile slots. Queue.restore(bytes,false) (default) safely aborts unfinished
    transfer/active on restart, preserves existing ratings and queues/pending returns.
@@ -65,9 +65,9 @@ a native Battle simulation, actual arena scene, five manual class fights or user
 acceptance. U/M5 must complete those native integrations and tests.
 Commands from repo root:
 ```
-c++ -std=c++17 -Wall -Wextra -Werror -I native/arena tests/arena/queue_test.cpp native/arena/{queue,checkpoint}.cpp -o /tmp/arena-queue-test
+c++ -std=c++17 -Wall -Wextra -Werror -I native/arena tests/arena/queue_test.cpp native/arena/{queue,checkpoint,scorecard}.cpp -o /tmp/arena-queue-test
 /tmp/arena-queue-test
-c++ -std=c++17 -Wall -Wextra -Werror -I native/arena tests/arena/checkpoint_test.cpp native/arena/{queue,checkpoint}.cpp -o /tmp/arena-save-test
+c++ -std=c++17 -Wall -Wextra -Werror -I native/arena tests/arena/checkpoint_test.cpp native/arena/{queue,checkpoint,scorecard}.cpp -o /tmp/arena-save-test
 /tmp/arena-save-test
 ```
 
@@ -81,3 +81,26 @@ Checkpoint v2 persists these values, tests preserve exact original vitality
 after partial return/restart. V1 was an isolated domain test schema, never an
 actual integrated arena save; reader accepts it for migration and safely aborts
 unfinished V1 (no resume without vitality; default conservative 1 HP / 0 energy).
+
+## Live duel scoreboard
+
+The existing 1×1 registration, Elo, neutral returns and independent World clock
+are unchanged. Each active match accumulates effective `hit` and `heal` only
+from the two actual Battle refs (including life ID); opponent damage and self
+healing respectively. Event IDs are deduplicated and persisted. Deaths come
+from the same authoritative Result that updates Elo. In 1×1 no assists are
+possible. The elapsed time uses the fixed World 10 Hz clock from start to now,
+then freezes at completion or cancellation. No estimated damage, healing,
+fake opponents or timer-driven wins. Transfer-phase participants are not yet
+in a fight. Version 3 saves include complete score states and the most recent
+returned report per participant; old v1/v2 data still loads but historical
+scoreboards are deliberately absent rather than displaying fabricated zeros.
+
+During a real arena fight hold Tab for the non-pausing scoreboard; click to
+select the opponent. Outside arena Tab keeps the normal target-selection role.
+The final report appears after return, displays the real outcome and rating
+delta, and can be reopened from the registry's "Последний бой" button.
+No team mode is exposed yet.
+
+Native regression: `python3 tools/native_tests.py tests/arena/scorecard_test.cpp tests/arena/world_test.cpp tests/arena/route_checkpoint_test.cpp`.
+Godot integration: `godot --headless --path game --script res://tests/live_arena.gd`.

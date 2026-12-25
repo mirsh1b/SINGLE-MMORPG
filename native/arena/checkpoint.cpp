@@ -76,7 +76,7 @@ bool completed_valid(const Match&m,uint64_t last){
 }
 std::string Queue::checkpoint()const {
     std::ostringstream s;s.imbue(std::locale::classic());
-    s<<"SINGLE_ARENA 2 "<<next_instance_<<' '<<last_tick_<<' '<<ratings_.size()<<' '
+    s<<"SINGLE_ARENA 3 "<<next_instance_<<' '<<last_tick_<<' '<<ratings_.size()<<' '
      <<tickets_.size()<<' '<<matches_.size()<<'\n';
     for(const auto&[key,r]:ratings_)
         s<<"R "<<key<<' '<<r.elo<<' '<<r.wins<<' '<<r.losses<<' '<<r.draws<<'\n';
@@ -89,7 +89,8 @@ std::string Queue::checkpoint()const {
         member(s,m.a);s<<' ';member(s,m.b);
         const auto&r=m.result;
         s<<' '<<int(r.outcome)<<' '<<int(r.reason)<<' '<<r.tick<<' '<<r.death_a<<' '
-         <<r.death_b<<' '<<r.delta_a<<' '<<r.delta_b<<'\n';
+         <<r.death_b<<' '<<r.delta_a<<' '<<r.delta_b<<' '<<int(m.score.recorded)<<' '<<m.score.last_event
+         <<' '<<m.score.a.damage<<' '<<m.score.a.healing<<' '<<m.score.b.damage<<' '<<m.score.b.healing<<'\n';
     }
     return s.str();
 }
@@ -98,7 +99,7 @@ bool Queue::restore(std::string_view data,bool resume){
     if(data.empty()||data.size()>1024*1024)return false;
     Reader r{data};int version=0;uint64_t nr=0,nq=0,nm=0;
     Queue next;
-    if(!r.marker("SINGLE_ARENA")||!r.number(version)||(version!=1&&version!=2)||
+    if(!r.marker("SINGLE_ARENA")||!r.number(version)||(version<1||version>3)||
        !r.number(next.next_instance_)||next.next_instance_==0||
        next.next_instance_>uint64_t(std::numeric_limits<InstanceId>::max())+1||
        !r.number(next.last_tick_)||!r.number(nr)||!r.number(nq)||!r.number(nm)||
@@ -130,6 +131,15 @@ bool Queue::restore(std::string_view data,bool resume){
            !r.number(outcome)||outcome<0||outcome>4||!r.number(reason)||reason<0||reason>6||
            !r.number(m.result.tick)||!r.number(m.result.death_a)||!r.number(m.result.death_b)||
            !r.number(m.result.delta_a)||!r.number(m.result.delta_b))return false;
+        if(version>=3){
+            int recorded=0;auto&score=m.score;
+            if(!r.number(recorded)||recorded<0||recorded>1||!r.number(score.last_event)||
+               !r.number(score.a.damage)||!r.number(score.a.healing)||!r.number(score.b.damage)||!r.number(score.b.healing))return false;
+            const bool amounts=score.a.damage||score.a.healing||score.b.damage||score.b.healing;
+            if(score.a.damage>score_limit||score.a.healing>score_limit||score.b.damage>score_limit||score.b.healing>score_limit||
+               bool(score.last_event)!=amounts||(!recorded&&amounts)||(recorded&&phase==int(Phase::transfer)))return false;
+            score.recorded=recorded!=0;
+        }
         m.phase=Phase(phase);m.a_returned=bool(ar);m.b_returned=bool(br);
         m.result.outcome=Outcome(outcome);m.result.reason=FinishReason(reason);
         if(m.phase!=Phase::returning){

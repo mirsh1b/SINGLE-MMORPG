@@ -147,7 +147,7 @@ bool Queue::confirm_start(InstanceId id,uint64_t now){
     if(elapsed(now,m.created_tick)>=transfer_timeout){
         mark_abort(m,now,FinishReason::transfer_failed);return false;
     }
-    m.phase=Phase::active;m.start_tick=now;return true;
+    m.phase=Phase::active;m.start_tick=now;m.score.recorded=true;return true;
 }
 Result Queue::rate(Match&m,Outcome outcome,uint64_t now,uint64_t dead_a,uint64_t dead_b){
     auto&A=ratings_.try_emplace(m.a.source,Rating{}).first->second;
@@ -171,6 +171,7 @@ std::optional<Result> Queue::resolve(InstanceId id,uint64_t now,const std::vecto
     if(it==matches_.end()||it->second.phase!=Phase::active)return std::nullopt;
     auto&m=it->second;
     if(now<m.start_tick||elapsed(now,m.start_tick)>duel_timeout)return std::nullopt;
+    record_score(m,now,events);
     uint64_t dead_a=0,dead_b=0;
     for(const auto&e:events){
         if(e.kind!=combat::EventKind::death||!e.id||e.tick!=now)continue;

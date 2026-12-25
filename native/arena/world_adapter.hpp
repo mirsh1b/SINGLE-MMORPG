@@ -15,6 +15,7 @@ struct WorldStatus {
     combat::Ref opponent_ref{};
     int opponent_level=0;
     Result result{};
+    std::optional<MatchReport> report;
 };
 class WorldAdapter {
 public:
@@ -45,6 +46,7 @@ private:
     std::map<SourceId,Booking> bookings_;
     std::map<SourceId,uint64_t> next_attempt_;
     std::map<SourceId,Result> recent_;
+    std::map<SourceId,MatchReport> recent_reports_;
     static const Interior* room(const World&);
     static Vec desk(const Interior&);
     static const Actor* find(const World&,SourceId);
