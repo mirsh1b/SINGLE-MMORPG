@@ -1,47 +1,22 @@
 #include "ai_internal.hpp"
+#include "ai_pack.hpp"
 namespace mmo::combat::ai {
 namespace {
 using namespace detail;
-bool eligible_target(const Unit&u,const Unit&t,const Context&c,const MobProfile&m){
-    if(t.fighter.ref.kind==Kind::creature||!hostile(u,t,c)||
-       c.ground.protected_zone(t.fighter.space,position(t.fighter)))return false;
-    return distance(position(t.fighter),u.den_center)<=std::min(m.leash_cap,u.roam+m.leash_bonus);
-}
 const Unit* select_threat(Brain&b,const Unit&u,const Context&c,const MobProfile&m){
     const Unit* best=nullptr;int64_t score=-1;
     auto* current=c.senses.find(b.target);
-    if(current&&eligible_target(u,*current,c,m)){best=current;score=threat_value(b,current->fighter.ref);}
+    if(current&&mob_target_eligible(u,*current,c,m)){best=current;score=threat_value(b,current->fighter.ref);}
     std::vector<Threat> entries=b.threat;
     std::sort(entries.begin(),entries.end(),[](auto&a,auto&z){return a.value==z.value?a.actor<z.actor:a.value>z.value;});
     for(auto&e:entries){
         auto* candidate=c.senses.find(e.actor);
-        if(!candidate||!eligible_target(u,*candidate,c,m))continue;
+        if(!candidate||!mob_target_eligible(u,*candidate,c,m))continue;
         if(!best||e.actor==best->fighter.ref||e.value*100>score*(m.ranged?130:120)){
             best=candidate;score=e.value;
         }
     }
     return best;
-}
-const Unit* pack_assist(Brain&b,const Unit&u,const Context&c,const MobProfile&m){
-    if(!m.assist||u.den<0)return nullptr;
-    auto peers=c.senses.nearby(u.fighter.space,position(u.fighter),m.assist);
-    for(auto* leader:peers){
-        if(!alive(*leader)||leader->fighter.ref.kind!=Kind::creature||leader->fighter.ref==u.fighter.ref||leader->den!=u.den||
-           leader->assist_leader||!leader->desired_target||
-           (leader->phase!=Phase::fight&&leader->phase!=Phase::chase&&leader->phase!=Phase::alert))continue;
-        auto* victim=c.senses.find(leader->desired_target);
-        if(!victim||!eligible_target(u,*victim,c,m))continue;
-        Ref elected=u.fighter.ref;bool occupied=false;
-        for(auto* candidate:c.senses.nearby(u.fighter.space,position(leader->fighter),m.assist)){
-            if(!alive(*candidate)||candidate->fighter.ref.kind!=Kind::creature||candidate->den!=u.den)continue;
-            if(candidate->assist_leader==leader->fighter.ref)occupied=true;
-            if(candidate->phase==Phase::patrol&&!candidate->desired_target&&candidate->fighter.ref<elected)
-                elected=candidate->fighter.ref;
-        }
-        if(occupied||elected!=u.fighter.ref)continue;
-        b.assist_leader=leader->fighter.ref;return victim;
-    }
-    return nullptr;
 }
 Decision returning(Brain&b,const Unit&u,const Context&c,const MobProfile&m){
     Decision d;d.move=MoveMode::return_home;d.goal=u.home;d.speed=m.speed;
@@ -64,13 +39,25 @@ Decision mob_policy(Brain& b,const Unit&u,const Context&c){
     if(distance(position(u.fighter),u.den_center)>leash||c.ground.protected_zone(u.fighter.space,position(u.fighter)))
         return returning(b,u,c,m);
     auto* target=select_threat(b,u,c,m);
+    if(b.assist_leader){
+        auto* shared=assist_victim(u,b.assist_leader,c,m);
+        const bool direct=target&&threat_value(b,target->fighter.ref)>0;
+        if(!shared){
+            b.assist_leader={};
+            if(!direct)return returning(b,u,c,m);
+        }else if(direct&&target->fighter.ref!=shared->fighter.ref){
+            // Direct damage/taunt is real individual threat; break the
+            // support assignment rather than dragging an uninvolved leader.
+            b.assist_leader={};
+        }else target=shared;
+    }
     if(!target&&b.target)return returning(b,u,c,m);
     if(!target&&c.tick>=b.next_scan){
         b.next_scan=c.tick+5;
         if(m.hostile)for(auto* candidate:c.senses.nearby(u.fighter.space,position(u.fighter),m.aggro)){
-            if(eligible_target(u,*candidate,c,m)&&visible(u,*candidate,c)){target=candidate;break;}
+            if(mob_target_eligible(u,*candidate,c,m)&&visible(u,*candidate,c)){target=candidate;break;}
         }
-        if(!target)target=pack_assist(b,u,c,m);
+        if(!target)target=recruit_assistant(b,u,c,m);
     }
     if(!target){b.phase=Phase::patrol;return d;}
     if(b.target!=target->fighter.ref){
@@ -88,6 +75,32 @@ Decision mob_policy(Brain& b,const Unit&u,const Context&c){
         b.phase=Phase::fight;d.move=MoveMode::evade;d.goal=refuge;return d;
     }
     double dist=distance(position(u.fighter),position(target->fighter));
+    const bool close=dist<=m.reach&&visible(u,*target,c);
+    const bool too_near=m.ranged&&dist<m.reach*.48;
+    auto seek=[&](){
+        if(b.phase!=Phase::chase||distance(b.last_position,position(u.fighter))>=10){
+            b.last_position=position(u.fighter);b.last_progress_tick=c.tick;
+        }else if(c.tick>=b.last_progress_tick+20)return returning(b,u,c,m);
+        b.phase=Phase::chase;d.move=MoveMode::seek;d.goal=b.planned_goal;return d;
+    };
+    if(auto* anchor=formation_anchor(u,*target,c,m)){
+        // A real wing attempts a lateral attack position before casting.
+        // Fall back to the existing attack behaviour if terrain forbids it.
+        if(!has_effect(u.state,EffectKind::root,c.tick)&&!has_effect(u.state,EffectKind::stun,c.tick)&&
+           (!flank_point(*target,*anchor,m,position(u.fighter))||!close)){
+            if(!b.last_motion_check||c.tick>=b.last_motion_check+5){
+                Point q;
+                if(flank_position(u,*target,*anchor,c,m,q)){
+                    b.last_motion_check=c.tick;b.had_goal=true;b.planned_goal=q;b.blocked_since=0;
+                    return seek();
+                }
+                // Failed flanks are not failed pursuits. If already in range,
+                // hold a bounded retry delay, otherwise let normal pathing try.
+                if(close&&!too_near)b.last_motion_check=c.tick;
+                b.had_goal=false;
+            }else if(b.had_goal&&flank_point(*target,*anchor,m,b.planned_goal))return seek();
+        }
+    }
     auto cast=[&](SkillId id){
         auto* a=c.rules.ability(id);return a&&choose_cast(b,u,*target,d,c,*a);
     };
@@ -100,8 +113,6 @@ Decision mob_policy(Brain& b,const Unit&u,const Context&c){
     if(u.species==3&&dist>=400&&m.extra&&cast(m.extra)){b.phase=Phase::fight;return d;}
     if(u.species==7&&health(u)<35&&m.extra&&cast(m.extra)){b.phase=Phase::fight;return d;}
     if(m.special&&cast(m.special)){b.phase=Phase::fight;return d;}
-    const bool close=dist<=m.reach&&visible(u,*target,c);
-    const bool too_near=m.ranged&&dist<m.reach*.48;
     if(close&&!too_near){b.blocked_since=0;b.had_goal=false;b.phase=Phase::fight;d.move=MoveMode::hold;return d;}
     // Cache candidate path goals five ticks, preventing one A* per frame.
     if(!b.last_motion_check||c.tick>=b.last_motion_check+5){
@@ -116,9 +127,6 @@ Decision mob_policy(Brain& b,const Unit&u,const Context&c){
         if(b.blocked_since&&c.tick>=b.blocked_since+15)return returning(b,u,c,m);
         d.move=MoveMode::hold;return d;
     }
-    if(b.phase!=Phase::chase||distance(b.last_position,position(u.fighter))>=10){
-        b.last_position=position(u.fighter);b.last_progress_tick=c.tick;
-    }else if(c.tick>=b.last_progress_tick+20)return returning(b,u,c,m);
-    b.phase=Phase::chase;d.move=MoveMode::seek;d.goal=b.planned_goal;return d;
+    return seek();
 }
 }

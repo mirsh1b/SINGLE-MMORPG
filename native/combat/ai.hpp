@@ -73,6 +73,7 @@ public:
     std::vector<const Unit*> nearby(uint32_t space,Point,int radius)const;
     const std::vector<Unit>& all()const{return units_;}
     const std::vector<const Unit*>& creatures()const{return creatures_;}
+    const std::vector<const Unit*>& den_members(uint32_t space,int den)const;
     std::vector<const Unit*> nearby_casts(uint32_t space,Point,int radius)const;
     std::pair<unsigned,unsigned> crowd_around(const Unit& target,const Unit& observer)const;
 private:
@@ -81,6 +82,7 @@ private:
     using Buckets=std::map<std::tuple<uint32_t,int,int>,std::vector<const Unit*>>;
     Buckets buckets_,casts_;
     std::vector<const Unit*> creatures_;
+    std::map<std::pair<uint32_t,int>,std::vector<const Unit*>> dens_;
     struct Crowd {unsigned total=0;std::map<uint32_t,unsigned> party;};
     mutable std::map<Ref,Crowd> mob_crowd_;
     std::vector<const Unit*> nearby_in(const Buckets&,uint32_t,Point,int)const;
