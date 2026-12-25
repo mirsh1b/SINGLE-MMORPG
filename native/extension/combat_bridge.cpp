@@ -2,6 +2,7 @@
 #include "../combat/classes.hpp"
 #include <algorithm>
 #include "../combat/ai.hpp"
+#include "../encounter/boss.hpp"
 #include <map>
 namespace godot {
 namespace {
@@ -58,12 +59,28 @@ Dictionary WorldBridge::combat_state()const{
         fx["source_pos"]=Vector2(from->pos.x,from->pos.y);fx["target_pos"]=Vector2(to->pos.x,to->pos.y);
         fx["source_job"]=from->job;fx["space"]=int64_t(space);
         const auto* def=class_ability(e.ability);if(!def)def=ai::monster_ability(e.ability);
+        if(!def)def=mmo::encounter::boss::ability(e.ability);
         int ticks=def?def->cast_ticks:0;if(!ticks&&e.kind==EventKind::cast_start){
             const auto v2=world_.fight_view(e.source);if(v2.cast.active&&v2.cast.serial==e.serial)ticks=left(v2.cast.finish_tick,e.tick);
         }
         fx["cast_ticks"]=ticks;visuals.append(fx);
     }
     d["visuals"]=visuals;
+    // Current native active state, not the ephemeral cast_start event. A
+    // midcast load or nearby arrival sees the warning without replaying hits.
+    Array warnings;
+    for(const auto&[ref,unit]:nearby){
+        if(ref.kind!=Kind::creature||!unit->alive)continue;
+        auto warning=mmo::encounter::boss::telegraph(ref,world_.fight_view(ref),now);
+        if(!warning)continue;
+        Dictionary show;show["source_id"]=int64_t(ref.id);show["source_life"]=int64_t(ref.life);
+        show["skill"]=int64_t(warning.skill);show["phase"]=int(warning.cast_phase);
+        show["radius_centi"]=warning.radius_centi;show["cast_ticks"]=warning.cast_ticks;
+        show["finish_tick"]=int64_t(warning.finish_tick);show["name"]=String::utf8(warning.name_ru);
+        show["pos"]=Vector2(unit->pos.x,unit->pos.y);show["space"]=int64_t(unit->space);
+        warnings.append(show);
+    }
+    d["boss_warnings"]=warnings;
     for(const auto&[key,drop]:world_.loot().drops()){
         if(drop.claimed||!drop.spec||drop.death.killer!=world_.owner(a)||drop.death.space!=world_.combat_space(a)||drop.expires<=now)continue;
         mmo::Vec pos{drop.death.x_centi*.01,drop.death.y_centi*.01};if(mmo::distance(a.pos,pos)>32)continue;

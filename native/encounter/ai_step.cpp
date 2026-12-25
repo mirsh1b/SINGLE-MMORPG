@@ -120,7 +120,7 @@ void Encounter::prepare(World&w){
         auto&u=units[i];
         if((u.fighter.ref.kind==Kind::creature&&u.fighter.space!=0)||*u.fighter.hp<=0){decisions[i].move=ai::MoveMode::hold;continue;}
         auto& brain=brains_[u.fighter.ref];
-        decisions[i]=i<w.people_.size()?ai::npc_policy(brain,u,context):ai::mob_policy(brain,u,context);
+        decisions[i]=i<w.people_.size()?ai::npc_policy(brain,u,context):boss::mob_policy(brain,u,context);
     }
     w.traffic_.clear();
     for(size_t i=0;i<w.people_.size();++i)

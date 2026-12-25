@@ -13,11 +13,18 @@ SenseIndex::SenseIndex(const std::vector<Unit>& u):units_(u){
         ids_.emplace(v.fighter.ref,&v);
         auto p=position(v.fighter);auto key=std::make_tuple(v.fighter.space,cell(p.x),cell(p.y));
         buckets_[key].push_back(&v);
-        if(v.fighter.ref.kind==Kind::creature)creatures_.push_back(&v);
+        if(v.fighter.ref.kind==Kind::creature){
+            creatures_.push_back(&v);
+            if(v.den>=0)dens_[{v.fighter.space,v.den}].push_back(&v);
+        }
         if(v.state.cast.active&&v.state.cast.ability)casts_[key].push_back(&v);
     }
 }
 const Unit* SenseIndex::find(Ref r)const{auto i=ids_.find(r);return i==ids_.end()?nullptr:i->second;}
+const std::vector<const Unit*>& SenseIndex::den_members(uint32_t space,int den)const{
+    static const std::vector<const Unit*> empty;
+    auto i=dens_.find({space,den});return i==dens_.end()?empty:i->second;
+}
 std::vector<const Unit*> SenseIndex::nearby(uint32_t space,Point p,int r)const{return nearby_in(buckets_,space,p,r);}
 std::vector<const Unit*> SenseIndex::nearby_casts(uint32_t space,Point p,int r)const{return nearby_in(casts_,space,p,r);}
 std::vector<const Unit*> SenseIndex::nearby_in(const Buckets& buckets,uint32_t space,Point p,int r)const{

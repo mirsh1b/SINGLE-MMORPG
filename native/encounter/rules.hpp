@@ -1,6 +1,7 @@
 #pragma once
 #include "../core/world.hpp"
 #include "../combat/classes.hpp"
+#include "boss.hpp"
 #include <algorithm>
 #include <cmath>
 namespace mmo::encounter {
@@ -16,6 +17,7 @@ struct WorldRules final:combat::Rules {
     const World&w;explicit WorldRules(const World& world):w(world){}
     const combat::AbilityDef* ability(combat::SkillId id)const override{
         if(auto*d=combat::class_ability(id))return d;
+        if(auto*d=boss::ability(id))return d;
         return combat::ai::monster_ability(id);
     }
     bool permission(const combat::FighterView&a,const combat::FighterView&b,bool friendly)const override{
@@ -34,6 +36,7 @@ struct WorldRules final:combat::Rules {
     bool learned(const combat::FighterView&a,const combat::AbilityDef&d)const override{
         if(a.ref.kind!=combat::Kind::creature)return combat::class_skill_unlocked(a.job,a.level,d.id);
         for(auto&c:w.wildlife().living())if(c.id==a.ref.id){
+            if(boss::phase_skill(d.id))return boss::learned(c.kind,*a.hp,a.max_hp,d.id);
             auto&m=combat::ai::profile(c.kind);return d.id==m.special||d.id==m.extra;
         }
         return false;
