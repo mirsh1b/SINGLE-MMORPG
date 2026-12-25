@@ -1,4 +1,4 @@
-"""Run the genuine Linux launcher, exercise its local HTTP API, and optionally
+"""Run the genuine native launcher, exercise its local HTTP API, and optionally
 capture the actual embedded UI in Chromium. Uses only an isolated QA setup,
 never a user's installation or save directory. No fake browser HTML/DOM.
 """
@@ -104,9 +104,9 @@ def capture(binary, root, chromium, out, no_sandbox=False):
         state=wait_state(url,lambda s:not s['busy'])
         print('Capture real state:',state['status'],'platform:',state['platform'],'latest:',state['gameLatest'],state['launcherLatest'])
         out.mkdir(parents=True,exist_ok=True)
-        for width,height,name in [(1040,750,'launcher-desktop.png'),(390,980,'launcher-compact.png')]:
+        for width,height,name in [(1040,750,'launcher-desktop.png'),(520,980,'launcher-compact.png')]:
             profile=root/('browser-'+str(width))
-            cmd=[chromium,'--headless=new','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--disable-background-networking','--hide-scrollbars','--user-data-dir='+str(profile),f'--window-size={width},{height}','--virtual-time-budget=1500','--screenshot='+str((out/name).resolve()),url]
+            cmd=[chromium,'--headless=new','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--disable-background-networking','--hide-scrollbars','--force-device-scale-factor=1','--user-data-dir='+str(profile),f'--window-size={width},{height}','--virtual-time-budget=1500','--screenshot='+str((out/name).resolve()),url]
             if no_sandbox:cmd.insert(1,'--no-sandbox') # QA container only; never used in launcher.
             try: subprocess.run(cmd,check=True,timeout=30,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
             except subprocess.CalledProcessError as e: raise RuntimeError(e.stderr.decode(errors='replace')) from e

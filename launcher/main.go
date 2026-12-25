@@ -9,6 +9,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -84,7 +85,24 @@ func handler(a *App, prefix, host string) http.Handler {
 					}
 				}
 			case "api/quit":
+				// Consume the request and flush the complete response before
+				// notifying the process owner. In particular, exiting a GUI
+				// process while Winsock still has an unread request or buffered
+				// acknowledgment can reset the loopback connection.
+				if _, e := io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, 512)); e != nil {
+					http.Error(w, "bad quit request", http.StatusBadRequest)
+					return
+				}
+				a.beginClose()
+				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("Content-Length", "11")
+				w.Header().Set("Connection", "close")
+				_, _ = io.WriteString(w, `{"ok":true}`)
+				_ = http.NewResponseController(w).Flush()
+				// Even a disconnected client requested Exit; the operation
+				// must not leave the launcher running if flushing failed.
 				a.requestQuit()
+				return
 			default:
 				http.NotFound(w, r)
 				return
