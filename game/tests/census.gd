@@ -9,6 +9,7 @@ func _initialize():
 		if n.is_empty() or names.has(n) or level!=1 or int(a[i*18+11])!=0:quit(1);return
 		names[n]=true
 		var p:=sim.resident_traits(int(a[i*18]))
+		if p.leveling_pace<0 or p.leveling_pace>100 or p.break_percent<3 or p.break_percent>82:quit(1);return
 		var values:=[p.reaction,p.positioning,p.rotation,p.resources,p.tactics,p.teamwork,p.persistence]
 		if values.min()<0 or values.max()>100 or skills.has(str(values)):quit(1);return
 		skills[str(values)]=true

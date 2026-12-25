@@ -209,12 +209,15 @@ Decision detail::decide_npc(Brain&b,const Unit&u,const Context&c,characters::Pla
         for(auto* candidate:c.senses.nearby(u.fighter.space,position(u.fighter),12000))
             if(opponent_available(u,*candidate,c)){target=candidate;break;}
     }
-    if(!arena&&!target&&u.available_for_farm&&c.tick>=b.next_plan){
+    // A break prevents starting a grind. Keep existing fights, return fire,
+    // sales, recovery and arena opponents independent of the schedule.
+    const auto routine=characters::leveling_routine(u.fighter.ref.id);
+    if(!arena&&!target&&u.available_for_farm&&c.tick>=b.next_plan&&!routine.on_break(c.tick)){
         // Persistence changes repeat attempts, not XP or the chance of loot.
         // Preserve staggered, less frequent scans while on a gathering trip.
         const int interval=u.on_site_trip?45+u.fighter.ref.id%31:12+u.fighter.ref.id%14;
         b.next_plan=c.tick+interval*(150-s.persistence)/100;
-        bool prefer=prefers_farm(p,c.tick,hp,ep);
+        bool prefer=prefers_farm(p,c.tick,hp,ep,routine.pace);
         // Existing real party may coordinate; no party is ever created here.
         if(u.fighter.party&&s.teamwork*2+p.sociability>=150)for(auto*n:c.senses.nearby(u.fighter.space,position(u.fighter),1200)){
             if(!alive(*n)||n->fighter.party!=u.fighter.party||n->fighter.ref==u.fighter.ref)continue;

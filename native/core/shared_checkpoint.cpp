@@ -86,7 +86,7 @@ bool read_actor(Reader&r,const World&w,unsigned version,const Actor&identity,Act
        !r.number(a.hp)||!r.number(a.energy)||!r.number(a.gold)||a.gold<0||
        !r.number(a.goods)||a.goods<0||a.goods>12||
        !r.number(a.actions)||a.actions<0||
-       !r.number(intent)||intent<0||intent>int(Intent::train)||
+       !r.number(intent)||intent<0||intent>int(Intent::stroll)||
        !r.number(a.next_plan)||!r.number(a.next_action)||!r.number(a.swift_until)||!r.number(a.ready_at)||
        !r.number(a.next_room_visit)||!r.number(a.leave_room_at)||
        !r.flag(a.visiting_room)||!r.number(a.room_seat)||

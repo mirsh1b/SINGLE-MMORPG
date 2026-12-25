@@ -1,8 +1,50 @@
 #include "world.hpp"
 #include "../combat/personality.hpp"
+#include "../characters/residents.hpp"
 
 namespace mmo {
+// Use ordinary routes and the existing checkpointed plan timer. A stroll
+// offers no items, XP, free healing or immunity to attacks.
+bool World::leisure_walk(Actor& a,bool needs_recovery){
+    const auto plan=characters::leveling_routine(a.id);
+    if(needs_recovery||!plan.on_break(time_)){
+        if(a.intent==Intent::stroll){
+            a.way.clear();a.cursor=0;a.velocity={};a.intent=Intent::idle;
+            a.next_plan=time_;
+        }
+        return false;
+    }
+    if(a.intent==Intent::stroll&&a.cursor<a.way.size()){
+        follow(a);return true;
+    }
+    a.velocity={};
+    if(time_<a.next_plan)return true;
+    const auto key=mix(seed_^a.id*1531u^uint32_t(time_));
+    if(a.intent==Intent::stroll){
+        a.intent=Intent::idle;a.way.clear();a.cursor=0;
+        a.next_plan=time_+18+(100-plan.pace)/3+key%40;return true;
+    }
+    // Disperse around the nearest town square rather than piling up at
+    // a service counter. No site reservation or resource interaction.
+    Vec center=a.pos;double best=1e9;
+    for(const auto& site:terrain_.landmarks())if(site.kind==SiteKind::town){
+        Vec p=local(site.x,site.y);double d=distance(p,a.pos);
+        if(d<best){best=d;center=p;}
+    }
+    for(unsigned i=0;i<5;i++){
+        const auto k=mix(key+i);
+        Vec stop=center+Vec{double(int(k%43)-21),double(int((k/43)%31)-15)};
+        if(distance(a.pos,stop)<4||!terrain_.clear(stop))continue;
+        auto path=terrain_.path(a.pos,stop);
+        if(path.empty())continue;
+        a.way=std::move(path);a.cursor=0;a.intent=Intent::stroll;
+        follow(a);return true;
+    }
+    a.intent=Intent::idle;a.next_plan=time_+30+key%50;return true;
+}
+
 bool World::visit_room(Actor& a) {
+    const auto plan=characters::leveling_routine(a.id);
     if(a.visiting_room){
         if(a.cursor<a.way.size()){
             follow(a);a.intent=Intent::travel;return true;
@@ -13,6 +55,7 @@ bool World::visit_room(Actor& a) {
                 a.visiting_room=false;a.room_seat=-1;a.next_room_visit=time_+200;return false;
             }
             a.leave_room_at=time_+20+(mix(seed_+a.id)%30);
+            if(plan.on_break(time_))a.leave_room_at+=2*(100-plan.pace);
         }
         ledger_.advance_rest(a,time_);
         if(time_<a.leave_room_at){
@@ -25,7 +68,7 @@ bool World::visit_room(Actor& a) {
     }
     // A native, deterministic discretionary stop, not an economic reward.
     // Nearby residents choose whether to visit while they are available.
-    if(a.target>=0||time_<a.next_plan||time_<a.next_room_visit||
+    if(a.target>=0||a.intent==Intent::stroll||time_<a.next_plan||time_<a.next_room_visit||
        material_count(a)>=5||a.energy<15||a.hp<stats(a).hp/2)return false;
     const auto traits=combat::ai::personality(seed_,a.id);
     for(const auto& room:terrain_.interiors()){
@@ -34,6 +77,7 @@ bool World::visit_room(Actor& a) {
         if(distance(a.pos,entry)>38||room.contains(a.pos.x,a.pos.y))continue;
         int neighbours=0;for(const auto& other:people_)
             if(other.id!=a.id&&distance(other.pos,a.pos)<16)++neighbours;
+        if(!plan.on_break(time_)&&plan.pace>=80)return false;
         if(!combat::ai::prefers_tavern(traits,time_,100*a.energy/stats(a).energy,neighbours))return false;
         // Reserve a distinct reachable seat for each active visit; the
         // physical grid is authoritative, not the presentation chairs.

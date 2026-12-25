@@ -9,9 +9,23 @@ int main(){
     std::set<std::string_view> names;std::set<uint64_t> keys;std::set<uint16_t> ordinal;
     std::set<std::pair<int,int>> spots;std::map<int,int> villages,roles;
     std::set<std::array<unsigned,7>> profiles;
+    std::set<std::array<unsigned,3>> schedules;
+    int fast=0,slow=0,fastImpatient=0,slowPersistent=0;
     int masters=0,impatient=0,grinders=0;
     for(const auto&r:residents()){
         auto s=play_skills(r.id);
+        auto plan=leveling_routine(r.id);
+        assert(plan.period_ticks>0&&plan.offset_ticks<plan.period_ticks&&plan.pace<=100);
+        assert(schedules.insert({plan.pace,plan.period_ticks,plan.offset_ticks}).second);
+        int pauses=0;
+        for(int t=0;t<plan.period_ticks;++t){
+            pauses+=plan.on_break(t);
+            assert(plan.on_break(t)==plan.on_break(t+plan.period_ticks));
+        }
+        assert(pauses==plan.break_ticks()&&pauses>0&&pauses<plan.period_ticks);
+        fast+=plan.pace>=90;slow+=plan.pace<=10;
+        fastImpatient+=plan.pace>=90&&s.persistence<=20;
+        slowPersistent+=plan.pace<=10&&s.persistence>=80;
         std::array<unsigned,7> values{s.reaction,s.positioning,s.rotation,s.resources,s.tactics,s.teamwork,s.persistence};
         assert(profiles.insert(values).second);
         unsigned weakest=100;
@@ -33,6 +47,8 @@ int main(){
                r.pvp>=12&&r.pvp<=88&&r.craft>=12&&r.craft<=88);
         villages[r.village]++;roles[r.job]++;
     }
+    assert(schedules.size()==1999&&fast>0&&slow>0&&fastImpatient>0&&slowPersistent>0);
+    std::cout<<"Distinct schedules "<<schedules.size()<<", fast "<<fast<<", slow "<<slow<<'\n';
     assert(profiles.size()==1999&&masters>0&&masters<20&&impatient>0&&grinders>0);
     std::cout<<"Distinct skill profiles: "<<profiles.size()<<", all 90+: "<<masters<<", skilled but impatient: "<<impatient<<'\n';
     assert(names.size()==1999&&keys.size()==1999&&spots.size()==1999&&villages[0]==8);

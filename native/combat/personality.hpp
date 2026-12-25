@@ -14,7 +14,7 @@ int retreat_hp_percent(const Personality&);
 int recover_energy_percent(const Personality&);
 int maximum_level_gap(const Personality&);
 int sell_threshold(const Personality&);
-bool prefers_farm(const Personality&,uint64_t plan_tick,int health_pct,int energy_pct);
+bool prefers_farm(const Personality&,uint64_t plan_tick,int health_pct,int energy_pct,int pace=50);
 bool prefers_tavern(const Personality&,uint64_t plan_tick,int energy_pct,int actual_nearby_people);
 double peaceful_site_bias(const Personality&,bool town,bool quarry,bool cavern,double walking_distance);
 }

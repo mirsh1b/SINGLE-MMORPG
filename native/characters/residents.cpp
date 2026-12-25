@@ -11,8 +11,16 @@ constexpr std::array<ResidentIdentity,resident_count> data{{
 constexpr PlaySkills skills[]={
 #include "data/play_skills.inc"
 };
+constexpr LevelingRoutine routines[]={
+#include "data/leveling.inc"
+};
+static_assert(sizeof(routines)/sizeof(*routines)==resident_count);
 static_assert(sizeof(skills)/sizeof(*skills)==resident_count);
 static_assert(data.front().id==first_resident&&data.back().id==last_resident);
+}
+LevelingRoutine leveling_routine(uint32_t id){
+    if(!resident(id))return {50,1800,900};
+    return routines[id-first_resident];
 }
 PlaySkills play_skills(uint32_t id){
     if(!resident(id))return {50,50,50,50,50,50,50}; // non-resident test actors

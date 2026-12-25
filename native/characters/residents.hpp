@@ -11,6 +11,20 @@ struct PlaySkills {
     uint8_t reaction,positioning,rotation,resources,tactics,teamwork,persistence;
 };
 PlaySkills play_skills(uint32_t id);
+// Independent of combat persistence. The existing shared clock also
+// determines the schedule after loading a save or changing player profiles.
+struct LevelingRoutine {
+    uint8_t pace;
+    uint16_t period_ticks,offset_ticks;
+    constexpr int break_ticks()const{
+        const int chill=100-pace;
+        return period_ticks*(300+79*chill*chill/100)/10000; // 3% to 82%
+    }
+    constexpr bool on_break(uint64_t tick)const{
+        return int((tick%period_ticks+offset_ticks)%period_ticks)<break_ticks();
+    }
+};
+LevelingRoutine leveling_routine(uint32_t id);
 struct ResidentIdentity {
     uint32_t id;
     const char* name;

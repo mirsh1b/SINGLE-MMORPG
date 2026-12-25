@@ -106,7 +106,9 @@ void World::think(Actor&a){
     const int energy_at=std::max(8,st.energy*combat::ai::recover_energy_percent(traits)/100);
     if(work_shift(a)){if(a.id==4)market_merchant(a);return;}
     if(market_visit(a,sell_at))return;
+    const bool town=a.energy<energy_at||a.hp*100<st.hp*combat::ai::retreat_hp_percent(traits);
     if(visit_room(a))return;
+    if(a.target<0&&leisure_walk(a,town))return;
     if(a.target>=0 && a.cursor<a.way.size()){
         if(a.energy>st.energy*.70 && distance(a.pos,a.way.back())>60)technique(a);
         follow(a);a.intent=Intent::travel;return;}
@@ -120,7 +122,6 @@ void World::think(Actor&a){
         a.target=-1;a.next_plan=time_+3+a.id%8;
     }
     if(time_<a.next_plan)return;
-    const bool town=a.energy<energy_at||a.hp*100<st.hp*combat::ai::retreat_hp_percent(traits);
     int best=-1;double score=1e9;
     for(size_t i=0;i<terrain_.landmarks().size();++i){
         auto&s=terrain_.landmarks()[i];bool is_town=s.kind==SiteKind::town||s.kind==SiteKind::inn;

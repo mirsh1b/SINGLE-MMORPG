@@ -211,6 +211,23 @@ void skill_checks(){
     assert(cast(run(a,high)).ability==202&&cast(run(b,s)).ability==203);
     mob.u.desired_target={};a=base;
     assert(cast(run(a,high)).target==foe);
+    // A scheduled break blocks a fresh pull, never self-defense. The
+    // resident can still acquire the very same prey during a grind window.
+    const auto plan=mmo::characters::leveling_routine(npc.u.fighter.ref.id);
+    bool hunted=false,defended=false;
+    for(int tick=1;tick<=plan.period_ticks;tick++){
+        Brain idle=base;idle.target={};
+        auto decision=run(idle,high,tick);
+        if(plan.on_break(tick)){
+            assert(!decision.desired_target);
+            if(!defended){
+                idle.threat.push_back({foe,10,uint64_t(tick)});
+                assert(run(idle,high,tick).desired_target==foe);
+                defended=true;
+            }
+        }else if(decision.desired_target==foe)hunted=true;
+    }
+    assert(hunted&&defended);
     s=high;s.persistence=0;a=b=base;a.phase=b.phase=Phase::fight;mob.hp=0;
     run(a,high);run(b,s);
     assert(a.next_plan==105&&b.next_plan==205);

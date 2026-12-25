@@ -40,9 +40,9 @@ int sell_threshold(const Personality& p){
     // travel if they prefer gathering rather than rapid sales.
     return std::clamp(5+int(p.greed)/25-int(p.trade)/23,2,9);
 }
-bool prefers_farm(const Personality& p,uint64_t tick,int hp,int energy){
+bool prefers_farm(const Personality& p,uint64_t tick,int hp,int energy,int pace){
     if(hp<=retreat_hp_percent(p)||energy<=recover_energy_percent(p))return false;
-    int chance=std::clamp(22+int(p.farming)/2+int(p.bravery)/4-int(p.trade)/5,15,85);
+    int chance=std::clamp(22+int(p.farming)/2+int(p.bravery)/4-int(p.trade)/5+(pace-50)/2,10,95);
     return roll(p.key,tick/20,0xfab3d38eull)<chance;
 }
 bool prefers_tavern(const Personality& p,uint64_t tick,int energy,int nearby){

@@ -12,7 +12,7 @@
 #include <vector>
 namespace mmo {
 enum class Job:int { warrior=0, ranger=1, mage=2, greatsword=3 };
-enum class Intent:int { idle, travel, gather, sell, recover, train };
+enum class Intent:int { idle, travel, gather, sell, recover, stroll };
 struct Stats {int hp,energy,damage;double speed,reach;};
 Stats stats(Job j,int level);
 struct Actor {
@@ -160,6 +160,7 @@ private:
     uint64_t time_=0;
     void think(Actor&);
     bool visit_room(Actor&);
+    bool leisure_walk(Actor&,bool needs_recovery);
     bool work_shift(Actor&);
     void move(Actor&,Vec);
     void follow(Actor&);

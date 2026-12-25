@@ -1,9 +1,16 @@
 extends Control
 ## Offline local chat. Commands inspect the live state, never fabricate a raid or economy.
 const ResidentNames=preload("res://scripts/resident_names.gd")
-const INTENTS:=["ожидаю","в пути","собираю ресурсы","продаю товары","отдыхаю","исследую"]
+const INTENTS:=["ожидаю","в пути","собираю ресурсы","продаю товары","отдыхаю","гуляю"]
 var feed:=Label.new()
 var editor:=LineEdit.new()
+static func pace_title(pace:int)->String:
+	if pace>=90:return "Заядлый гриндер"
+	if pace>=70:return "Играет интенсивно"
+	if pace>=40:return "Ровный темп"
+	if pace>=20:return "Без спешки"
+	return "Играет в своё удовольствие"
+
 static func display_name(id:int)->String:
 	return ResidentNames.label(id)
 
@@ -87,6 +94,8 @@ func submit(raw:String):
 					line("Реакция %d · Позиционирование %d"%[p.reaction,p.positioning])
 					line("Ротация %d · Управление ресурсами %d"%[p.rotation,p.resources])
 					line("Тактика %d · Командность %d · Упорство %d"%[p.tactics,p.teamwork,p.persistence])
+					line("Темп прокачки %d/100 · %s"%[p.leveling_pace,pace_title(p.leveling_pace)])
+					line("По плану на отдых — %d%% времени"%p.break_percent)
 					editor.clear()
 					open()
 					return
