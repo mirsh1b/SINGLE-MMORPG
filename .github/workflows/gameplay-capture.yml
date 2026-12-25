@@ -1,0 +1,85 @@
+name: Real Godot gameplay capture
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/gameplay-capture.yml'
+      - 'game/tests/boss_capture.gd'
+      - 'tools/capture/validate_capture.py'
+permissions:
+  contents: read
+concurrency:
+  group: real-gameplay-capture-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    # Standard hosted runner for this PUBLIC repo only, no paid runner,
+    # release publication, deployment or write-capable token.
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GALLIUM_DRIVER: llvmpipe
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch verified official Godot 4.8 Linux editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset=Godot_v4.8-stable_linux.x86_64.zip
+          curl --fail --location --retry 2 --max-time 180 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/$asset" -o "$RUNNER_TEMP/$asset"
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $RUNNER_TEMP/$asset" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/$asset" -d "$RUNNER_TEMP/godot"
+          executable="$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          chmod +x "$executable"
+          "$executable" --version | grep -F '4.8.stable.official.6b1d9928d'
+          echo "GODOT=$executable" >> "$GITHUB_ENV"
+      - name: Check graphical software renderer tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v xvfb-run || ! command -v xauth || ! command -v ffmpeg || ! dpkg -s libgl1-mesa-dri >/dev/null 2>&1; then
+            sudo apt-get update -q
+            sudo apt-get install -y --no-install-recommends xvfb xauth ffmpeg libgl1-mesa-dri
+          fi
+          command -v xvfb-run
+          command -v ffmpeg
+      - name: Compile matching native game and import scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          JOBS=4 sh tools/native_sdk.sh
+          "$GODOT" --headless --path game --editor --import --quit
+      - name: Render real Basalt Sentinel encounter
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/gameplay-capture
+          # Actual X11/OpenGL software rendering, never headless Movie Maker.
+          xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' "$GODOT" \
+            --path game --rendering-method gl_compatibility --rendering-driver opengl3 \
+            --resolution 1280x720 --audio-driver Dummy --fixed-fps 10 --disable-vsync \
+            --script res://tests/boss_capture.gd -- --capture-dir "$PWD/build/gameplay-capture"
+      - name: Encode seven-second GIF and verify real changing frames
+        shell: bash
+        run: |
+          set -euo pipefail
+          ffmpeg -v error -framerate 10 -i build/gameplay-capture/frames/frame-%03d.png \
+            -filter_complex_threads 1 -filter_complex '[0:v]scale=960:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a' \
+            -loop 0 build/gameplay-capture/boss.gif
+          python3 tools/capture/validate_capture.py build/gameplay-capture
+      - name: Retain verified PNG, GIF and event receipt only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: godot-boss-capture-${{ github.sha }}
+          path: |
+            build/gameplay-capture/boss.png
+            build/gameplay-capture/boss.gif
+            build/gameplay-capture/receipt.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
