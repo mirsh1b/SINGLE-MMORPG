@@ -1,5 +1,6 @@
 #pragma once
 #include "terrain.hpp"
+#include "foot_traffic.hpp"
 #include "../items/ledger.hpp"
 #include "../encounter/encounter.hpp"
 #include "../arena/world_adapter.hpp"
@@ -133,6 +134,7 @@ private:
     Terrain terrain_;
     creatures::Population wildlife_;
     std::vector<Actor> people_;
+    FootTraffic traffic_;
     services::Ledger ledger_;
     items::Ledger gear_;int slot_=0;
     items::Market market_;

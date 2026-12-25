@@ -55,6 +55,10 @@ void Encounter::manual_move(World&w){
 }
 bool Encounter::controlled_path(World&w,Actor&a,ai::Point goal){
     auto r=actor_ref(w,a);auto& m=motion_[r];auto p=fine(goal);
+    // A distant roaming target can change its attack position every five
+    // ticks. Stay on the same road until a local correction is meaningful.
+    if(a.id!=1&&m.active&&a.cursor<a.way.size()&&!space(w,a)&&
+       distance(a.pos,p)>14&&ai::distance(m.goal,goal)<=400)return true;
     if(!m.active||ai::distance(m.goal,goal)>35||(a.cursor>=a.way.size()&&distance(a.pos,p)>.15&&w.time_>=m.retry)){
         m.active=true;m.goal=goal;m.retry=w.time_+5;
         auto path=w.combat_path(space(w,a),a.pos,p);

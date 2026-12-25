@@ -1,5 +1,6 @@
 #include "respawn_policy.hpp"
 #include <algorithm>
+#include <cstdlib>
 #include <set>
 namespace mmo::combat::ai {
 unsigned active_grinders(const std::vector<GrinderSample>& samples,int den,Point center,int radius,

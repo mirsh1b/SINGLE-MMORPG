@@ -23,12 +23,16 @@ const Unit* farm_pick(const Unit&u,const Context&c,const Personality&p){
         if(!mob_available(u,v,c)||v.species<0||v.species>7)continue;
         const int gap=v.fighter.level-u.fighter.level;
         if(gap>maximum_level_gap(p)||gap< -7)continue;
+        // A periodic hunt roll should not undo a long trip to a resource
+        // or town. Nearby prey is still an opportunity, hits still override.
+        const double range=distance(position(u.fighter),position(v.fighter));
+        if(u.on_site_trip&&range>1200)continue;
         if(profile(v.species).elite&&p.bravery<70)continue;
         auto [crowd,allies]=c.senses.crowd_around(v,u);
         if(profile(v.species).elite&&allies<1&&gap>=0)continue;
         // Distance and level dominate, individual greed/exploration/caution/
         // actual party affiliation change ranking rather than fake NPC loot.
-        double score=distance(position(u.fighter),position(v.fighter))/100.*(1.05-p.exploring*.004);
+        double score=range/100.*(1.05-p.exploring*.004);
         score+=std::max(0,gap)*(3.+p.caution*.04-p.bravery*.025);
         score-=v.fighter.level*(p.greed*.012+p.farming*.008);
         score+=crowd*(1.5+p.caution*.023)-allies*(p.sociability*.04);

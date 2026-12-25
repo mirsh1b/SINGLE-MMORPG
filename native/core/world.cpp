@@ -58,10 +58,18 @@ void World::move(Actor&a,Vec d){
     const int bp=a.hp>0?encounter_.move_bp(encounter_.actor_ref(*this,a),time_):0;
     Vec prev=a.pos;a.pos=combat_move(combat_space(a),a.pos,d*(speed(a)*step_seconds*bp/10000.));
     a.velocity=(a.pos-prev)*(1/step_seconds);
-    if(distance(a.velocity,{})>.01)a.direction=std::abs(a.velocity.x)>std::abs(a.velocity.y)?(a.velocity.x>0?1:3):(a.velocity.y>0?0:2);
+    if(distance(a.velocity,{})>.01){
+        // Keep the current sprite axis on near-diagonals while sidestepping.
+        double bias=a.id==1?1.:(a.direction%2?.8:1.25);
+        a.direction=std::abs(a.velocity.x)>std::abs(a.velocity.y)*bias?(a.velocity.x>0?1:3):(a.velocity.y>0?0:2);
+    }
 }
 void World::follow(Actor&a){
     if(a.cursor>=a.way.size()){a.velocity={};return;}
+    if(a.id!=1&&!combat_space(a)){
+        move(a,traffic_.steer(terrain_,a,speed(a)*step_seconds));
+        return;
+    }
     Vec delta=a.way[a.cursor]-a.pos;double len=distance(delta,{});
     if(len<.12){++a.cursor;if(a.cursor>=a.way.size()){a.velocity={};return;}delta=a.way[a.cursor]-a.pos;len=distance(delta,{});}
     move(a,delta*(1/std::max(len,speed(a)*step_seconds)));
@@ -122,7 +130,10 @@ void World::think(Actor&a){
         if(d<score){score=d;best=int(i);}
     }
     if(best<0)return;
-    auto&s=terrain_.landmarks()[best];a.way=terrain_.path(a.pos,local(s.x,s.y));a.cursor=0;
+    auto&s=terrain_.landmarks()[best];Vec center=local(s.x,s.y);
+    auto stop=site_approach(terrain_,center,mix(seed_+a.id*73+best*151));
+    a.way=terrain_.path(a.pos,stop);a.cursor=0;
+    if(a.way.empty())a.way=terrain_.path(a.pos,center);
     if(a.way.empty()){a.next_plan=time_+20;return;}
     a.target=best;a.intent=Intent::travel;
 }

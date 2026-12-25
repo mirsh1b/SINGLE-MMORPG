@@ -52,8 +52,14 @@ int main(){
      double duration=len/stats(Job::warrior,1).speed;assert(duration>=120&&duration<=180);
      std::cout<<"Lipovets -> Rubezh: "<<len<<" walking cells, "<<duration<<" s as warrior\n";}
     // Shared interaction: human uses the same harvest and XP rules as AI.
-    World p(0);assert(p.go_to(local(87,111)));for(int i=0;i<1800;++i)p.tick();
-    p.command({{},true});p.tick();assert(p.people()[0].goods==1&&p.people()[0].xp==combat::xp_for_harvest(1,1,1));
+    World p(0);assert(p.use_profile(0,Job::warrior));
+    Vec quarry=local(119,63); // Starter ore. The forest grove requires a higher level.
+    assert(p.go_to(quarry));
+    for(int i=0;i<1800&&distance(p.player().pos,quarry)>.2;++i)p.tick();
+    assert(distance(p.player().pos,quarry)<.2);
+    int before_xp=p.player().xp;
+    p.command({{},true});p.tick();
+    assert(p.material_count(p.player())==1&&p.player().xp-before_xp==combat::xp_for_harvest(1,1,1));
     std::cout<<"World sites: "<<sites().size()<<"; autonomous NPCs: "<<a.people().size()-1<<"; leveled: "<<advanced<<"\n";
     World large(1999);
     auto start=std::chrono::steady_clock::now();

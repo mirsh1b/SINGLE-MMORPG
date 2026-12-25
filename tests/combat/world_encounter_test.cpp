@@ -57,7 +57,8 @@ int main(){
     // monster identities, actual positions and combat/brain timers preserved.
     auto shared=w.shared_checkpoint(),enc=w.encounter_checkpoint(),svc=w.service_checkpoint(),gear=items::encode(w.gear());
     World clone(8,52);assert(clone.use_profile(0,Job::warrior));clone.player()=w.player();
-    assert(clone.restore_items(gear)&&clone.restore_shared(shared)&&clone.restore_services(svc));
+    assert(clone.restore_items(gear)&&clone.restore_arena(w.arena_checkpoint(),true));
+    assert(clone.restore_shared(shared)&&clone.restore_services(svc)&&clone.restore_market(w.market_checkpoint()));
     assert(clone.restore_encounter(enc)&&clone.encounter_checkpoint()==enc);
     auto before=clone.encounter_checkpoint();
     assert(!clone.restore_encounter(enc+"BAD")&&clone.encounter_checkpoint()==before);

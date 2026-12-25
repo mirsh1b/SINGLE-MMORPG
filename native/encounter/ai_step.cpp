@@ -90,7 +90,8 @@ void Encounter::prepare(World&w){
         if(i<w.people_.size()){
             auto&a=w.people_[i];u.speed=int(w.speed(a)*100);u.goods=w.material_count(a)+w.trade_gear_count(a)*6;
             u.assigned_service=std::any_of(staff.begin(),staff.end(),[&](auto&s){return s.actor_id==a.id&&s.on_duty(w.time_);});
-            u.available_for_farm=!w.arena_lobby_busy(a)&&!w.market_goal_active(a.id);
+            u.available_for_farm=!a.visiting_room&&!w.arena_lobby_busy(a)&&!w.market_goal_active(a.id);
+            u.on_site_trip=a.target>=0;
             if(auto* ids=class_skill_ids(u.fighter.job))for(auto id:*ids)if(class_skill_unlocked(u.fighter.job,a.level,id))u.skills.push_back(id);
         }else{
             auto&c=w.wildlife_.members_[i-w.people_.size()];const auto&d=w.wildlife_.dens_[c.den];
@@ -109,6 +110,9 @@ void Encounter::prepare(World&w){
         auto& brain=brains_[u.fighter.ref];
         decisions[i]=i<w.people_.size()?ai::npc_policy(brain,u,context):ai::mob_policy(brain,u,context);
     }
+    w.traffic_.clear();
+    for(size_t i=0;i<w.people_.size();++i)
+        if(!fighter[i].space&&w.people_[i].hp>0)w.traffic_.add(w.people_[i]);
     for(size_t i=1;i<w.people_.size();i++)move_actor(w,w.people_[i],std::move(decisions[i]));
     std::set<uint32_t> blocked;
     std::map<uint32_t,int> multipliers;

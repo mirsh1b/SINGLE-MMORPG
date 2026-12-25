@@ -60,7 +60,8 @@ int main(){
         for(size_t i=1;i<previous.size();i++){
             Vec a=previous[i].pos,b=social.people()[i].pos;
             bool old=r.contains(a.x,a.y),now=r.contains(b.x,b.y);
-            assert(t.clear(b));
+            // A real match has its own geometry outside the continent.
+            assert(social.combat_clear(social.combat_space(social.people()[i]),b));
             if(old==now)continue;
             assert(b.x>=sill.x-1.5&&b.x<=sill.x+.5&&std::abs(b.y-(r.door_y+1))<.8);
             transitions++;
