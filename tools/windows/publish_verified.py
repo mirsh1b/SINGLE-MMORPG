@@ -74,7 +74,11 @@ def main():
     args = [str(folder/name) for name in NAMES]
     gh('release', 'create', TAG, *args, '--repo', REPO, '--target', commit, '--draft', '--title', 'SINGLE MMORPG v0.1.1 · Windows x64', '--notes-file', str(notes))
     for i in range(10):
-        draft = api(f'releases/tags/{TAG}')
+        # Drafts are returned by the authenticated release collection/ID,
+        # not the public tags endpoint (which can return HTTP 404).
+        matches = [r for r in api('releases?per_page=100') if r['tag_name'] == TAG]
+        require(len(matches) == 1, 'Expected one staged draft release')
+        draft = api(f"releases/{matches[0]['id']}")
         try:
             verify_remote(draft, files, True)
             break
@@ -83,7 +87,7 @@ def main():
             time.sleep(3)
     require(draft['target_commitish'] == commit, 'Draft target differs from verified build')
     require(api('releases/latest')['tag_name'] == PREVIOUS, 'Stable tag advanced while staging; no public change made')
-    gh('release', 'edit', TAG, '--repo', REPO, '--draft=false', '--latest')
+    gh('api', '--method', 'PATCH', f"repos/{REPO}/releases/{draft['id']}", '-F', 'draft=false', '-f', 'make_latest=true')
     for i in range(10):
         release = api('releases/latest')
         if release['tag_name'] == TAG: break

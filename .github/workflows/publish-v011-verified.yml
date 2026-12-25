@@ -1,0 +1,45 @@
+name: Publish already verified v0.1.1 draft
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v011-verified.yml'
+permissions:
+  contents: read
+jobs:
+  publish_exact_draft:
+    # One explicitly authorized recovery. Fixed run/artifact, source, release
+    # ID and three digests. Never creates or overwrites a release or rebuilds.
+    if: ${{ github.repository == 'mirsh1b/SINGLE-MMORPG' && !github.event.repository.private && contains(github.event.head_commit.message, '[publish verified v0.1.1]') }}
+    runs-on: windows-2022
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: single-mmorpg-stable-v0.1.1
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: single-mmorpg-windows-amd64
+          path: verified-windows-artifact
+          run-id: 51845720906
+          repository: mirsh1b/SINGLE-MMORPG
+          github-token: ${{ github.token }}
+      - name: Verify native-gated artifact and exact draft then publish once by ID
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINGLE_RESUME_DRAFT: '497714115'
+        run: |
+          python -X utf8 tools/windows/resume_verified_v011.py verified-windows-artifact
+          if ($LASTEXITCODE -ne 0) { throw 'Exact draft recovery failed; no replacement release created' }
+      - name: Real published old Windows launcher updates via public stable API
+        shell: pwsh
+        run: |
+          python -X utf8 tools/launcher/qa_public_update.py verified-windows-artifact/launcher-manifest-v1.json
+          if ($LASTEXITCODE -ne 0) { throw 'Live public client update verification failed' }
