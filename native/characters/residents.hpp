@@ -6,6 +6,11 @@
 namespace mmo::characters {
 constexpr uint32_t first_resident=2,last_resident=2000;
 constexpr size_t resident_count=last_resident-first_resident+1;
+// Decision making only. Never used in combat stats, rewards or matchmaking.
+struct PlaySkills {
+    uint8_t reaction,positioning,rotation,resources,tactics,teamwork,persistence;
+};
+PlaySkills play_skills(uint32_t id);
 struct ResidentIdentity {
     uint32_t id;
     const char* name;

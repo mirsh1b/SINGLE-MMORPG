@@ -9,6 +9,9 @@ Dictionary WorldBridge::resident_traits(int id)const{
     d["caution"]=int(p.caution);d["sociability"]=int(p.sociability);d["trade"]=int(p.trade);
     d["exploring"]=int(p.exploring);d["tavern"]=int(p.tavern);d["farming"]=int(p.farming);
     if(const auto* r=mmo::characters::resident(uint32_t(id))){
+        auto s=mmo::characters::play_skills(r->id);
+        d["reaction"]=s.reaction;d["positioning"]=s.positioning;d["rotation"]=s.rotation;
+        d["resources"]=s.resources;d["tactics"]=s.tactics;d["teamwork"]=s.teamwork;d["persistence"]=s.persistence;
         d["ambition"]=r->ambition;d["thrift"]=r->thrift;d["trust"]=r->trust;d["pvp"]=r->pvp;d["craft"]=r->craft;
         d["village"]=r->village;d["login_ordinal"]=r->login_ordinal;
     }

@@ -1,4 +1,4 @@
-#include "../../native/combat/ai.hpp"
+#include "../../native/combat/ai_internal.hpp"
 #include "../../native/combat/battle.hpp"
 #include "../../native/combat/classes.hpp"
 #include <cassert>
@@ -30,6 +30,7 @@ struct GameRules final:Rules {
         return class_ability(id);
     }
     bool permission(const FighterView&a,const FighterView&b,bool friendly)const override{
+        if(a.space||b.space)return a.space==b.space&&((a.ref==b.ref)==friendly);
         bool allied=(a.ref.kind==Kind::creature)==(b.ref.kind==Kind::creature);
         return friendly?allied:!allied&&!ground.protected_zone(a.space,position(a))&&!ground.protected_zone(b.space,position(b));
     }
@@ -109,7 +110,7 @@ void policy_checks(){
     // An actual area cast from sentinel triggers available avoidance and only
     // produces a movement command. The policy does not alter either HP.
     Body sentinel({Kind::creature,600,1},{1000,1200},65,255,6);
-    uint32_t cautious=2;while(personality(52,cautious).caution<30)cautious++;
+    uint32_t cautious=2;while(personality(52,cautious).caution<30||mmo::characters::play_skills(cautious).reaction<70)cautious++;
     Body ranger({Kind::npc,cautious,1},{1255,1200},65,1);
     sentinel.u.state.cast={sentinel.u.fighter.ref,1097,1,112,100,false,true};
     ranger.ai.owner=ranger.u.fighter.ref;ranger.ai.target=sentinel.u.fighter.ref;
@@ -164,8 +165,92 @@ Result fight(unsigned seed){
     }
     result.hp=npc.hp;result.mob_hp=mob.hp;return result;
 }
+using mmo::characters::PlaySkills;
+void skill_checks(){
+    Field field;GameRules rules(field);
+    Body npc({Kind::npc,2,1},{1200,1200},30,1);
+    Body mob({Kind::creature,300,1},{1500,1200},30,255,0);
+    Body ally({Kind::npc,5,1},{1350,1200},30,1);
+    const auto foe=mob.u.fighter.ref;
+    Brain base;base.owner=npc.u.fighter.ref;base.target=foe;
+    auto run=[&](Brain& b,PlaySkills s,uint64_t tick=100){
+        std::vector<Unit> units{npc.u,mob.u,ally.u};SenseIndex senses(units);
+        return detail::decide_npc(b,npc.u,{tick,52,senses,rules,field},s);
+    };
+    auto cast=[](const Decision&d){
+        for(auto&r:d.requests)if(r.kind==CommandKind::Cast)return r;
+        return Request{};
+    };
+    const PlaySkills high{100,100,100,100,100,100,100};
+    auto s=high;
+    // Keep body, terrain, enemy, existing traits and equipment constant.
+    Brain a=base,b=base;
+    mob.u.state.cast={npc.u.fighter.ref,1001,1,106,100,false,true};
+    s.reaction=0;
+    assert(cast(run(a,high)).ability==204&&cast(run(b,s)).ability!=204);
+    npc.u.state.cast={foe,204,1,103,100,false,true};
+    auto ongoing=run(a,high,101);
+    assert(ongoing.move==MoveMode::hold&&ongoing.requests.empty());
+    npc.u.state.cast={};s=high;s.tactics=0;a=b=base;
+    assert(cast(run(a,high)).ability==204&&cast(run(b,s)).ability!=204);
+    mob.u.state.cast={};a=b=base;s=high;s.rotation=40;
+    assert(cast(run(a,high)).ability==203&&cast(run(b,s)).ability==201);
+    s=high;s.resources=0;a=b=base;
+    npc.res=recover_energy_percent(personality(52,2))+10;
+    assert(!cast(run(a,high)).ability&&cast(run(b,s)).ability==203);
+    npc.res=100;npc.u.skills.clear();mob.u.fighter.x_centi=1350;
+    s=high;s.positioning=0;a=b=base;
+    assert(run(a,high).move==MoveMode::seek&&run(b,s).move==MoveMode::hold);
+    npc.u.fighter.job=2;npc.u.skills={301,302,303,304};
+    mob.u.desired_target=ally.u.fighter.ref;ally.hp=ally.u.fighter.max_hp/3;
+    a=b=base;s=high;s.teamwork=0;
+    auto rescue=cast(run(a,high));
+    assert(rescue.target==ally.u.fighter.ref&&rescue.ability==303&&cast(run(b,s)).target==foe);
+    npc.u.fighter.job=1;npc.u.skills={201,202,203,204};
+    mob.u.fighter.x_centi=1500;a=b=base;
+    assert(cast(run(a,high)).ability==202&&cast(run(b,s)).ability==203);
+    mob.u.desired_target={};a=base;
+    assert(cast(run(a,high)).target==foe);
+    s=high;s.persistence=0;a=b=base;a.phase=b.phase=Phase::fight;mob.hp=0;
+    run(a,high);run(b,s);
+    assert(a.next_plan==105&&b.next_plan==205);
+    assert(npc.hp==npc.u.fighter.max_hp&&npc.res==100);
+    std::cout<<"All seven decision axes isolated, no direct HP/resource writes.\n";
+}
+// Mirror two policies with identical bodies, including class and level.
+// No free hits, stat bonuses or special permissions for the stronger profile.
+int duel(int job,int level,int gap,bool swap,PlaySkills specialist,PlaySkills novice){
+    Field field;GameRules rules(field);Battle battle;
+    Body left({Kind::npc,2,1},{900,1200},level,job),right({Kind::npc,3,1},{900+gap,1200},level,job);
+    left.u.fighter.space=right.u.fighter.space=1;
+    auto& expert=swap?right:left;auto& other=swap?left:right;
+    for(uint64_t tick=1;tick<=900;tick++){
+        snapshot(left,battle);snapshot(right,battle);
+        std::vector<Unit> units{left.u,right.u};SenseIndex senses(units);
+        Context c{tick,52,senses,rules,field};
+        auto x=detail::decide_npc(expert.ai,expert.u,c,specialist);
+        auto y=detail::decide_npc(other.ai,other.u,c,novice);
+        for(auto&r:x.requests)assert(battle.submit(r)==SubmitCode::queued);
+        for(auto&r:y.requests)assert(battle.submit(r)==SubmitCode::queued);
+        move(expert,x,field);move(other,y,field);
+        std::vector<FighterView> views{left.u.fighter,right.u.fighter};
+        assert(battle.step(tick,views,rules));
+        for(auto* u:{&left,&right})observe_events(u->ai,u->u.fighter.ref,battle.events(),tick);
+        if(!expert.hp||!other.hp)return (expert.hp>0)-(other.hp>0);
+    }
+    return 0;
+}
+void paired_duels(){
+    int wins=0,losses=0,draws=0;
+    for(int job=0;job<3;job++)for(int level:{1,10,40,85})for(int gap:{110,260,440,650,950})for(bool swap:{false,true}){
+        int result=duel(job,level,gap,swap,mmo::characters::play_skills(2),{20,20,20,20,20,20,95});
+        wins+=result>0;losses+=result<0;draws+=!result;
+    }
+    std::cout<<"Mirror duels, skilled/impatient vs novice/persistent: "<<wins<<" wins, "<<losses<<" losses, "<<draws<<" draws\n";
+    assert(wins>=90&&wins+losses>=110);
+}
 int main(){
-    policy_checks();
+    policy_checks();skill_checks();paired_duels();
     int outcomes[6]{},hits=0,casts=0,evades=0;
     for(unsigned seed=0;seed<1000;seed++){
         auto a=fight(seed),b=fight(seed);assert(a.tuple()==b.tuple());

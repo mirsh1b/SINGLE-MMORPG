@@ -8,7 +8,18 @@ using namespace characters;
 int main(){
     std::set<std::string_view> names;std::set<uint64_t> keys;std::set<uint16_t> ordinal;
     std::set<std::pair<int,int>> spots;std::map<int,int> villages,roles;
+    std::set<std::array<unsigned,7>> profiles;
+    int masters=0,impatient=0,grinders=0;
     for(const auto&r:residents()){
+        auto s=play_skills(r.id);
+        std::array<unsigned,7> values{s.reaction,s.positioning,s.rotation,s.resources,s.tactics,s.teamwork,s.persistence};
+        assert(profiles.insert(values).second);
+        unsigned weakest=100;
+        for(int i=0;i<6;i++){assert(values[i]<=100);weakest=std::min(weakest,values[i]);}
+        assert(s.persistence<=100);
+        masters+=weakest>=90&&s.persistence>=90;
+        impatient+=weakest>=80&&s.persistence<20;
+        grinders+=weakest<50&&s.persistence>=90;
         assert(resident(r.id)==&r&&resident_name(r.id)==r.name);
         assert(names.insert(r.name).second&&keys.insert(r.traits.key).second&&ordinal.insert(r.login_ordinal).second);
         assert(spots.emplace(r.birth_x,r.birth_y).second);
@@ -22,6 +33,8 @@ int main(){
                r.pvp>=12&&r.pvp<=88&&r.craft>=12&&r.craft<=88);
         villages[r.village]++;roles[r.job]++;
     }
+    assert(profiles.size()==1999&&masters>0&&masters<20&&impatient>0&&grinders>0);
+    std::cout<<"Distinct skill profiles: "<<profiles.size()<<", all 90+: "<<masters<<", skilled but impatient: "<<impatient<<'\n';
     assert(names.size()==1999&&keys.size()==1999&&spots.size()==1999&&villages[0]==8);
     assert(!resident(0)&&!resident(1)&&!resident(2001)&&resident_name(1)=="Герой");
     for(auto&[id,n]:villages)std::cout<<"Village "<<id<<"="<<n<<'\n';

@@ -53,16 +53,19 @@ bool attack_position(const Unit&u,const Unit&t,const Context&c,int preferred,Poi
     if(distance(source,target)>preferred*3&&legal_ring(target)&&clear_and_path(u,c,target)){answer=target;return true;}
     return false;
 }
-bool dodge(const Unit&u,const Context&c,Point&answer){
+bool dodge(const Unit&u,const Context&c,Point&answer,int delay){
     if(has_effect(u.state,EffectKind::root,c.tick)||has_effect(u.state,EffectKind::stun,c.tick))return false;
+    const bool resident=u.fighter.ref.kind==Kind::npc;
     Point source=position(u.fighter);
     struct Danger{Point center;int radius=0;uint64_t finish=0;Ref caster{};};
     std::vector<Danger> danger;
     for(auto* caster:c.senses.nearby_casts(u.fighter.space,source,1000)){
         if(!hostile(u,*caster,c))continue;
         auto& pending=caster->state.cast;
-        if(!pending.active||!pending.ability||pending.finish_tick<=c.tick||pending.finish_tick>c.tick+12)continue;
+        if(!pending.active||!pending.ability||pending.finish_tick<c.tick||(!resident&&pending.finish_tick==c.tick)||pending.finish_tick>c.tick+12)continue;
         auto* ability=c.rules.ability(pending.ability);if(!ability||ability->damage_bp<=0)continue;
+        // A visible telegraph must have been active for the observer's reaction time.
+        if(delay>0&&pending.finish_tick-c.tick+delay>ability->cast_ticks)continue;
         auto* recipient=c.senses.find(pending.target);
         Point center=position(caster->fighter);int radius=0;
         bool own_area=ability->target==TargetMode::enemy_area&&ability->range_centi==0;
@@ -74,12 +77,22 @@ bool dodge(const Unit&u,const Context&c,Point&answer){
         }else if(ability->target==TargetMode::enemy_area&&recipient){
             center=position(recipient->fighter);radius=ability->radius_centi;
         }
-        if(radius>0&&distance(source,center)<=radius+15&&visible(*caster,u,c))
+        // Movement precedes resolution, including on the impact tick. Stay
+        // clear until impact instead of stepping back into range a tick early.
+        const double gap=distance(source,center)-radius;
+        const double step=std::max(1,u.speed)/10.;
+        if(resident){
+            const auto ticks=pending.finish_tick-c.tick+1;
+            if(gap+ticks*step<=0)continue; // can't outrun it, keep attacking
+            if(u.state.cast.active&&u.state.cast.finish_tick<=pending.finish_tick&&
+               (u.state.cast.finish_tick<=c.tick||gap+(pending.finish_tick-u.state.cast.finish_tick)*step>0))continue;
+        }
+        if(radius>0&&gap<=(resident?step+15:15)&&visible(*caster,u,c))
             danger.push_back({center,radius,pending.finish_tick,caster->fighter.ref});
     }
     if(danger.empty())return false;
     std::sort(danger.begin(),danger.end(),[](auto&a,auto&b){return std::tie(a.finish,a.caster)<std::tie(b.finish,b.caster);});
-    int possible=std::max(15,int((danger[0].finish-c.tick)*uint64_t(std::max(50,u.speed))/10));
+    int possible=std::max(15,int((danger[0].finish-c.tick+(resident?1:0))*uint64_t(std::max(50,u.speed))/10));
     struct Candidate {Point p;double score;};std::vector<Candidate> options;
     auto margin=[&](Point p){double m=1e9;for(auto&d:danger)m=std::min(m,distance(p,d.center)-d.radius);return m;};
     const double initial=margin(source);

@@ -26,5 +26,7 @@ func _test():
 	ck(rows.world.contains("\nFOES 633\n"),"Real physical camps")
 	var b:=WorldBridge.new();ck(b.restore_snapshot(rows) and b.enter_slot(0),"New exact 1999+633 checkpoint restores")
 	ck(b.ticks()==a.ticks() and b.player_name()==a.player_name() and b.actors()==a.actors(),"Positions, inventory caps and actor states persist")
+	for id in range(2,2001):
+		ck(a.resident_traits(id)==b.resident_traits(id),"Identity and skills survive restore")
 	print("PRODUCTION CATALOGUE: actors=",people.size()/18," creatures=633 sites=",a.landmarks().size()," legacy=",not old.is_empty()," errors=",errors)
 	quit(1 if errors else 0)

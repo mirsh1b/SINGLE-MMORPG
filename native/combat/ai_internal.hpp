@@ -1,5 +1,6 @@
 #pragma once
 #include "ai.hpp"
+#include "../characters/residents.hpp"
 #include <algorithm>
 #include <cmath>
 namespace mmo::combat::ai::detail {
@@ -20,7 +21,8 @@ void stop_attacks(Brain&,const Unit&,Decision&,bool clear=true);
 void engage(Brain&,const Unit&,const Unit&,Decision&,const Context&);
 void initialize(Brain&,const Unit&,uint64_t);
 bool attack_position(const Unit&,const Unit&,const Context&,int preferred,Point&);
-bool dodge(const Unit&,const Context&,Point&);
+Decision decide_npc(Brain&,const Unit&,const Context&,characters::PlaySkills);
+bool dodge(const Unit&,const Context&,Point&,int delay=0);
 bool ability_allowed(const Unit&,const Unit&,const Context&,const AbilityDef&);
 bool choose_cast(Brain&,const Unit&,const Unit&,Decision&,const Context&,const AbilityDef&);
 }
